@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.148.2 — 2026-12-02 — Your pilots wear their own picture in Cosmic Shore
+
+- **Cosmic Shore shows the painting Tumult shows** (Shombith, 2026-12-02: "imra has different pictures"). The pilot paintings and how a pilot's clade pair picks one moved from `src/ui/pilots.js` to `src/data/pilot-art.js` (`T.PILOT_ART`, `T.artForPair`), so the server names each pilot's painting as `art` in `GET /api/cosmicshore/pilots`.
+- No rule, card, balance or save change.
 ## 2.148.1 — 2026-12-02 — The editor finds your pilots too
 
 - **Cosmic Shore sign-in links every environment you play in** (Shombith, 2026-12-02: "why does every body on their computer has to do this aint there a simpler way?"). `UGS_ENVIRONMENT` may name several environments (`production,development`); the sign-in is tried in each and every player id found joins the one Tumult account, so Cosmic Shore's editor (development) and released game (production) read the same pilots. An account signed in before this picks up the other environment the next time it signs in. `/auth/check` lists the environments (`ugs_environments`).

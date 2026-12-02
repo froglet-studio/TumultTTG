@@ -132,6 +132,8 @@ test("Cosmic Shore's server reads a linked player's pilots: one callsign each, a
   assert.equal(got.pilots[1].bio, 'Bex sees who comes for us.');
   assert.notEqual(got.pilots[2].callsign, 'BANDIT');
   assert.equal(got.pilots[0].clades.length, 2);
+  got.pilots.forEach((p) => assert.equal(p.art, (T.artForPair(p.clades) || {}).key || '', 'the painting Tumult shows'));
+  assert.ok(got.pilots.some((p) => p.art), 'a pilot with a fitting painting names it');
   got.pilots.forEach((p) => assert.match(p.bio, /^[\x20-\x7e]+$/, 'plain text for Cosmic Shore'));
 
   // a pilot deleted in Tumult is gone from the next answer

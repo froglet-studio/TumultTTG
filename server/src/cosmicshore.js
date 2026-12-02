@@ -10,7 +10,9 @@
        → { linked: false }                         no Tumult account signs in with that Cosmic Shore account
        → { linked: true, pilots: [ … ], at }      that player's made pilots, newest first, at most T.MADE_CAP
 
-   Each pilot: { id, name, title, clades: [head, feature], domain, callsign, bio, tumultCallsign, story, at }.
+   Each pilot: { id, name, title, clades: [head, feature], domain, callsign, bio, tumultCallsign, art, story, at }.
+   `art` is the painting Tumult shows the pilot with (T.artForPair, src/data/pilot-art.js), so Cosmic Shore shows
+   the same picture; empty when no painting fits.
    `callsign` is one of Cosmic Shore's eighteen, one pilot a callsign (T.csAssign); `clades` are Tumult's
    clade ids, which Cosmic Shore maps to its animals. A pilot deleted or replaced here is gone from the next
    answer, so Cosmic Shore's copy follows.
@@ -48,6 +50,7 @@ export function pilotsForShore(list) {
     callsign: cs[i].word,
     bio: cs[i].bio,
     tumultCallsign: r.callsign || '',
+    art: (T.artForPair(r.species.filter((c) => c !== 'human')) || {}).key || '',
     story: (r.story || []).filter(Boolean),
     at: r.at || '',
   }));
