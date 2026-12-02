@@ -71,9 +71,9 @@ test('every pilot has a portrait and a scene in the build, and every pre-made he
   const ART = sandbox.window.T.ART;
   const T = require(path.join(root, 'tools', 'load.js'))();
   const g = { T: { UI: {} } };
-  vm.runInNewContext(require('node:fs').readFileSync(path.join(root, 'src', 'ui', 'pilots.js'), 'utf8'), {
-    window: g,
-  });
+  // the paintings are data (src/data/pilot-art.js), loaded before the screen as the manifest orders them
+  for (const file of ['data/pilot-art.js', 'ui/pilots.js'])
+    vm.runInNewContext(require('node:fs').readFileSync(path.join(root, 'src', file), 'utf8'), { window: g });
   const U = g.T.UI;
   assert.equal(new Set(U.PILOT_ART.map((a) => a.key)).size, U.PILOT_ART.length, 'every painting has its own key');
   assert.equal(U.callsignOf(U.ART_BY.JORIRO), 'ENSIGN', 'a crew pilot shows the callsign they fly');

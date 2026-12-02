@@ -12,6 +12,7 @@
     "data/atlas.js",
     "data/vehicles.js",
     "data/canon.js",
+    "data/pilot-art.js",
     "engine/generators.js",
     "engine/engine.js",
     "engine/hybrids.js",
