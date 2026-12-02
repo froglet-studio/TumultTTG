@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.147.0 — 2026-12-02 — Five pilots a player
+
+- **A player makes at most five pilots** (Shombith, 2026-12-02: "cap that so one user can only create 5 captains/pilots"; `T.MADE_CAP`, `T.madeFull`). With five kept, *Make a pilot* says the crew is full and shows the count (n/5); a pilot drafted with a full crew still flies its expedition but is not kept, and the draft says so before it starts. Removing a pilot from Pilots makes room. Pre-made pilots are never counted.
+- **The Worker holds the cap** (`capHeroes`, `server/src/rules.js`): a write that adds a sixth pilot to `heroes/<id>` is refused with `crew-full`. Changing, reordering or removing pilots is not.
+- A list from before the cap keeps every pilot on it and takes no new one until it is under five; the same account's pilots from another device are adopted, not counted as new. No rule, card, balance or save change.
 ## 2.146.0 — 2026-11-25 — Phones and foldables
 
 - **The mission screen takes its shape from the screen** (Garrett, 2026-11-25: on an unfolded Galaxy Fold "the map was occluded to the point of unplayable"; `src/ui/phone.css`). Under 981 px wide, a screen wider than it is tall (a phone on its side, an unfolded foldable, a small tablet) puts the board on the left at full height and the pilot's sheet down the right, the hand in rows of two that scroll inside it; on a short screen the mission bar keeps only its name and objective. A screen taller than it is wide keeps the board over the sheet, with a one-line mission bar (the clock and the Undo, sound and menu buttons in a column beside it), a tighter sheet whose actions wrap to fit, and the board kept to at least a third of the screen. The hint and forecast on the board's foot are smaller. The flown pilot's hand, AP and actions never fold away. Board space on a Fold held open: 291 → 389 px tall upright, 240 → 574 px sideways; a phone on its side, which had no room for the hand at all, now shows board and hand together.

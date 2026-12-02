@@ -143,7 +143,7 @@
         )}</div>`;
     return U.shell(
       'pilots',
-      `<div class="page crew"><div class="pg-head"><h1>Your crew</h1><div class="chips" role="group" aria-label="Show">${chips}</div><button class="ghost dashed right" data-act="makePilot">+ Make a pilot</button></div>
+      `<div class="page crew"><div class="pg-head"><h1>Your crew</h1><div class="chips" role="group" aria-label="Show">${chips}</div><button class="ghost dashed right" data-act="makePilot" data-tip="Pilots you made: ${T.loadMade().length} of ${T.MADE_CAP}.">+ Make a pilot (${T.loadMade().length}/${T.MADE_CAP})</button></div>
       <div class="crew-cols"><div class="crew-grid">${grid}</div>${sel ? side(sel) : ''}</div></div>`,
     );
   };
@@ -475,6 +475,12 @@
         break;
       }
       case 'makePilot':
+        if (T.madeFull()) {
+          U.openModal(
+            `<h3>Your crew is full</h3><p>You can make up to ${T.MADE_CAP} pilots. Remove one of yours to make another; the pre-made pilots stay free to fly.</p><div class="row"><button class="primary" data-act="closeModal">OK</button></div>`,
+          );
+          return true;
+        }
         U.maker = newMaker();
         U.screen = 'maker';
         break;
@@ -511,7 +517,11 @@
       case 'makerSave': {
         const kept = saveMade(U.maker);
         if (!kept) {
-          U.toast('This browser would not keep the pilot.');
+          U.toast(
+            T.madeFull()
+              ? `Your crew is full: a player keeps at most ${T.MADE_CAP} pilots they made. Remove one from Pilots to make another.`
+              : 'This browser would not keep the pilot.',
+          );
           return true;
         }
         U.toast(`${kept.name} joined the crew.`);

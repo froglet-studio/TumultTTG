@@ -330,7 +330,11 @@
   // hero (T.PREBUILTS), so it can be chosen again from the same list. Kept on this device under
   // `tumult_v2_heroes`; the test page also shares them through its store (src/ui/heroes-net.js).
   const MADE_KEY = 'tumult_v2_heroes';
+  // MADE_MAX is how many recipes a list may hold (storage); MADE_CAP is how many pilots one player may make
+  // (Shombith, 2026-12-02: "one user can only create 5 captains/pilots"). A list from before the cap keeps
+  // every pilot on it, but takes no new one until it is under the cap.
   T.MADE_MAX = 60;
+  T.MADE_CAP = 5;
   const hash = (str) => {
     let x = 5381;
     for (let i = 0; i < str.length; i++) x = ((x * 33) ^ str.charCodeAt(i)) >>> 0;
@@ -453,14 +457,22 @@
       return false;
     }
   };
-  /** Keep a made hero (one with the same name, clades and cards is replaced). Returns the kept recipe or null. */
-  T.keepMade = function (rec) {
+  /** True when this player has made as many pilots as they may (T.MADE_CAP): a new one is not kept. */
+  T.madeFull = () => T.loadMade().length >= T.MADE_CAP;
+  /**
+   * Keep a made hero (one with the same name, clades and cards is replaced). Returns the kept recipe or null.
+   * A new pilot is refused once the crew is full (T.madeFull); `opts.adopt` keeps one the player already
+   * made elsewhere (the same account on another device), which is not a new pilot.
+   */
+  T.keepMade = function (rec, opts) {
     const r = T.validMade(rec);
     if (!r) return null;
+    const mine = T.loadMade();
+    if (!(opts && opts.adopt) && !mine.some((x) => x.id === r.id) && mine.length >= T.MADE_CAP) return null;
     // kept again from the draft, a pilot keeps the expeditions it has flown
-    const prev = T.loadMade().find((x) => x.id === r.id);
+    const prev = mine.find((x) => x.id === r.id);
     if (prev && (prev.runs || 0) > (r.runs || 0)) r.runs = prev.runs;
-    return saveMade([r].concat(T.loadMade().filter((x) => x.id !== r.id))) ? r : null;
+    return saveMade([r].concat(mine.filter((x) => x.id !== r.id))) ? r : null;
   };
   T.forgetMade = function (id) {
     return saveMade(T.loadMade().filter((x) => x.id !== id));

@@ -55,7 +55,7 @@
         (stored || [])
           .filter((r) => !here.has(r.id))
           .reverse()
-          .forEach((r) => T.keepMade(r));
+          .forEach((r) => T.keepMade(r, { adopt: true })); // already this player's: not a new pilot
         const there = new Set((stored || []).map((r) => r.id));
         // …and of this player's name, when the list is there but the name is missing or old
         if (T.loadMade().some((r) => !there.has(r.id)) || (stored && stored.length && who && storedWho !== who)) push();

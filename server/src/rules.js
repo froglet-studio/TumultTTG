@@ -68,6 +68,18 @@ function validHeroes(data) {
   return { list: kept, at: str(data.at, 30), who: str(data.who, 60) };
 }
 
+/**
+ * The pilot cap (Shombith, 2026-12-02): a player makes at most T.MADE_CAP pilots. A write that adds a pilot the
+ * list did not hold is refused once the list would be over the cap; a list from before the cap keeps its pilots,
+ * may change or drop them, and takes a new one only when it is under the cap again. Merging a guest into an
+ * account (store.js mergeDocs) moves pilots that already exist, so it is not held to the cap.
+ */
+export function capHeroes(before, kept) {
+  const had = new Set(((before && before.list) || []).map((r) => r && r.id));
+  if (kept.list.some((r) => !had.has(r.id)) && kept.list.length > T.MADE_CAP)
+    refuse(409, 'crew-full', `a player makes at most ${T.MADE_CAP} pilots; remove one first`);
+}
+
 function validNote(data, id) {
   const made = T.canonRecord(data || {});
   if (!made.ok) refuse(400, 'invalid-argument', made.why);
@@ -183,7 +195,14 @@ export function ruleFor(path, kind, user, env) {
   }
   const max = MAX_BYTES[top];
   if (top === 'heroes' && p.length === 2)
-    return { read: true, write: own(p[1]) && hasAccount(user), owner: p[1], max, validate: validHeroes };
+    return {
+      read: true,
+      write: own(p[1]) && hasAccount(user),
+      owner: p[1],
+      max,
+      validate: validHeroes,
+      allow: capHeroes,
+    };
   if (top === 'canon' && p.length === 2)
     return {
       read: own(p[1]) || reviewer,

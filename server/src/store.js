@@ -87,8 +87,10 @@ export async function setDoc(docs, path, data, user, env, bytes) {
   const r = ruleFor(path, 'doc', user, env);
   if (!r.write) refuse(user ? 403 : 401, user ? 'permission-denied' : 'unauthenticated');
   if (bytes > r.max) refuse(413, 'too-large', `at most ${r.max} bytes here`);
-  if (r.writeIf && !r.writeIf(await docs.get(path))) refuse(403, 'permission-denied', "that is someone else's");
+  const before = r.writeIf || r.allow ? await docs.get(path) : null;
+  if (r.writeIf && !r.writeIf(before)) refuse(403, 'permission-denied', "that is someone else's");
   const kept = r.validate(data);
+  if (r.allow) r.allow(before, kept); // a rule that needs what was there before (the 5-pilot cap) refuses here
   await docs.put(path, r.owner, kept);
   return kept;
 }
