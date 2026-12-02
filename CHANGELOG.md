@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.147.0 — 2026-12-02 — Sign-ins in the play data
+
+- **The web version tells Froglet Analytics how players sign in** (`signed_in`, `src/ui/account.js`, `src/ui/telemetry.js`): when a page opens already signed in, when a guest account is made, and when a player signs in or links Google, Discord or email. It carries only the provider (`guest`, `google`, `discord`, `email`) and the kind of account (`guest` or `account`), never the account's id, name or address. The analytics console's Sign-ins page charts it by provider, device and country (`docs/reference/ANALYTICS.md`).
+- Web version only: the offline file and the playtest page still send nothing. No rule, card, balance or save change.
 ## 2.146.0 — 2026-11-25 — Phones and foldables
 
 - **The mission screen takes its shape from the screen** (Garrett, 2026-11-25: on an unfolded Galaxy Fold "the map was occluded to the point of unplayable"; `src/ui/phone.css`). Under 981 px wide, a screen wider than it is tall (a phone on its side, an unfolded foldable, a small tablet) puts the board on the left at full height and the pilot's sheet down the right, the hand in rows of two that scroll inside it; on a short screen the mission bar keeps only its name and objective. A screen taller than it is wide keeps the board over the sheet, with a one-line mission bar (the clock and the Undo, sound and menu buttons in a column beside it), a tighter sheet whose actions wrap to fit, and the board kept to at least a third of the screen. The hint and forecast on the board's foot are smaller. The flown pilot's hand, AP and actions never fold away. Board space on a Fold held open: 291 → 389 px tall upright, 240 → 574 px sideways; a phone on its side, which had no room for the hand at all, now shows board and hand together.
