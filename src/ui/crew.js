@@ -173,6 +173,7 @@
     const kit = pb.cards
       .map((c) => U.relicMini(c, { clades: pb.species, P: lvl(pb, c)[0], E: lvl(pb, c)[1] }))
       .join('');
+    const inShore = x.made && x.mine ? csPanel(pb) : '';
     const forget =
       x.made && x.mine
         ? `<button class="ghost danger" data-act="crewForget" data-arg="${esc(pb.id)}">${U.crew.forgetting === pb.id ? 'Really let them go?' : 'Let them go'}</button>`
@@ -186,11 +187,50 @@
         .join(' · ')} · human</div>${pb.title ? `<div class="dim">${esc(pb.title)}</div>` : ''}</div></div>
       <div class="pp-cols"><section><div class="pp-facts"><span><b>Level ${level}</b></span><span>${pb.runs ? pb.runs + ' expedition' + (pb.runs > 1 ? 's' : '') : 'No expeditions yet'}</span><span>${pb.cards.length} traits</span>${art.exact ? '' : `<span class="dim">Painting: stand-in (${esc(art.a ? art.a.name : 'none')})</span>`}</div>
         ${pb.blurb ? `<p class="pp-blurb">${esc(pb.blurb)}</p>` : ''}${story}
-        <div class="lab">Kit</div><div class="pp-kit">${kit}</div></section>
+        <div class="lab">Kit</div><div class="pp-kit">${kit}</div>${inShore}</section>
         <aside><div class="lab">Canon about ${esc(pb.name)}</div>${notes.length ? `<div class="pp-notes">${notes.map((r) => `<div class="pin-note ${r.status === 'canon' ? 'canon' : ''}"><span>${esc(r.claim || '♥')}</span><span class="pn-tag">${r.status === 'canon' ? 'Canon' : 'Proposed'}</span></div>`).join('')}</div>` : '<p class="dim small">Nothing written about them yet. Answers you give in play land here.</p>'}
         <div class="pp-btns"><button class="cta" data-act="crewFly" data-arg="${esc(pb.id)}">Choose for an expedition</button><button class="ghost" data-act="tab" data-arg="pilots">Back to the crew</button>${forget}</div></aside></div></div>`,
     );
   };
+
+  /* ───────────── in Cosmic Shore (src/engine/cosmicshore.js) ───────────── */
+  // a pilot you made flies in Cosmic Shore too, where it carries one callsign (a sight) and a bio: choose the
+  // callsign from the three its kit leans toward, one pilot a callsign, and a ready-made bio or your own
+  function csPanel(pb) {
+    const others = T.loadMade()
+      .filter((r) => r.id !== pb.id && r.cs)
+      .map((r) => r.cs.callsign);
+    const offer = T.csOffer(pb, others);
+    const d = U.crew.cs && U.crew.cs.id === pb.id ? U.crew.cs : null;
+    const now = (d && d.word) || (pb.cs && pb.cs.callsign) || offer[0];
+    const bios = T.csBios(pb, now);
+    const bio = d ? d.bio : (pb.cs && pb.cs.bio) || bios[0];
+    const words = (offer.includes(now) ? offer : [now].concat(offer.slice(0, 2)))
+      .map(
+        (w) =>
+          `<button class="${w === now ? 'on' : ''}" data-act="csPick" data-arg="${w}" data-tip="In Cosmic Shore, ${esc(w)} sees ${esc(T.CS_CALLSIGNS[w])}.">${w}</button>`,
+      )
+      .join('');
+    const picks = bios
+      .map(
+        (b, i) =>
+          `<button class="ghost sm${b === bio ? ' on' : ''}" data-act="csBio" data-arg="${i}">${esc(b)}</button>`,
+      )
+      .join('');
+    const saved = pb.cs && pb.cs.callsign === now && (pb.cs.bio || bios[0]) === bio;
+    return `<div class="lab">In Cosmic Shore</div><div class="pp-shore"><p class="dim small">Signed in with your Cosmic Shore account, ${esc(pb.name)} joins your crew there as ${esc(now)}, who sees ${esc(T.CS_CALLSIGNS[now])}. The three below are what this kit leans toward; each of your pilots carries a different one.</p><div class="chips">${words}</div><span class="lab">Bio</span><div class="pp-bios">${picks}</div><textarea rows="2" maxlength="280" placeholder="Or write their bio yourself" data-input="csBioOwn" aria-label="Their bio in Cosmic Shore">${esc(bios.includes(bio) ? '' : bio)}</textarea><button class="${saved ? 'ghost' : 'cta'}" data-act="csSave" data-arg="${esc(pb.id)}"${saved ? ' disabled' : ''}>${saved ? 'Saved' : 'Save for Cosmic Shore'}</button></div>`;
+  }
+  function csDraft(id) {
+    const rec = T.loadMade().find((r) => r.id === id);
+    if (!U.crew.cs || U.crew.cs.id !== id) {
+      const others = T.loadMade()
+        .filter((r) => r.id !== id && r.cs)
+        .map((r) => r.cs.callsign);
+      const word = (rec && rec.cs && rec.cs.callsign) || (rec ? T.csOffer(rec, others)[0] : '');
+      U.crew.cs = { id, word, bio: (rec && rec.cs && rec.cs.bio) || (rec ? T.csBios(rec, word)[0] : '') };
+    }
+    return { rec, d: U.crew.cs };
+  }
 
   /* ───────────── make a pilot ───────────── */
   const QUESTIONS = ['Where did {name} learn to fly?', 'What do they never do?', 'Who do they owe?'];
@@ -408,6 +448,13 @@
       case 'makerStory':
         m.story[Number(el.getAttribute('data-arg'))] = value.slice(0, 280);
         return true;
+      case 'csBioOwn': {
+        const id = U.crew.open || U.crew.sel;
+        if (!id) return false;
+        const { d } = csDraft(id);
+        if (value.trim()) d.bio = value.slice(0, 280);
+        return true;
+      }
     }
     return false;
   };
@@ -428,6 +475,32 @@
   U.crewAct = function (act, arg, t) {
     const c = U.crew;
     switch (act) {
+      case 'csPick': {
+        const { rec, d } = csDraft(c.open || c.sel);
+        if (!rec) return true;
+        const wasReady = T.csBios(rec, d.word).includes(d.bio);
+        d.word = arg;
+        if (wasReady) d.bio = T.csBios(rec, arg)[0]; // a ready-made bio follows the callsign; one you wrote stays
+        break;
+      }
+      case 'csBio': {
+        const { rec, d } = csDraft(c.open || c.sel);
+        if (rec) d.bio = T.csBios(rec, d.word)[Number(arg)] || d.bio;
+        break;
+      }
+      case 'csSave': {
+        const { rec, d } = csDraft(arg);
+        if (!rec) return true;
+        const kept = T.keepMade(Object.assign({}, rec, { cs: { callsign: d.word, bio: d.bio } }));
+        if (!kept || !kept.cs || kept.cs.callsign !== d.word) {
+          U.toast('Another of your pilots already carries that callsign.');
+          return true;
+        }
+        if (U.heroesShare) U.heroesShare(kept);
+        c.cs = null;
+        U.toast(`${kept.name} will fly as ${kept.cs.callsign} in Cosmic Shore.`);
+        break;
+      }
       case 'pilots':
         U.screen = 'pilots';
         break;

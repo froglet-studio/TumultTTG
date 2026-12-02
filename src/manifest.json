@@ -22,6 +22,7 @@
     "engine/scaling.js",
     "engine/story.js",
     "engine/run.js",
+    "engine/cosmicshore.js",
     "engine/bots.js",
     "engine/canon.js"
   ],

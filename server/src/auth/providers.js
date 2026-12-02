@@ -70,6 +70,32 @@ export const PROVIDERS = {
       return { subject: String(me.id), name: me.global_name || me.username || '', picture };
     },
   },
+  /**
+   * Cosmic Shore's account (Shombith, 2026-12-02): the player signs in to Tumult with the username and
+   * password they use in Cosmic Shore, Unity Authentication's username and password sign-in. The Worker
+   * passes them to Unity once and keeps neither; the account's player id (project-scoped) is the subject,
+   * which is how Cosmic Shore finds this player's pilots (src/cosmicshore.js). Needs UGS_PROJECT_ID
+   * (and UGS_ENVIRONMENT when it is not the project's default).
+   */
+  cosmicshore: {
+    label: 'Cosmic Shore',
+    configured: (env) => /^[0-9a-f-]{36}$/i.test(trim(env.UGS_PROJECT_ID)),
+    async signIn(env, username, password) {
+      const headers = { 'Content-Type': 'application/json', ProjectId: trim(env.UGS_PROJECT_ID) };
+      if (trim(env.UGS_ENVIRONMENT)) headers.UnityEnvironment = trim(env.UGS_ENVIRONMENT);
+      const res = await fetch('https://player-auth.services.api.unity.com/v1/authentication/usernamepassword/sign-in', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ username, password }),
+      });
+      if (res.status === 400 || res.status === 401 || res.status === 404) return { wrong: true };
+      if (res.status === 429) return { slow: true };
+      const data = await res.json().catch(() => ({}));
+      const id = data.userId || (data.user && data.user.id);
+      if (!res.ok || !id) throw new Error('Cosmic Shore did not answer (' + res.status + ')');
+      return { subject: String(id), name: (data.user && data.user.username) || username };
+    },
+  },
 };
 
 async function form(url, fields) {

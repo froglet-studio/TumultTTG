@@ -319,7 +319,7 @@
     const r = T.madeFrom(h, at || (prev && prev.at) || '');
     if (prev) {
       r.id = prev.id;
-      ['callsign', 'domain', 'story'].forEach((k) => prev[k] != null && (r[k] = prev[k]));
+      ['callsign', 'domain', 'story', 'cs'].forEach((k) => prev[k] != null && (r[k] = prev[k]));
     }
     r.runs = ((prev && prev.runs) || 0) + 1;
     return r;
@@ -438,6 +438,9 @@
     if (['jade', 'ruby', 'gold'].includes(rec.domain)) out.domain = rec.domain;
     if (Array.isArray(rec.story) && rec.story.length <= 3 && rec.story.some((a) => word(a, 280)))
       out.story = rec.story.map((a) => word(a, 280));
+    // how the pilot flies in Cosmic Shore (src/engine/cosmicshore.js): its callsign there and its bio. Optional.
+    const cs = T.csValid ? T.csValid(rec.cs) : null;
+    if (cs) out.cs = cs;
     return out;
   };
   /** The heroes made on this device, newest first (none when storage is unavailable). */
@@ -471,6 +474,10 @@
     if (!(opts && opts.adopt) && !mine.some((x) => x.id === r.id) && mine.length >= T.MADE_CAP) return null;
     // kept again from the draft, a pilot keeps the expeditions it has flown
     const prev = mine.find((x) => x.id === r.id);
+    // one pilot a Cosmic Shore callsign: a callsign another pilot holds is not taken (the pilot gets its best free one)
+    if (r.cs && mine.some((x) => x.id !== r.id && x.cs && x.cs.callsign === r.cs.callsign)) delete r.cs;
+    // kept again from the draft or a run home, a pilot keeps the Cosmic Shore callsign and bio it chose
+    if (!r.cs && prev && prev.cs) r.cs = prev.cs;
     if (prev && (prev.runs || 0) > (r.runs || 0)) r.runs = prev.runs;
     return saveMade([r].concat(mine.filter((x) => x.id !== r.id))) ? r : null;
   };

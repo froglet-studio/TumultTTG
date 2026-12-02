@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.148.0 — 2026-12-02 — Your pilots in Cosmic Shore
+
+- **Sign in with your Cosmic Shore account** (Shombith, 2026-12-02: "sign in with my cosmic shore account and voila whenever I create pilots here in tumult they will automatically show up in cosmic shore"). The sign-in box takes a Cosmic Shore username and password, checked once with Unity Authentication and never kept (`/auth/cosmicshore`, `UGS_PROJECT_ID`).
+- **Each pilot you make has a Cosmic Shore callsign and bio.** A dossier's *In Cosmic Shore* panel offers the three callsigns its kit leans toward (shields lean RAMPART, strikes BANDIT, healing WINGMAN...), one pilot a callsign, and three ready-made bios or your own (`src/engine/cosmicshore.js`, `cs` on the recipe).
+- **Cosmic Shore's server reads them back** (`GET /api/cosmicshore/pilots`, `CS_SYNC_SECRET`): up to five pilots with their callsigns, bios and clades. Delete or replace a pilot here and it is gone there at the next sync.
+- No rule, card, balance or save change.
 ## 2.147.0 — 2026-12-02 — Five pilots a player
 
 - **A player makes at most five pilots** (Shombith, 2026-12-02: "cap that so one user can only create 5 captains/pilots"; `T.MADE_CAP`, `T.madeFull`). With five kept, *Make a pilot* says the crew is full and shows the count (n/5); a pilot drafted with a full crew still flies its expedition but is not kept, and the draft says so before it starts. Removing a pilot from Pilots makes room. Pre-made pilots are never counted.

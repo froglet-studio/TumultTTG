@@ -6,11 +6,13 @@
      /api/lobby         who is online now: a WebSocket into the one Presence object (presence.js)
      /api/doc, /api/docs, /api/profiles   the shared store in D1 (store.js, rules.js)
      /api/health        is it up, and which version
+     /api/cosmicshore/pilots   a player's pilots for Cosmic Shore's server (cosmicshore.js)
    Solo play never calls it. The game's pages live on other origins (tumult.froglet.games, previews),
    so every answer carries CORS headers for the origins in ALLOWED_ORIGIN.
    ========================================================================== */
 import * as auth from './auth/index.js';
 import { handleStore, mergeUser, deleteUser, sweepStore } from './store.js';
+import { handleCosmicShore } from './cosmicshore.js';
 import { roles } from './rules.js';
 export { GameRoom } from './room.js';
 export { Presence } from './presence.js';
@@ -50,6 +52,8 @@ async function route(request, env, ctx) {
     });
   }
   if (path === '/api/health') return json({ ok: true, version: VERSION, rooms: !!env.ROOMS, store: !!env.DB });
+  const shore = await handleCosmicShore(request, env);
+  if (shore) return shore;
 
   const user = await auth.authenticate(request, env);
   if (path === '/api/me') {

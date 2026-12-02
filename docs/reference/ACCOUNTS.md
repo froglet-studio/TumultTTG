@@ -52,7 +52,15 @@ Do these once the backend Worker is deployed. froglet.games' DNS is not on Cloud
 7. **Check.** Open `<worker>/auth/check`: it lists the callback URLs and whether each setting is present (never a secret's value). Then on the web version, press Sign in on the title screen and try each provider.
 8. **Rate limit** (optional but advised): the Worker reads a rate-limit binding `AUTH_LIMITER` (in `wrangler.toml`, which the backend owns) for new guests and email codes per IP.
 
+9. **Cosmic Shore** (2.148): the same account in both games, so the pilots a player makes in Tumult join their Cosmic Shore crew. `UGS_PROJECT_ID`: Cosmic Shore's Unity project id (Unity Cloud → the project → Settings); `UGS_ENVIRONMENT` only when the environment is not the project's default. Username and Password must be on in Unity's Player Authentication → Identity providers. `CS_SYNC_SECRET` (Secret): at least 32 random characters (`openssl rand -base64 32`); put the same value in Cosmic Shore's UGS Secret Manager as `TUMULT_SYNC_SECRET`, where its Cloud Code module reads it. `/auth/check` shows whether each is set.
+
 A provider whose settings are missing is simply not offered; the rest work.
+
+## Cosmic Shore (2.148)
+
+A player can sign in with their Cosmic Shore username and password (Shombith, 2026-12-02). The Worker passes them once to Unity Authentication's username and password sign-in and keeps neither; the account's Unity player id is kept as the identity (`identities`, provider `cosmicshore`), like Google's account number. Signing in this way on any device finds the same Tumult account; a guest who does so is folded into it.
+
+Cosmic Shore's own server (a UGS Cloud Code module) then asks `GET /api/cosmicshore/pilots?player=<Unity player id>` with `CS_SYNC_SECRET` as a bearer token, and gets that player's made pilots, at most five, each with its Cosmic Shore callsign and bio (`server/src/cosmicshore.js`; how a kit becomes a callsign: `docs/reference/RUN_AND_ECONOMY.md`). A pilot deleted or replaced here is gone from the next answer, so Cosmic Shore's crew follows. Without the secret the route answers 404.
 
 ## Privacy
 
