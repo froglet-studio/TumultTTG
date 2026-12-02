@@ -74,26 +74,61 @@ export const PROVIDERS = {
    * Cosmic Shore's account (Shombith, 2026-12-02): the player signs in to Tumult with the username and
    * password they use in Cosmic Shore, Unity Authentication's username and password sign-in. The Worker
    * passes them to Unity once and keeps neither; the account's player id (project-scoped) is the subject,
-   * which is how Cosmic Shore finds this player's pilots (src/cosmicshore.js). Needs UGS_PROJECT_ID
-   * (and UGS_ENVIRONMENT when it is not the project's default).
+   * which is how Cosmic Shore finds this player's pilots (src/cosmicshore.js). Needs UGS_PROJECT_ID.
+   * UGS_ENVIRONMENT names the environment, or several separated by commas (production,development): each
+   * environment has its own player accounts, so the sign-in is tried in each and every player id found is
+   * kept, which lets the editor (development) and the released game (production) find the same pilots.
+   * Returns { subject, name, subjects } with every id found, or { wrong } / { slow } when none was.
    */
   cosmicshore: {
     label: 'Cosmic Shore',
     configured: (env) => /^[0-9a-f-]{36}$/i.test(trim(env.UGS_PROJECT_ID)),
+    environments: (env) =>
+      [
+        ...new Set(
+          trim(env.UGS_ENVIRONMENT)
+            .split(',')
+            .map((e) => e.trim())
+            .filter(Boolean),
+        ),
+      ].slice(0, 4),
     async signIn(env, username, password) {
-      const headers = { 'Content-Type': 'application/json', ProjectId: trim(env.UGS_PROJECT_ID) };
-      if (trim(env.UGS_ENVIRONMENT)) headers.UnityEnvironment = trim(env.UGS_ENVIRONMENT);
-      const res = await fetch('https://player-auth.services.api.unity.com/v1/authentication/usernamepassword/sign-in', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ username, password }),
-      });
-      if (res.status === 400 || res.status === 401 || res.status === 404) return { wrong: true };
-      if (res.status === 429) return { slow: true };
-      const data = await res.json().catch(() => ({}));
-      const id = data.userId || (data.user && data.user.id);
-      if (!res.ok || !id) throw new Error('Cosmic Shore did not answer (' + res.status + ')');
-      return { subject: String(id), name: (data.user && data.user.username) || username };
+      const envs = this.environments(env);
+      const found = [];
+      let slow = false;
+      let error = null;
+      let name = '';
+      for (const environment of envs.length ? envs : ['']) {
+        const headers = { 'Content-Type': 'application/json', ProjectId: trim(env.UGS_PROJECT_ID) };
+        if (environment) headers.UnityEnvironment = environment;
+        const res = await fetch(
+          'https://player-auth.services.api.unity.com/v1/authentication/usernamepassword/sign-in',
+          {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ username, password }),
+          },
+        );
+        if (res.status === 400 || res.status === 401 || res.status === 404) continue;
+        if (res.status === 429) {
+          slow = true;
+          continue;
+        }
+        const data = await res.json().catch(() => ({}));
+        const id = data.userId || (data.user && data.user.id);
+        if (!res.ok || !id) {
+          error = new Error('Cosmic Shore did not answer (' + res.status + ')');
+          continue;
+        }
+        if (!found.includes(String(id))) found.push(String(id));
+        name = name || (data.user && data.user.username) || username;
+      }
+      if (!found.length) {
+        if (slow) return { slow: true };
+        if (error) throw error;
+        return { wrong: true };
+      }
+      return { subject: found[0], name, subjects: found };
     },
   },
 };
