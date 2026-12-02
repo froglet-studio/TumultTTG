@@ -64,6 +64,20 @@
       () => {},
     );
   };
+  /**
+   * signed_in: how this player is signed in to Tumult's Worker (the console's Sign-ins page). Never the account's id,
+   * name or address: only the provider and the kind of account. `user` is T.Account's { guest, links }; `via` the
+   * sign-in just used (google | discord | email), when there was one.
+   */
+  TL.signInFields = function (user, how, via) {
+    const links = (user && Array.isArray(user.links) ? user.links : []).filter((l) => typeof l === 'string');
+    const guest = !user || user.guest || !links.length;
+    const provider = guest ? 'guest' : via && links.includes(via) ? via : links.length === 1 ? links[0] : 'several';
+    return { provider, account_type: guest ? 'guest' : 'account', how };
+  };
+  TL.signedIn = function (user, how, via) {
+    if (user) TL.track('signed_in', TL.signInFields(user, how, via));
+  };
   /** Turn sending on or off for this device (the title screen's line). */
   TL.setOff = function (off) {
     load().off = !!off;

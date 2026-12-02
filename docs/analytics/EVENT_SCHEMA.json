@@ -2,7 +2,7 @@
   "$comment": "Tumult's anonymous play data: every event the web version sends to its Froglet Analytics server, and every field. The server accepts only the events named here (it reads this file from the repository's bleeding-edge branch each night). The game names the events in src/ui/telemetry.js; src/web/analytics.js adds the envelope and sends them. Change this file together with telemetry.js, and bump schema_version (also in telemetry.js) when a field's meaning changes. docs/reference/ANALYTICS.md is the prose.",
   "schema_version": 1,
   "game": "tumult",
-  "privacy": "Anonymous: a random id made on the player's device, no account, no names a player typed, no save, no IP address stored (the server keeps only a two-letter country). A player turns it off on the title screen; a browser with Global Privacy Control or Do Not Track sends nothing.",
+  "privacy": "Anonymous: a random id made on the player's device, no account id (signed_in names only the kind of sign-in), no names a player typed, no save, no IP address stored (the server keeps only a two-letter country). A player turns it off on the title screen; a browser with Global Privacy Control or Do Not Track sends nothing.",
   "common_envelope": {
     "distinct_id": {
       "type": "string",
@@ -144,6 +144,23 @@
         "action": {
           "type": "string",
           "description": "shown | opened (the sign-in box) | later (Not now) | signed_in."
+        }
+      }
+    },
+    "signed_in": {
+      "description": "How a player is signed in to Tumult's Worker, for the analytics console's Sign-ins page: when a page opens with a stored session, when a guest account is made, and when a player signs in or links Google, Discord or an email address. Only where accounts are available. Never the account's id, name or address: only the provider and the kind of account.",
+      "properties": {
+        "provider": {
+          "type": "string",
+          "description": "guest (no sign-in linked) | google | discord | email: the sign-in just used, or the account's one link; several when it has more than one and none was just used."
+        },
+        "account_type": {
+          "type": "string",
+          "description": "guest | account (a guest that has linked a sign-in)."
+        },
+        "how": {
+          "type": "string",
+          "description": "session (the page opened signed in) | new_guest (a guest account was made) | signed_in (signed in to an account) | linked (this guest linked a sign-in and became an account)."
         }
       }
     },
@@ -499,6 +516,11 @@
       "mission_started (mission_number 2)",
       "second_day"
     ],
-    "invite": ["invite_link (opened)", "invite_link (joined)", "draft_completed", "mission_started"]
+    "invite": [
+      "invite_link (opened)",
+      "invite_link (joined)",
+      "draft_completed",
+      "mission_started"
+    ]
   }
 }
