@@ -232,7 +232,12 @@ test('only our own pages may start a sign-in or read answers', async () => {
 
 test('a provider without settings is not offered', async () => {
   const t = setup({ DISCORD_CLIENT_SECRET: '', RESEND_API_KEY: '' });
-  assert.deepEqual((await t.call('GET', '/auth/providers')).data, { google: true, discord: false, email: false });
+  assert.deepEqual((await t.call('GET', '/auth/providers')).data, {
+    google: true,
+    discord: false,
+    email: false,
+    cosmicshore: false,
+  });
   assert.equal((await t.call('POST', '/auth/start/discord', { body: { return: GAME } })).res.status, 404);
   assert.equal((await t.call('POST', '/auth/email/start', { body: { email: 'a@b.co' } })).res.status, 404);
   const chk = await t.call('GET', '/auth/check');

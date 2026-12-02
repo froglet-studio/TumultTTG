@@ -119,6 +119,17 @@
     const d = await api('POST', '/auth/start/' + provider, { return: here });
     location.assign(d.url);
   };
+  /**
+   * Sign in with a Cosmic Shore account's username and password (Shombith, 2026-12-02): the same account in
+   * both games, so the pilots made here join that player's crew in Cosmic Shore. Tumult keeps neither.
+   */
+  A.cosmicShore = async function (username, password) {
+    const before = A.user();
+    const d = await api('POST', '/auth/cosmicshore', { username, password });
+    save({ token: d.token || A.token(), user: d.user });
+    told(d.user, howAfter(before, d.user), 'cosmicshore');
+    return d.user;
+  };
   A.emailStart = (email) => api('POST', '/auth/email/start', { email });
   A.emailVerify = async function (email, code) {
     const before = A.user();
@@ -182,7 +193,7 @@
   if (typeof window === 'undefined' || !T.UI) return;
   const U = T.UI;
   const esc = (s) => (U.esc ? U.esc(s) : String(s));
-  const LABEL = { google: 'Google', discord: 'Discord', email: 'email' };
+  const LABEL = { google: 'Google', discord: 'Discord', email: 'email', cosmicshore: 'Cosmic Shore' };
   const ui = { reason: '', email: '', codeSent: false, busy: false, msg: '', confirmDelete: false, offer: {} };
 
   const linksText = (u) => (u.links || []).map((l) => LABEL[l] || l).join(', ');
@@ -206,8 +217,15 @@
         ? `<div class="acct-row"><span class="small">We sent a code to ${esc(ui.email)}.</span><input id="acctCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digits" style="width:7em"><button class="primary" data-act="acctEmailVerify" ${ui.busy ? 'disabled' : ''}>${full ? 'Add email' : 'Sign in'}</button><button class="ghost sm" data-act="acctEmailBack">Another address</button></div>`
         : `<div class="acct-row"><input id="acctEmail" type="email" autocomplete="email" placeholder="you@example.com" value="${esc(ui.email)}"><button data-act="acctEmailStart" ${ui.busy ? 'disabled' : ''}>Email me a code</button></div>`
       : '';
+    // Cosmic Shore's username and password first: pilots made here then fly in that player's Cosmic Shore crew
+    const shore =
+      o.cosmicshore && !(u && (u.links || []).includes('cosmicshore'))
+        ? `<div class="acct-shore"><span class="dim small">${full ? 'Add your Cosmic Shore account' : 'Have Cosmic Shore? Use the same account'}, and the pilots you make here join your crew there.</span><div class="acct-row"><input id="acctCsUser" autocomplete="username" maxlength="20" placeholder="Cosmic Shore username" value="${esc(ui.csUser || '')}"><input id="acctCsPass" type="password" autocomplete="current-password" maxlength="30" placeholder="Password"><button class="primary" data-act="acctCosmicShore" ${ui.busy ? 'disabled' : ''}>${full ? 'Add' : 'Sign in'}</button></div></div>`
+        : '';
     const none =
-      !o.google && !o.discord && !o.email ? '<p class="mute small">Sign-in isn\'t set up on this server yet.</p>' : '';
+      !o.google && !o.discord && !o.email && !o.cosmicshore
+        ? '<p class="mute small">Sign-in isn\'t set up on this server yet.</p>'
+        : '';
     const name = u
       ? `<div class="acct-row"><span class="dim small">Name other players see</span><input id="acctName" maxlength="24" value="${esc(u.name)}"><button class="sm" data-act="acctRename" ${ui.busy ? 'disabled' : ''}>Save</button></div>`
       : '';
@@ -245,7 +263,7 @@
       ? ''
       : '<p class="si-fine">Solo play never needs an account. We keep no password, and no email address in the clear.</p>';
     return `<div class="si">${left}<div class="si-main"><button class="si-x" data-act="closeModal" aria-label="Close">✕</button>${head}
-      <div class="si-btns">${row('google')}${row('discord')}</div>${email}${none}
+      ${shore}<div class="si-btns">${row('google')}${row('discord')}</div>${email}${none}
       ${ui.msg ? `<p class="acct-msg small">${esc(ui.msg)}</p>` : ''}${name}${end}${fine}</div></div>`;
   }
   const show = () => U.openModal(modalHtml(), null, { cls: 'si-modal' });
@@ -289,6 +307,15 @@
       case 'acctProvider':
         step(() => A.signIn(arg));
         return true;
+      case 'acctCosmicShore': {
+        ui.csUser = val('acctCsUser');
+        const pass = (document.getElementById('acctCsPass') || {}).value || '';
+        step(async () => {
+          const u = await A.cosmicShore(ui.csUser, pass);
+          ui.msg = `Signed in as ${u.name}. Pilots you make here join your Cosmic Shore crew.`;
+        });
+        return true;
+      }
       case 'acctEmailStart':
         ui.email = val('acctEmail');
         step(async () => {

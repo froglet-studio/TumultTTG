@@ -286,3 +286,41 @@ test('a pilot from Make a pilot keeps its callsign, domain and story, and takes 
   assert.deepEqual(home.story, kept.story);
   assert.equal(home.runs, 1);
 });
+
+test('a made pilot in Cosmic Shore: a callsign from its kit, three offered, one pilot a callsign', () => {
+  withStorage(() => {
+    for (const p of T.PREBUILTS) {
+      const rank = T.csRank(p);
+      assert.ok(rank.length >= 3, p.name);
+      rank.forEach((x) => assert.ok(T.CS_CALLSIGNS[x.word], x.word));
+      assert.deepEqual(T.csRank(p), rank, 'the same kit always reads the same');
+      const offer = T.csOffer(p);
+      assert.equal(new Set(offer).size, 3);
+      assert.equal(offer[0], rank[0].word);
+      assert.ok(!T.csOffer(p, [offer[0]]).includes(offer[0]), 'a callsign another pilot holds is not offered');
+      T.csBios(p, offer[0]).forEach((b) => assert.match(b, /^[\x20-\x7e]+$/));
+    }
+    // a shield kit leans RAMPART, and CITADEL once the shield card is at E 3
+    const shield = T.CARDS.find((c) => c.P.fx.some((f) => f.v === 'shield') && c.E.fx.some((f) => f.v === 'shield'));
+    const one = { species: ['human', 'mouse', 'koi'], cards: [shield.id], up: { [shield.id]: [3, 0] } };
+    assert.equal(T.csRank(one)[0].word, 'RAMPART');
+    one.up[shield.id] = [0, 3];
+    assert.equal(T.csRank(one)[0].word, 'CITADEL');
+    // kept: a callsign another pilot holds is dropped; a pilot kept again keeps its choice
+    const a = Object.assign(T.madeFrom(drafted(31, 'Ari', ['owl', 'eel']), 'a'), {
+      cs: { callsign: 'VOLT', bio: 'Hi.' },
+    });
+    const b = Object.assign(T.madeFrom(drafted(32, 'Bo', ['otter', 'raven']), 'b'), { cs: { callsign: 'VOLT' } });
+    assert.deepEqual(T.keepMade(a).cs, { callsign: 'VOLT', bio: 'Hi.' });
+    assert.equal(T.keepMade(b).cs, undefined);
+    assert.deepEqual(T.keepMade(T.madeFrom(drafted(31, 'Ari', ['owl', 'eel']), 'c')).cs, {
+      callsign: 'VOLT',
+      bio: 'Hi.',
+    });
+    assert.equal(T.validMade(Object.assign({}, a, { cs: { callsign: 'NOPE' } })).cs, undefined);
+    const two = T.csAssign([b, a]); // both chose VOLT: the first in the list keeps it
+    assert.equal(two[0].word, 'VOLT');
+    assert.notEqual(two[1].word, 'VOLT');
+    assert.equal(two[1].bio, T.csBios(a, two[1].word)[0], 'a bio written for another callsign is not carried over');
+  });
+});

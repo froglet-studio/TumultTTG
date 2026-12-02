@@ -350,3 +350,14 @@
     animation: none !important;
   }
 }
+
+/* a Cosmic Shore account's username and password (account.js, 2.147) */
+.acct-shore {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 10px;
+}
+.acct-shore .acct-row input {
+  min-width: 0;
+  flex: 1;
+}

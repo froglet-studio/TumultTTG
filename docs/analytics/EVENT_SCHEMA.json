@@ -148,11 +148,11 @@
       }
     },
     "signed_in": {
-      "description": "How a player is signed in to Tumult's Worker, for the analytics console's Sign-ins page: when a page opens with a stored session, when a guest account is made, and when a player signs in or links Google, Discord or an email address. Only where accounts are available. Never the account's id, name or address: only the provider and the kind of account.",
+      "description": "How a player is signed in to Tumult's Worker, for the analytics console's Sign-ins page: when a page opens with a stored session, when a guest account is made, and when a player signs in or links Google, Discord, an email address or a Cosmic Shore account. Only where accounts are available. Never the account's id, name or address: only the provider and the kind of account.",
       "properties": {
         "provider": {
           "type": "string",
-          "description": "guest (no sign-in linked) | google | discord | email: the sign-in just used, or the account's one link; several when it has more than one and none was just used."
+          "description": "guest (no sign-in linked) | google | discord | email | cosmicshore (a Cosmic Shore username and password, 2.147): the sign-in just used, or the account's one link; several when it has more than one and none was just used."
         },
         "account_type": {
           "type": "string",

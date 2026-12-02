@@ -392,6 +392,7 @@ export async function handleAuth(request, env, ctx, hooks = {}) {
         google: PROVIDERS.google.configured(env),
         discord: PROVIDERS.discord.configured(env),
         email: emailOn(env),
+        cosmicshore: PROVIDERS.cosmicshore.configured(env),
       });
 
     if (path === '/auth/check' && m === 'GET') return check(url, env);
@@ -463,6 +464,32 @@ export async function handleAuth(request, env, ctx, hooks = {}) {
 
     const cb = /^\/auth\/callback\/(google|discord)$/.exec(path);
     if (cb && m === 'GET') return callback(request, url, env, hooks, cb[1]);
+
+    // Cosmic Shore's username and password (providers.js): the same account in both games, so the pilots
+    // made here reach the player's crew there. Neither the password nor Unity's tokens are stored.
+    if (path === '/auth/cosmicshore' && m === 'POST') {
+      const p = PROVIDERS.cosmicshore;
+      if (!p.configured(env))
+        return fail(request, env, 404, 'not_offered', "Cosmic Shore sign-in isn't set up on this server.");
+      if (await limited(env, request, 'cosmicshore'))
+        return fail(request, env, 429, 'slow_down', 'Too many tries from here. Try again in a minute.');
+      const b = await body(request);
+      const username = String(b.username || '')
+        .trim()
+        .toLowerCase();
+      const password = String(b.password || '');
+      if (!/^[a-z0-9.@_-]{3,20}$/.test(username) || password.length < 8 || password.length > 30)
+        return fail(request, env, 400, 'wrong_login', "That username or password isn't right.");
+      const who = await p.signIn(env, username, password);
+      if (who.slow)
+        return fail(request, env, 429, 'slow_down', 'Cosmic Shore asked us to wait. Try again in a minute.');
+      if (who.wrong) return fail(request, env, 401, 'wrong_login', "That username or password isn't right.");
+      const me = await authenticate(request, env);
+      const r = await resolveIdentity(env, hooks, 'cosmicshore', who.subject, who.name, me);
+      if (r.error) return fail(request, env, 409, r.error, r.message);
+      const token = me && me.userId === r.userId ? null : await newSession(env, r.userId);
+      return json(request, env, { token, user: await userJson(env, r.userId), merged: !!r.merged });
+    }
 
     if (path === '/auth/email/start' && m === 'POST') {
       if (!emailOn(env)) return fail(request, env, 404, 'not_offered', "Email sign-in isn't set up on this server.");
@@ -676,6 +703,11 @@ function check(url, env) {
       resend_api_key_set: !!trim(env.RESEND_API_KEY),
       email_from: trim(env.EMAIL_FROM),
       auth_pepper_set: !!trim(env.AUTH_PEPPER),
+    },
+    cosmicshore: {
+      ugs_project_id_valid: PROVIDERS.cosmicshore.configured(env),
+      ugs_environment: trim(env.UGS_ENVIRONMENT) || '(project default)',
+      sync_secret_set: trim(env.CS_SYNC_SECRET).length >= 32,
     },
     rate_limiter_bound: !!env.AUTH_LIMITER,
   };

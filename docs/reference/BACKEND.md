@@ -51,7 +51,7 @@ Like Cosmic Shore's online list, shown in the game as "Lobby", not "Friends". Ev
 
 The server checks pilots and notes with the game's own engine: `tools/build-server.mjs` turns the engine files in `src/manifest.json` into one module (`server/src/engine.gen.js`, generated, not committed) before every `wrangler dev` and `deploy`. Lore leads and reviewers are user ids in `CANON_LEADS` and `CANON_REVIEWERS` (`server/wrangler.toml`).
 
-HTTP: `GET/PUT/DELETE /api/doc/<path>`, `GET /api/docs/<collection>`, `GET /api/profiles?ids=a,b` (display names), `GET /api/me` (who and which roles), `GET /api/health`.
+HTTP: `GET/PUT/DELETE /api/doc/<path>`, `GET /api/docs/<collection>`, `GET /api/profiles?ids=a,b` (display names), `GET /api/me` (who and which roles), `GET /api/health`, and for Cosmic Shore's server only `GET /api/cosmicshore/pilots?player=<id>` (`server/src/cosmicshore.js`, `docs/reference/ACCOUNTS.md`).
 
 **Cloud saves.** While someone is signed in (a guest included), each save of the run and the record also goes to `saves/<user>`, a few seconds later. A device with no run of its own takes the cloud's; one that has a run is never overwritten unasked; the record takes the best of both. When a guest links a sign-in that already had an account, everything moves to that account (`mergeUser`: pilots joined, the newer save kept); deleting an account deletes its documents (`deleteUser`).
 
