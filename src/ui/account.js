@@ -57,6 +57,10 @@
   A.token = () => (load() || {}).token || null;
   A.user = () => (load() || {}).user || null;
   A.onChange = (fn) => (listeners.push(fn), () => listeners.splice(listeners.indexOf(fn) >>> 0, 1));
+  /** signed_in for the Sign-ins page (T.Telemetry.signedIn: the provider and the kind of account, never who). */
+  const told = (user, how, via) => T.Telemetry && T.Telemetry.signedIn && T.Telemetry.signedIn(user, how, via);
+  /** linked when this guest's own account gained the sign-in, signed_in when it led to another account. */
+  const howAfter = (before, user) => (before && before.guest && before.id === user.id ? 'linked' : 'signed_in');
 
   const oops = (status, error, message) => Object.assign(new Error(message), { status, error });
   /** One call to the Worker. Rejects with an Error whose message a player can read (and .status, .error). */
@@ -94,7 +98,7 @@
     if (cur) return cur.user;
     if (!pending)
       pending = api('POST', '/auth/guest', {}, null)
-        .then((d) => (save({ token: d.token, user: d.user }), d.user))
+        .then((d) => (save({ token: d.token, user: d.user }), told(d.user, 'new_guest'), d.user))
         .finally(() => (pending = null));
     return pending;
   };
@@ -117,8 +121,10 @@
   };
   A.emailStart = (email) => api('POST', '/auth/email/start', { email });
   A.emailVerify = async function (email, code) {
+    const before = A.user();
     const d = await api('POST', '/auth/email/verify', { email, code });
     save({ token: d.token || A.token(), user: d.user });
+    told(d.user, howAfter(before, d.user), 'email');
     return d.user;
   };
   A.rename = async function (name) {
@@ -159,8 +165,16 @@
     } catch {}
     if (err) return { error: err };
     if (!tok || !/^[A-Za-z0-9_-]{20,100}$/.test(tok)) return null;
+    const before = A.user();
     const d = await api('GET', '/auth/me', null, tok);
     save({ token: tok, user: d.user });
+    // the sign-in just used is the link the account did not have before (none new: it signed in to an account)
+    const had = before && before.id === d.user.id ? before.links || [] : [];
+    told(
+      d.user,
+      howAfter(before, d.user),
+      (d.user.links || []).find((l) => !had.includes(l)),
+    );
     return { user: d.user };
   };
 
@@ -336,7 +350,7 @@
       .then((r) => {
         if (r && r.error && U.toast) U.toast(esc(r.error), 4200);
         else if (r && r.user && U.toast) U.toast(`Signed in as <b>${esc(r.user.name)}</b>.`, 2600);
-        else if (A.token()) return A.refresh();
+        else if (A.token()) return A.refresh().then((u) => (told(u, 'session'), u));
       })
       .catch((e) => {
         if (U.toast && e && e.message) U.toast(esc(e.message), 4200);

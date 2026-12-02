@@ -12,7 +12,7 @@ The web version tells Froglet how Tumult is played: where new players stop, how 
 
 ## What is sent, and what never is
 
-- **Anonymous.** The player is `t_` and 24 random hex digits, made on the device's first visit and kept in `localStorage` (`tumult_v2_anon`, with the device's visit, run and mission counts and the mission being counted). No account, no sign-in, no cookie.
+- **Anonymous.** The player is `t_` and 24 random hex digits, made on the device's first visit and kept in `localStorage` (`tumult_v2_anon`, with the device's visit, run and mission counts and the mission being counted). No account id, no cookie: `signed_in` says only which kind of sign-in a player uses, never which account.
 - **Never sent:** a name a player typed (a made pilot is `made`, never its name), canon notes, the save, the browser's full referrer (only `direct`, `self`, `other` or a froglet.games host). The server stores no IP address, only a two-letter country.
 - **Off switch.** The title screen says that play data is sent and has a button to turn it off (`analytics_turned_off` is the last event that device sends) and back on. A browser with Global Privacy Control or Do Not Track sends nothing and the title says so.
 - **Builds.** The offline file and the playtest page contain no sender and make no request (`test/telemetry.test.js`). The web version sends from https pages only; on localhost only with `?analytics=1`. Preview deployments are tagged `build_kind: development`, tumult.froglet.games `release`.
@@ -28,6 +28,7 @@ Every event carries the envelope (`common_envelope` in the schema: the anonymous
 | `tutorial_shown` | a first-time tip (`map`, `mission`) |
 | `guide_step` | the guided first mission: next, back, finished or skipped, and the step (`docs/reference/WELCOME.md`) |
 | `signin_prompt` | Keep your squad, after the first won mission: shown, the sign-in box opened, Not now, signed in; only where accounts are available |
+| `signed_in` | how the player is signed in to Tumult's Worker: the page opened signed in, a guest account was made, or a player signed in or linked Google, Discord or email; only the provider (`guest`, `google`, `discord`, `email`) and the kind of account (`guest` or `account`), never the account's id, name or address. The analytics console's Sign-ins page charts it by provider, device and country; only where accounts are available |
 | `invite_link` | an invite link opened, joined or declined, or copied by a host |
 | `mission_started` | a mission's board opens for the first time (a mission resumed from a save is not counted twice) |
 | `mission_ended` | won or lost: the playtest report's fields (rounds, kills, hit points, bonus objectives, Physical and Ethereal faces and those at E 0) plus every face's play count (`'<card id>:<P|E>'`), gear, basics, items, moves, take-backs and seconds |
