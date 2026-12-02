@@ -2,8 +2,8 @@
    TUMULT SERVER — PILOTS FOR COSMIC SHORE (Shombith, 2026-12-02)
    A player who signs in to Tumult with their Cosmic Shore account (auth/providers.js, `cosmicshore`) has
    their Tumult pilots in their Cosmic Shore crew too. Tumult owns the pilots; Cosmic Shore keeps a copy,
-   written by its own server (a UGS Cloud Code module), which asks here on sign-in and when the Pilots tab
-   opens:
+   read by its own server (the UGS Cloud Code script tumult-pilots), which asks here once a run, after
+   sign-in:
 
      GET /api/cosmicshore/pilots?player=<UGS player id>
          Authorization: Bearer <CS_SYNC_SECRET>
