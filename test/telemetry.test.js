@@ -245,3 +245,26 @@ test('the backend seam: a provider serves only what it offers', async () => {
   assert.equal(B.name('analytics'), 'stats', 'a newer online provider leaves analytics where it was');
   assert.deepEqual(await B.use('analytics'), { c: 'analytics' });
 });
+
+test('signed_in names the provider and the kind of account, never who, in exactly the schema’s fields', () => {
+  global.T = {};
+  delete require.cache[require.resolve('../src/ui/telemetry.js')];
+  require('../src/ui/telemetry.js');
+  const f = global.T.Telemetry.signInFields;
+  assert.deepEqual(f({ id: 'u1', name: 'Kestrel', guest: true, links: [] }, 'new_guest'), {
+    provider: 'guest',
+    account_type: 'guest',
+    how: 'new_guest',
+  });
+  assert.deepEqual(f({ id: 'u1', guest: false, links: ['discord'] }, 'session'), {
+    provider: 'discord',
+    account_type: 'account',
+    how: 'session',
+  });
+  assert.equal(f({ guest: false, links: ['google', 'email'] }, 'linked', 'email').provider, 'email');
+  assert.equal(f({ guest: false, links: ['google', 'email'] }, 'session').provider, 'several');
+  const fields = Object.keys(SCHEMA.events.signed_in.properties).sort();
+  const sent = f({ id: 'u9', name: 'Wren', guest: false, links: ['google'] }, 'signed_in', 'google');
+  assert.deepEqual(Object.keys(sent).sort(), fields);
+  assert.ok(!JSON.stringify(sent).includes('u9') && !JSON.stringify(sent).includes('Wren'), 'no id or name');
+});
