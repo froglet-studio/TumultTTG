@@ -25,18 +25,25 @@ function setup(extra = {}) {
     CS_SYNC_SECRET: SECRET,
     ...extra,
   };
-  const accounts = { 'pilot.ana': { password: 'Secret#123', id: 'ugs-ana' } };
+  // an account may be in some environments only, with its own player id in each (ids: environment -> id)
+  const accounts = {
+    'pilot.ana': { password: 'Secret#123', id: 'ugs-ana' },
+    'pilot.bo': { password: 'Secret#123', ids: { production: 'ugs-bo', development: 'ugs-bo-dev' } },
+    'pilot.cy': { password: 'Secret#123', ids: { development: 'ugs-cy-dev' } },
+  };
   const sent = [];
   globalThis.fetch = async (url, init = {}) => {
     assert.equal(String(url), 'https://player-auth.services.api.unity.com/v1/authentication/usernamepassword/sign-in');
     assert.equal(init.headers.ProjectId, PROJECT);
     const b = JSON.parse(init.body);
     sent.push(b);
+    sent.at(-1).environment = init.headers.UnityEnvironment || '';
     const a = accounts[b.username];
-    if (!a || a.password !== b.password)
+    const id = a && (a.ids ? a.ids[init.headers.UnityEnvironment] : a.id);
+    if (!a || !id || a.password !== b.password)
       return new Response(JSON.stringify({ title: 'INVALID_PASSWORD' }), { status: 401 });
     return new Response(
-      JSON.stringify({ idToken: 'jwt', sessionToken: 's', expiresIn: 3600, userId: a.id, user: { id: a.id, username: b.username } }),
+      JSON.stringify({ idToken: 'jwt', sessionToken: 's', expiresIn: 3600, userId: id, user: { id, username: b.username } }),
       { status: 200 },
     );
   };
@@ -136,4 +143,45 @@ test("Cosmic Shore's server reads a linked player's pilots: one callsign each, a
     ['Bex', 'Cal'],
   );
   assert.deepEqual(pilotsForShore(null), []);
+});
+
+test('Cosmic Shore sign-in in several environments keeps every player id, so the editor and the game find the same pilots', async () => {
+  const t = setup({ UGS_ENVIRONMENT: ' production, development ,production' });
+  const check = await t.call('GET', '/auth/check');
+  assert.deepEqual(check.data.cosmicshore.ugs_environments, ['production', 'development']);
+
+  const bo = await t.call('POST', '/auth/cosmicshore', { body: { username: 'pilot.bo', password: 'Secret#123' } });
+  assert.equal(bo.res.status, 200);
+  assert.deepEqual(
+    t.sent.map((s) => s.environment),
+    ['production', 'development'],
+  );
+  assert.deepEqual(bo.data.user.links, ['cosmicshore'], 'one sign-in, however many environments');
+  t.env.DB.raw
+    .prepare("INSERT INTO docs (path, parent, owner, data, updated_at) VALUES (?, 'heroes', ?, ?, 1)")
+    .run('heroes/' + bo.data.user.id, bo.data.user.id, JSON.stringify({ list: [recipe('Ada', 0)] }));
+  const prod = (await t.pilots('ugs-bo')).data;
+  const dev = (await t.pilots('ugs-bo-dev')).data;
+  assert.equal(prod.linked, true);
+  assert.deepEqual(dev, prod, 'both environments read the same pilots');
+
+  // an account in one environment only still signs in
+  const cy = await t.call('POST', '/auth/cosmicshore', { body: { username: 'pilot.cy', password: 'Secret#123' } });
+  assert.equal(cy.res.status, 200);
+  assert.equal((await t.pilots('ugs-cy-dev')).data.linked, true);
+  const wrong = await t.call('POST', '/auth/cosmicshore', { body: { username: 'pilot.cy', password: 'Nope#1234' } });
+  assert.equal(wrong.res.status, 401);
+
+  // linked earlier in production alone: signing in again adds development to the same account
+  const one = setup({ UGS_ENVIRONMENT: 'production' });
+  const first = await one.call('POST', '/auth/cosmicshore', { body: { username: 'pilot.bo', password: 'Secret#123' } });
+  assert.equal((await one.pilots('ugs-bo-dev')).data.linked, false);
+  one.env.UGS_ENVIRONMENT = 'production,development';
+  const g = await one.call('POST', '/auth/guest', {});
+  const again = await one.call('POST', '/auth/cosmicshore', {
+    token: g.data.token,
+    body: { username: 'pilot.bo', password: 'Secret#123' },
+  });
+  assert.equal(again.data.user.id, first.data.user.id);
+  assert.equal((await one.pilots('ugs-bo-dev')).data.linked, true);
 });

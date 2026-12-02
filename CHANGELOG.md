@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.148.1 — 2026-12-02 — The editor finds your pilots too
+
+- **Cosmic Shore sign-in links every environment you play in** (Shombith, 2026-12-02: "why does every body on their computer has to do this aint there a simpler way?"). `UGS_ENVIRONMENT` may name several environments (`production,development`); the sign-in is tried in each and every player id found joins the one Tumult account, so Cosmic Shore's editor (development) and released game (production) read the same pilots. An account signed in before this picks up the other environment the next time it signs in. `/auth/check` lists the environments (`ugs_environments`).
+- No rule, card, balance or save change.
 ## 2.148.0 — 2026-12-02 — Your pilots in Cosmic Shore
 
 - **Sign in with your Cosmic Shore account** (Shombith, 2026-12-02: "sign in with my cosmic shore account and voila whenever I create pilots here in tumult they will automatically show up in cosmic shore"). The sign-in box takes a Cosmic Shore username and password, checked once with Unity Authentication and never kept (`/auth/cosmicshore`, `UGS_PROJECT_ID`).

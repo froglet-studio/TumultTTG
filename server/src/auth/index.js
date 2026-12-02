@@ -197,7 +197,7 @@ async function userJson(env, id) {
     id: u.id,
     name: u.name,
     guest: !!u.guest,
-    links: rows.map((r) => r.provider),
+    links: [...new Set(rows.map((r) => r.provider))],
     created: u.created_at,
     avatar: u.avatar || '',
     // the sign-ins that gave a picture, which the player may show as their avatar
@@ -485,8 +485,29 @@ export async function handleAuth(request, env, ctx, hooks = {}) {
         return fail(request, env, 429, 'slow_down', 'Cosmic Shore asked us to wait. Try again in a minute.');
       if (who.wrong) return fail(request, env, 401, 'wrong_login', "That username or password isn't right.");
       const me = await authenticate(request, env);
-      const r = await resolveIdentity(env, hooks, 'cosmicshore', who.subject, who.name, me);
+      // one player id per environment the account is in: the one a Tumult account already holds leads,
+      // and the others join that account unless another account holds them
+      const subjects = who.subjects || [who.subject];
+      let lead = subjects[0];
+      for (const s of subjects)
+        if (
+          await env.DB.prepare("SELECT 1 AS x FROM identities WHERE provider = 'cosmicshore' AND subject = ?")
+            .bind(s)
+            .first()
+        ) {
+          lead = s;
+          break;
+        }
+      const r = await resolveIdentity(env, hooks, 'cosmicshore', lead, who.name, me);
       if (r.error) return fail(request, env, 409, r.error, r.message);
+      for (const s of subjects) {
+        if (s === lead) continue;
+        await env.DB.prepare(
+          'INSERT OR IGNORE INTO identities (provider, subject, user_id, created_at, picture) VALUES (?, ?, ?, ?, NULL)',
+        )
+          .bind('cosmicshore', s, r.userId, Date.now())
+          .run();
+      }
       const token = me && me.userId === r.userId ? null : await newSession(env, r.userId);
       return json(request, env, { token, user: await userJson(env, r.userId), merged: !!r.merged });
     }
@@ -706,7 +727,9 @@ function check(url, env) {
     },
     cosmicshore: {
       ugs_project_id_valid: PROVIDERS.cosmicshore.configured(env),
-      ugs_environment: trim(env.UGS_ENVIRONMENT) || '(project default)',
+      ugs_environments: PROVIDERS.cosmicshore.environments(env).length
+        ? PROVIDERS.cosmicshore.environments(env)
+        : ['(project default)'],
       sync_secret_set: trim(env.CS_SYNC_SECRET).length >= 32,
     },
     rate_limiter_bound: !!env.AUTH_LIMITER,
