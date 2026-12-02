@@ -58,6 +58,19 @@ test('store: shared pilots are rebuilt by the game rules, and only their maker w
   await refusedWith(setDoc(docs, 'heroes/g_cy', { list: [] }, GUEST, ENV, 10), 'permission-denied');
   await refusedWith(setDoc(docs, 'heroes/u_ana', { list: [] }, null, ENV, 10), 'unauthenticated');
   await refusedWith(setDoc(docs, 'heroes/u_ana', { list: [] }, ANA, ENV, 1e6), 'too-large');
+  // the pilot cap: a new pilot past MADE_CAP is refused; changing or dropping one is not
+  const five = ['A1', 'B2', 'C3', 'D4', 'E5'].map((n) => recipe(T, n));
+  await setDoc(docs, 'heroes/u_ana', { list: five }, ANA, ENV, 100);
+  await refusedWith(setDoc(docs, 'heroes/u_ana', { list: five.concat([recipe(T, 'F6')]) }, ANA, ENV, 100), 'crew-full');
+  await setDoc(docs, 'heroes/u_ana', { list: five.slice().reverse() }, ANA, ENV, 100);
+  await setDoc(docs, 'heroes/u_ana', { list: five.slice(1).concat([recipe(T, 'F6')]) }, ANA, ENV, 100);
+  await docs.put('heroes/u_bo', 'u_bo', { list: five.concat([recipe(T, 'F6')]).map(T.validMade) });
+  const old = await setDoc(docs, 'heroes/u_bo', { list: five.concat([recipe(T, 'F6')]) }, BO, ENV, 100);
+  assert.equal(old.list.length, 6, 'a list from before the cap keeps its pilots');
+  await refusedWith(
+    setDoc(docs, 'heroes/u_bo', { list: five.concat([recipe(T, 'F6'), recipe(T, 'G7')]) }, BO, ENV, 100),
+    'crew-full',
+  );
   await refusedWith(getDoc(docs, 'secrets/x', ANA, ENV), 'permission-denied');
   await refusedWith(getDoc(docs, '../etc', ANA, ENV), 'invalid-argument');
 });

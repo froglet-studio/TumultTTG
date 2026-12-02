@@ -431,6 +431,11 @@
     if (act !== 'up' && act !== 'pickSpecies' && act !== 'autoUp' && act !== 'resetUp') d.look = null;
     if (act === 'draftMode') {
       d.step = 'species';
+      if (T.madeFull())
+        U.toast(
+          `Your crew is full (${T.MADE_CAP} pilots): this pilot can fly, but is not kept unless you remove one first.`,
+          6000,
+        );
     } else if (act === 'spotPilot') {
       d.spot = arg; // the pilot in the Spotlight (src/ui/pick.js); Fly takes them
     } else if (act === 'prebuilt') {
@@ -509,7 +514,13 @@
         const rec = T.madeFrom(d.hero, new Date().toISOString());
         const kept = T.keepMade(U.makerStamp ? U.makerStamp(d, rec) : rec);
         if (U.makerKept) U.makerKept(d, kept);
-        if (kept) d.hero.madeId = kept.id; // what it learns on this expedition comes home to this recipe
+        if (kept)
+          d.hero.madeId = kept.id; // what it learns on this expedition comes home to this recipe
+        else if (T.madeFull())
+          U.toast(
+            `Your crew is full: a player keeps at most ${T.MADE_CAP} pilots they made. Remove one from Pilots to make another.`,
+            6000,
+          );
         if (kept && U.heroesShare) U.heroesShare(kept);
       }
       if (U.savePilotAnswer) U.savePilotAnswer(d);

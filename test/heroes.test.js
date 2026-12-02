@@ -143,6 +143,29 @@ test('made heroes are kept on the device, newest first, once each', () => {
   });
 });
 
+test('a player keeps at most MADE_CAP pilots they made; one already theirs is kept again', () => {
+  withStorage((store) => {
+    assert.equal(T.MADE_CAP, 5);
+    const made = ['Ada', 'Bex', 'Cal', 'Dru', 'Eko', 'Fen'].map((n, i) =>
+      T.madeFrom(drafted(10 + i, n, ['owl', 'eel']), String(i)),
+    );
+    made.slice(0, 5).forEach((r) => assert.ok(T.keepMade(r), r.name));
+    assert.ok(T.madeFull());
+    assert.equal(T.keepMade(made[5]), null, 'a sixth new pilot is refused');
+    assert.ok(T.keepMade(made[2]), 'a pilot already kept is kept again (a run home, a respec)');
+    assert.equal(T.loadMade().length, 5);
+    assert.ok(T.keepMade(made[5], { adopt: true }), 'one from the same account elsewhere is adopted');
+    assert.equal(T.loadMade().length, 6);
+    T.forgetMade(made[5].id);
+    T.forgetMade(made[0].id);
+    assert.ok(!T.madeFull());
+    assert.ok(T.keepMade(made[5]), 'under the cap again, a new pilot is kept');
+    // a list from before the cap keeps every pilot on it
+    store.tumult_v2_heroes = JSON.stringify(made.concat([]).map((r) => T.validMade(r)));
+    assert.equal(T.loadMade().length, 6);
+  });
+});
+
 /** Documents at paths, read back as JSON, as they would cross the store. */
 function fakeDb() {
   const store = new Map();
