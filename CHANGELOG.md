@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.149.0 — 2026-12-03 — Every painted pair finds its pilot
+
+- **108 more painted pilots from Cosmic Shore** (Garrett, 2026-12-03: "we have a mantis shrimp cheetah, but when I made one it did not use the art"). The matching was right; the painting was never brought over. 2.69 and 2.123 took Cosmic Shore's roster entries 0 to 75 and 184 to 273, and skipped 76 to 183. They are in now (`src/data/pilot-art.js`, `assets/pilots`, `assets/scenes`, `assets/scenes-hd`), so a drafted mantis shrimp and cheetah is Isoro Driftmore, and every one of Cosmic Shore's 274 painted pairs shows its own pilot in either order.
+- **The playtest page carries its scenes beside it**, as it does the ability paintings, so it stays under claude.ai's 16 MB (7 MB now). Publishing it sends about 445 files over two publishes (`.claude/skills/playtest-publish`). The offline file grows by about 5 MB.
+- A test checks that every painting names its clades by Tumult's ids and that each pair, either way round, finds its own painting rather than a stand-in.
+- No rule, card, balance or save change.
+
 ## 2.148.3 — 2026-12-03 — The Cosmic Shore sign-in stays on
 
 - **A deploy no longer switches off the Cosmic Shore sign-in** (Shombith, 2026-12-03: Caleb and Yash saw only Google and Discord). Each server deploy from main replaced the variables set in the Cloudflare dashboard (`UGS_PROJECT_ID`, `UGS_ENVIRONMENT`) with the `[vars]` in `server/wrangler.toml`; `keep_vars = true` now keeps them.

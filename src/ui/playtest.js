@@ -19,8 +19,11 @@
    * `cards` names the trait cards a note is about; the panel says which pre-made hero carries them.
    */
   const NOTES = {
-    version: '2.148.3',
+    version: '2.149.0',
     items: [
+      {
+        text: 'Every pilot Cosmic Shore has painted can be flown now: 108 more paintings came over, so a pilot you draft whose two clades match one of them wears that painting, either way round. Try a mantis shrimp and cheetah (Isoro Driftmore). Does the pilot you make look like the one you meant?',
+      },
       {
         text: 'Phones and foldables: the mission screen now shapes itself to the screen. Held sideways, or on an unfolded foldable, the board runs the full height on the left and your pilot, hand and actions sit down the right. Held upright, the mission bar is one line and the board keeps at least a third of the screen. The route map keeps its stop names readable and scrolls sideways under a finger. Play a mission on your phone both ways up: can you see the whole board and reach every card and action without hunting?',
       },
