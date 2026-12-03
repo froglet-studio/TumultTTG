@@ -1,6 +1,6 @@
 # Anonymous play data
 
-The web version tells Froglet how Tumult is played: where new players stop, how missions end, which card faces get played. It sends to Tumult's own **Froglet Analytics** server, the analytics server Froglet already runs for Cosmic Shore (`froglet-studio/Cosmic-Shore`, `Tools/Analytics/server/`), as a second instance with Tumult's own event list, data and keys. Nothing goes to a third party.
+The web version tells Froglet how Tumult is played: where new players stop, how missions end, which card faces get played. It sends to **Froglet Analytics**, the analytics server Froglet runs for Cosmic Shore (`froglet-studio/Cosmic-Shore`, `Tools/Analytics/server/`), which keeps Tumult in a store of its own with Tumult's own event list and key; the console's Cosmic Shore / Tumult switch shows either game. Nothing goes to a third party.
 
 | | |
 |---|---|
@@ -8,7 +8,7 @@ The web version tells Froglet how Tumult is played: where new players stop, how 
 | What the game records | `src/ui/telemetry.js` (both builds; it sends only when a provider offers `analytics`) |
 | What sends it | `src/web/analytics.js` (web version only), a `T.Backend` provider offering one capability, `analytics` |
 | Where | `docs/analytics/ingest.json` (the server's address) and `docs/analytics/ingest_key.public` |
-| The server | `setup-analytics-vm.sh` in Cosmic Shore with `ANALYTICS_INSTANCE=tumult` (its README, "A second instance") |
+| The server | Cosmic Shore's `Tools/Analytics/server/` (its README, "Two games: Cosmic Shore and Tumult"): a batch carrying Tumult's key goes to Tumult's store, and the server reads this repository's event list and key from `bleeding-edge` each night |
 
 ## What is sent, and what never is
 
