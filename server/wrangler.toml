@@ -2,6 +2,10 @@
 name = "tumult-api"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
+# Keep the variables set in the Cloudflare dashboard (UGS_PROJECT_ID, UGS_ENVIRONMENT, ...) on every deploy.
+# Without it, each deploy from main replaced them with only the [vars] below, which switched off the
+# Cosmic Shore sign-in after 2.148.1 and 2.148.2 went live (2026-12-02).
+keep_vars = true
 
 # The engine the server checks shared pilots and canon notes with: built from src/ before every dev and deploy.
 [build]

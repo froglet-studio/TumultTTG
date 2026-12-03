@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.148.3 — 2026-12-03 — The Cosmic Shore sign-in stays on
+
+- **A deploy no longer switches off the Cosmic Shore sign-in** (Shombith, 2026-12-03: Caleb and Yash saw only Google and Discord). Each server deploy from main replaced the variables set in the Cloudflare dashboard (`UGS_PROJECT_ID`, `UGS_ENVIRONMENT`) with the `[vars]` in `server/wrangler.toml`; `keep_vars = true` now keeps them.
+- **Settings shows the version**, under On this device ("Add it bro").
+- No rule, card, balance or save change.
+
 ## 2.148.2 — 2026-12-02 — Your pilots wear their own picture in Cosmic Shore
 
 - **Cosmic Shore shows the painting Tumult shows** (Shombith, 2026-12-02: "imra has different pictures"). The pilot paintings and how a pilot's clade pair picks one moved from `src/ui/pilots.js` to `src/data/pilot-art.js` (`T.PILOT_ART`, `T.artForPair`), so the server names each pilot's painting as `art` in `GET /api/cosmicshore/pilots`.
