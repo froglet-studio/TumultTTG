@@ -19,7 +19,7 @@
    * `cards` names the trait cards a note is about; the panel says which pre-made hero carries them.
    */
   const NOTES = {
-    version: '2.149.0',
+    version: '2.149.1',
     items: [
       {
         text: 'Every pilot Cosmic Shore has painted can be flown now: 108 more paintings came over, so a pilot you draft whose two clades match one of them wears that painting, either way round. Try a mantis shrimp and cheetah (Isoro Driftmore). Does the pilot you make look like the one you meant?',

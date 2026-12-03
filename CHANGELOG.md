@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.149.1 — 2026-12-03 — Play data reaches the analytics console
+
+- **The web version sends its anonymous play data to Froglet Analytics itself** (Shombith, 2026-12-03: "I want the froglet analytics to do both, a simple switch ... from cosmic shore to tumult"). It sent to a second server at `tumult-analytics.130-210-34-146.sslip.io` that was never set up, so no play data arrived. It now sends to `analytics.130-210-34-146.sslip.io`, which keeps Tumult apart from Cosmic Shore by its key, and the console's Cosmic Shore / Tumult switch shows it (`docs/analytics/ingest.json`, `docs/reference/ANALYTICS.md`).
+- No rule, card, balance or save change.
+
 ## 2.149.0 — 2026-12-03 — Every painted pair finds its pilot
 
 - **108 more painted pilots from Cosmic Shore** (Garrett, 2026-12-03: "we have a mantis shrimp cheetah, but when I made one it did not use the art"). The matching was right; the painting was never brought over. 2.69 and 2.123 took Cosmic Shore's roster entries 0 to 75 and 184 to 273, and skipped 76 to 183. They are in now (`src/data/pilot-art.js`, `assets/pilots`, `assets/scenes`, `assets/scenes-hd`), so a drafted mantis shrimp and cheetah is Isoro Driftmore, and every one of Cosmic Shore's 274 painted pairs shows its own pilot in either order.
