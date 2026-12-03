@@ -93,7 +93,17 @@ test('every pilot has a portrait and a scene in the build, and every pre-made he
   assert.equal(U.artForPair(['octopus', 'raven']).key, 'BANDIT');
   assert.equal(U.artForPair(['mouse', 'owl']).key, 'ECHO', 'the exact pair beats the owl-headed stand-in');
   assert.equal(U.artForPair(['owl', 'jerboa']).key, 'SUNDIAL', 'a stand-in with the same head clade');
-  assert.equal(U.artForPair(['flytrap', 'cordyceps']), null, 'no painting shares a clade: no portrait');
+  assert.equal(U.artForPair(['jerboa', 'raccoon']), null, 'no painting shares a clade: no portrait');
+  // a drafted pilot whose pair has a painting, in either order, gets that painting and not a stand-in; this
+  // only works when the painting names its clades by Tumult's ids, so a clade Tumult lacks must be one of the
+  // few Cosmic Shore paints that Tumult has no bloodline for yet
+  const artOnly = new Set(['mole', 'capybara', 'cuttlefish', 'tapir']);
+  for (const a of U.PILOT_ART) {
+    for (const c of a.clades) assert.ok(T.SPECIES[c] || artOnly.has(c), `${a.key}: ${c} is a Tumult clade id`);
+    for (const p of [a.clades, [...a.clades].reverse()])
+      assert.ok(U.isExact(U.artForPair(p), pair(p[0], p[1])), `${p.join(' + ')} finds its own painting`);
+  }
+  assert.equal(U.artForPair(['mantis_shrimp', 'cheetah']).key, 'ISORO', 'a mantis shrimp and cheetah pilot is Isoro');
   // every pre-made hero has a painting, and no two heroes in a squad share one
   g.T.UI.run = { heroes: [pair('eel', 'flytrap'), pair('hopper', 'eel')] };
   const [a1, a2] = g.T.UI.run.heroes.map((h) => U.pilotOf(h));

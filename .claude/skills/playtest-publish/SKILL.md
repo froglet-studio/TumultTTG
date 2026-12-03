@@ -31,7 +31,7 @@ Check the playtest panel's NOTES (`src/ui/playtest.js`) describe this version (`
 
 Publish `dist/TUMULT.playtest.html` with the Artifact tool, `url` set to the playtest artifact, so it updates in place. Keep the artifact's capabilities (omit `capabilities`) so the shared store and sign-in keep working.
 
-The page names the ability paintings beside it instead of carrying them (it holds 16 MB at most): `npm run build:playtest` copies them to `dist/ability-art/`. Pass them with the page as `files`, each at the path the page names it by, with `root: "dist"`: `{"ability-art/sheet-001.webp": "ability-art/sheet-001.webp", …}` for every file in `dist/ability-art/` (118 today, well under one publish's 255 files and 64 MB). Without them the cards show their drawn verbs instead of the paintings.
+The page names the ability paintings and the scenes beside it instead of carrying them (it holds 16 MB at most): `npm run build:playtest` copies them to `dist/ability-art/` and `dist/scenes/`. Pass them with the page as `files`, each at the path the page names it by, with `root: "dist"`: `{"ability-art/sheet-001.webp": "ability-art/sheet-001.webp", "scenes/ISORO.webp": "scenes/ISORO.webp", …}` for every file in both folders. That is about 445 files and 15 MB (2.149), more than one publish's 255 files, so send them over two publishes to the same `url`: the page with `ability-art/` first, then `scenes/` alone (a later publish adds to the files already there, and a version holds up to 511). Without them the cards show their drawn verbs instead of the paintings, and pilots, events and havens show no scene.
 
 ## 4. Report
 

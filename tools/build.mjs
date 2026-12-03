@@ -148,7 +148,7 @@ function sources({ playtest = false, web = false } = {}) {
 export function build({ playtest = false, fragment = false } = {}) {
   const s = sources({ playtest });
   // the claude.ai playtest page holds 16 MB at most: it carries the effects but no music, and the folders under
-  // manifest.art.besidePlaytest (the ability paintings) are not inlined but published beside the page as files
+  // manifest.art.besidePlaytest (the ability paintings and the scenes) are not inlined but published beside the page as files
   // of their own (`beside`: published path → source file), which the page names by relative path
   const besideDirs = playtest ? (s.manifest.art && s.manifest.art.besidePlaytest) || [] : [];
   const beside = new Map();
