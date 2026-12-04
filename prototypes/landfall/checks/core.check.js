@@ -16,6 +16,7 @@ const load = require('./load.js');
 const { T, TL, LF, from } = load();
 const K = LF.K;
 const VERBOSE = process.argv.includes('-v');
+const QUICK = process.argv.includes('--quick');
 const SAMPLES = path.join(load.ROOT, 'docs', 'samples');
 const SQUAD = { solo: ['cavitt'], pair: ['cavitt', 'ossa'] };
 const SEED = 20261204;
@@ -29,7 +30,9 @@ function ok(cond, what, detail) {
   console.log((cond ? 'ok   ' : 'FAIL ') + what + (detail != null && detail !== '' ? ' :: ' + detail : ''));
   return !!cond;
 }
+const ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1].split(',') : null;
 function section(name, fn) {
+  if (ONLY && !ONLY.includes(name)) return;
   try {
     fn();
   } catch (err) {
@@ -1266,6 +1269,366 @@ section('speed', () => {
   steps(m, 180, [{ t: 'move', uid: m.heroes[0].uid, x: 1, z: 0 }]);
   const landMs = Number(process.hrtime.bigint() - t0) / 1e6;
   ok(landMs < 3000 && wrong(m) === null, 'a beat with 40 casts in the land (all bodies re-settled while it moves) steps in under 3 seconds', `${landMs.toFixed(0)} ms`);
+});
+
+/* ───────────────────────────── 16. fuzz ─────────────────────────────
+ * Random commands, valid and not, every tick; random land cast under the units; states, Fields, decoys, blows and
+ * shoves dressed on at random. After every tick the invariants of fuzzWrong() must hold, and a second run of the
+ * same seed, copied through JSON twice on the way, must be the same mission at every sixtieth tick and at its end.
+ * 20 seeds a sample (3 with --quick), 900 ticks each. `--seeds n` and `--only fuzz` narrow a hunt. */
+const NUMS = [NaN, Infinity, -Infinity, 1e308, -1e308, 0, -0, 1e-320, null, undefined, 'x', {}, []];
+const PROTO = ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf', 'nope', '', null, undefined, 7];
+const pickOf = (rnd, a) => a[Math.floor(rnd() * a.length) % a.length];
+const IDS = T.PREBUILTS.map((p) => p.id);
+
+/** One command, as likely wrong as right: junk numbers, junk names, the dead and the absent as targets. */
+function fuzzCommand(m, rnd) {
+  const pick = (a) => pickOf(rnd, a);
+  const h = pick(m.heroes);
+  const everyone = m.heroes.concat(m.enemies, m.decoys);
+  const uid = rnd() < 0.03 ? pick([null, undefined, -1, 99999, 'x', m.enemies.length ? m.enemies[0].uid : 0]) : h.uid;
+  const num = () => (rnd() < 0.04 ? pick(NUMS) : rnd() * 2 - 1);
+  const who = () => (rnd() < 0.12 ? pick([null, -1, 'x', 99999, h.uid, {}]) : pick(everyone).uid);
+  const near = (v) => (rnd() < 0.04 ? pick(NUMS) : v + (rnd() - 0.5) * (rnd() < 0.5 ? 0.06 : 0.5));
+  const aimAt = () => {
+    const u = pick(everyone.filter((x) => x.lf));
+    const c = { tx: near(u.lf.x), tz: near(u.lf.z) };
+    if (rnd() < 0.3) c.ty = near(u.lf.y);
+    if (rnd() < 0.6) c.target = rnd() < 0.7 ? u.uid : who();
+    if (rnd() < 0.2) c.ally = who();
+    if (rnd() < 0.2) c.choice = pick(['push', 'pull', 'zzz', null]);
+    return c;
+  };
+  const r = rnd();
+  if (r < 0.2) return { t: 'move', uid, x: num(), z: num() };
+  if (r < 0.23) return { t: 'look', uid, yaw: rnd() < 0.1 ? pick(NUMS) : rnd() * 7 - 3.5 };
+  if (r < 0.31) return { t: 'dash', uid, x: num(), z: num() };
+  if (r < 0.5) {
+    const card = rnd() < 0.9 ? pick(h.cards) : pick(Object.keys(T.CARD).concat(PROTO));
+    const face = rnd() < 0.92 ? pick(T.faceKeys(card)) : pick(['P', 'E', 'P2', 'E3', 'X', 'name', 'fx', 'n', 'el', 'id'].concat(PROTO));
+    return Object.assign({ t: 'face', uid, card, face }, aimAt());
+  }
+  if (r < 0.62) return Object.assign({ t: 'basic', uid, key: rnd() < 0.93 ? pick(T.BASIC).id : pick(PROTO) }, aimAt());
+  if (r < 0.66) {
+    const gear = rnd() < 0.5 ? Math.floor(rnd() * 3) : pick(T.GEAR.map((x) => x.id).concat(PROTO, NUMS));
+    return Object.assign({ t: 'gear', uid, gear, i: rnd() < 0.9 ? Math.floor(rnd() * 2) : pick(NUMS) }, aimAt());
+  }
+  if (r < 0.71) return { t: 'interact', uid };
+  if (r < 0.75) return { t: 'rally', uid, target: rnd() < 0.5 ? undefined : who() };
+  if (r < 0.78) return { t: 'pick', uid, el: pick(['M', 'C', 'S', 'T', 'O', 'plain', 'AP'].concat(PROTO)) };
+  if (r < 0.86) {
+    const i = () => (rnd() < 0.1 ? pick(NUMS.concat([-1, 0.5, 99])) : Math.floor(rnd() * 6));
+    const idx = rnd() < 0.08 ? pick([null, 'x', {}, [], [0, 0], [{}], [NaN]]) : rnd() < 0.4 ? [i()] : [i(), i()];
+    return { t: 'channel', uid, key: pick(['valve', 'asAP', 'asAP', 'dump', 'reroll', 'zzz', 'constructor', null]), idx, i: i() };
+  }
+  if (r < 0.92) {
+    const t = pick(['shape', 'board', 'leave', 'drive', 'vcard']);
+    const c = { t, uid, cast: pick(['raise', 'bore', 'zzz']), vid: who(), i: rnd() < 0.8 ? Math.floor(rnd() * 3) : pick(PROTO) };
+    return Object.assign(c, { x: num(), z: num(), dx: num(), dy: num(), dz: num() }, aimAt());
+  }
+  const junk = [null, undefined, 7, 'move', [], {}, { t: null }, { t: 'zzz', uid }, { t: 'constructor', uid }, { t: '__proto__', uid }];
+  return pick(junk.concat([{ t: 'toString', uid }, { uid }, { t: 'move' }, { t: 'face', uid }, { t: 'basic', uid }, { t: 'gear', uid }, { t: 'vcard', uid }, { t: 'channel', uid }]));
+}
+/** A command the sim says it would carry out now (or null): a play aimed by the sim itself, a Dash, dice. */
+function fuzzValid(m, rnd) {
+  const h = pickOf(rnd, m.heroes);
+  const opts = [];
+  for (const id of h.cards) for (const fk of T.faceKeys(id)) opts.push({ t: 'face', uid: h.uid, card: id, face: fk });
+  for (const b of T.BASIC) opts.push({ t: 'basic', uid: h.uid, key: b.id });
+  (h.gear || []).forEach((g, gi) => [0, 1].forEach((i) => opts.push({ t: 'gear', uid: h.uid, gear: rnd() < 0.5 ? gi : g.id, i })));
+  opts.push({ t: 'interact', uid: h.uid }, { t: 'rally', uid: h.uid }, { t: 'dash', uid: h.uid, x: rnd() - 0.5, z: rnd() - 0.5 }, { t: 'channel', uid: h.uid, key: 'valve' });
+  for (const s of T.apSpends(h)) opts.push({ t: 'channel', uid: h.uid, key: 'asAP', idx: s });
+  const e = pickOf(rnd, LF.units(m));
+  for (let k = 0; k < 5; k++) {
+    const c = Object.assign({}, pickOf(rnd, opts));
+    if (rnd() < 0.5) ((c.tx = e.lf.x), (c.tz = e.lf.z));
+    const r = LF.can(m, c);
+    if (!r.ok) continue;
+    if (r.aim) {
+      if (r.aim.target != null) c.target = r.aim.target;
+      if (r.aim.ally != null) c.ally = r.aim.ally;
+      if (rnd() < 0.5 && r.aim.x != null) ((c.tx = r.aim.x), (c.tz = r.aim.z), (c.ty = r.aim.y));
+    }
+    return c;
+  }
+  return null;
+}
+/** What the scene does to the mission between ticks: land, states, Fields, decoys, blows, shoves, dice. */
+function fuzzSide(m, rnd, o) {
+  const pick = (a) => pickOf(rnd, a);
+  const ri = (n) => Math.floor(rnd() * n);
+  const all = m.heroes.concat(m.enemies, m.decoys).filter((u) => u.lf);
+  const live = all.filter((u) => LF.standing(u) && u.kind !== 'decoy' && (u.kind !== 'enemy' || u.alive));
+  if (rnd() < o.pCast) {
+    const u = pick(all);
+    const j = () => (rnd() - 0.5) * (rnd() < 0.7 ? 0.02 : 0.2);
+    LF.castLand(m, {
+      cast: rnd() < 0.03 ? pick(['zzz', 99, null, 'constructor']) : pick(TL.SPELLS).id,
+      x: rnd() < 0.02 ? pick(NUMS) : u.lf.x + j(),
+      z: rnd() < 0.02 ? pick(NUMS) : u.lf.z + j(),
+      y: rnd() < 0.5 ? undefined : u.lf.y + (rnd() - 0.5) * 0.03,
+      r: rnd() < 0.05 ? pick(NUMS) : 0.012 + rnd() * 0.07,
+      p: rnd() < 0.05 ? pick(NUMS) : rnd(),
+      dx: rnd() < 0.2 ? 0 : rnd() - 0.5,
+      dy: rnd() < 0.5 ? 0 : rnd() < 0.05 ? NaN : -rnd(),
+      dz: rnd() < 0.2 ? 0 : rnd() - 0.5,
+      mat: ri(3),
+    });
+  }
+  if (!live.length || rnd() >= o.pDress) return;
+  const u = pick(live);
+  const hero = u.kind === 'hero';
+  const h = pick(m.heroes);
+  const k = ri(30);
+  if (k === 0) u.states.Shield = { v: 1 + ri(3), t: 1 + ri(2), all: rnd() < 0.5 };
+  else if (k === 1 && hero) u.states.Preempt = { v: 1 + ri(2), reflect: ri(3), t: 1, reposition: 1 + ri(2) };
+  else if (k === 2 && hero) u.states.Thorns = rnd() < 0.5 ? { v: 1, t: 2 } : { next: 2, push: 1 + ri(2), t: 2 };
+  else if (k === 3) u.states.Hidden = { t: rnd() < 0.5 ? 99 : 2, canMove: rnd() < 0.5 };
+  else if (k === 4 && !hero) u.states.Located = { t: 2 };
+  else if (k === 5) T.anchorEnt(m, u, 1 + ri(2), true);
+  else if (k === 6) u.states.Weak = { v: 1 + ri(2), t: 1 };
+  else if (k === 7) T.markUnit(m, u, rnd() < 0.5 ? { next: 2, pierce: rnd() < 0.3 } : { each: 1, t: 2 });
+  else if (k === 8 && hero) u.states.Empower = [{ v: 2, uses: 1, kind: null, pierce: rnd() < 0.3, t: rnd() < 0.5 ? null : 2 }];
+  else if (k === 9 && hero) u.states.Freecast = [{ n: 1, t: 2 }];
+  else if (k === 10 && hero) u.states.Engines = [{ kind: pick(['regen', 'draw', 'ap']), val: 1, face: pick(['M', 'C', 'S', 'T']), t: 2, cleanse: rnd() < 0.5, mintAlt: ri(2) }];
+  else if (k === 11 && hero) u.states.Morph = { bonus: 1, climb: rnd() < 0.5, reach: rnd() < 0.5, move: 1, t: 2, crash: rnd() < 0.5 ? 2 : 0 };
+  else if (k === 12) T.woundUnit(m, u, 1 + ri(2), h, ri(2), 'bleed', ri(2));
+  else if (k === 13) {
+    const b = pick(live);
+    if (b !== u) T.linkUnits(m, u, b, 2);
+  } else if (k === 14 && hero) u.states.Phoenix = { hp: 5, t: 2 };
+  else if (k === 15 && hero) u.states.Rewind = { hp: u.hp, cap: 4, t: 1 };
+  else if (k === 16) u.states.Stasis = { t: 1 };
+  else if (k === 17) u.states.Hover = { t: 1 + ri(2) };
+  else if (k === 18) u.states.HazardImmune = { t: 2 };
+  else if (k === 19 && hero) u.states.StatusImmune = { t: 2 };
+  else if (k === 20) {
+    const kw = pick(['strike', 'weaken', 'anchor', 'mark', 'hidden', 'heal', 'pull', 'push', 'reveal']);
+    const rec = { radius: ri(2), on: pick(['enter', 'end']), trips: rnd() < 0.5 ? null : 1 + ri(2), t: 1 + ri(3), owner: rnd() < 0.8 ? h.uid : null, side: rnd() < 0.8 ? 'hero' : 'enemy' };
+    rec.fx = [{ kw, n: 1 + ri(2), t: 1, pierce: rnd() < 0.3 }];
+    if (rnd() < 0.3) LF.field(m, Object.assign(rec, { around: h.uid, ring: rnd() < 0.5 }), null);
+    else LF.field(m, rec, { x: u.lf.x + (rnd() - 0.5) * 0.1, z: u.lf.z + (rnd() - 0.5) * 0.1 });
+  } else if (k === 21 && m.decoys.length < 3) {
+    const d = { kind: 'decoy', uid: ++m.uids, name: 'decoy', pos: h.pos, hp: 6, t: 1 + ri(3), owner: h.uid, strike: rnd() < 0.5 ? 2 : 0 };
+    m.decoys.push(d);
+    LF.place(m, d, u.lf.x + (rnd() - 0.5) * 0.06, u.lf.z + (rnd() - 0.5) * 0.06, 0, u.lf.y);
+  } else if (k === 22 || k === 23) {
+    // a blow from anyone (or no one) on anyone, the dead and the downed included
+    const src = rnd() < 0.2 ? null : pick(all);
+    const kind = pick(['melee', 'los', 'area', 'any', 'true']);
+    LF.hurt(m, src, pick(all), ri(7), { kind, strike: rnd() < 0.5, pierce: rnd() < 0.2, trueDmg: kind === 'true', forceZero: rnd() < 0.1 });
+  } else if (k === 24) LF.shoveUnit(m, pick(all), rnd() < 0.1 ? 0 : rnd() - 0.5, rnd() < 0.1 ? 0 : rnd() - 0.5, ri(4), rnd() < 0.5 ? pick(all) : null, { pull: rnd() < 0.4 });
+  else if (k === 25) T.mint(h, pick(['AP', 'AP', 'M', 'C', 'S', 'T', 'O']), 1 + ri(2));
+  else if (k === 26) LF.reveal(m, rnd() < 0.5 ? h : null, u.lf.x, u.lf.z, ri(3), 1 + ri(2));
+  else if (k === 27 && !h.downed) T.healUnit(m, h, 1 + ri(6));
+  else if (k === 28 && !h.downed && !T.isAnchored(h)) LF.dashBody(m, h, rnd() - 0.5, rnd() - 0.5, rnd() * 0.3, { free: rnd() < 0.5 });
+  else if (k === 29) h.freeMove = (h.freeMove || 0) + 1;
+  LF.drain(m);
+}
+/** What must stay true of a mission from one tick to the next. `was`: fuzzNote(m) taken before the step. */
+function fuzzNote(m) {
+  const n = { tick: m.lf.tick, bt: m.lf.bt, round: m.round, over: m.over, won: m.won, clock: m.clock ? m.clock.value : null, hazard: m.stats.hazardDmg, u: {}, engines: {} };
+  for (const u of m.heroes.concat(m.enemies))
+    n.u[u.uid] = { x: u.lf.x, z: u.lf.z, hp: u.hp, up: LF.standing(u), held: T.isAnchored(u) && u.ride == null, ride: u.ride == null ? null : u.ride };
+  for (const h of m.heroes) n.engines[h.uid] = !!(h.states.Engines && h.states.Engines.length);
+  return n;
+}
+const ACTS = { hero: ['dash', 'channel', 'shoved', 'cast', 'board'], enemy: ['shoved'], decoy: [], pet: ['shoved'] };
+function fuzzWrong(m, was, st8) {
+  const L = m.lf;
+  const site = L.site;
+  const set = LF.rt(m).set;
+  const downbeat = was.bt === L.beatTicks - 1;
+  if (m.fx.length) return 'm.fx was not drained';
+  if (m.log.length > K.LOG_MAX) return 'm.log holds ' + m.log.length + ' lines';
+  if (!was.over && L.tick !== was.tick + 1) return 'the tick went from ' + was.tick + ' to ' + L.tick;
+  if (was.over && (L.tick !== was.tick || !m.over)) return 'a finished mission moved on';
+  if (!m.over && (m.round !== 1 + Math.floor(L.tick / L.beatTicks) || L.bt !== L.tick % L.beatTicks)) return `beat ${m.round}, bt ${L.bt} at tick ${L.tick}`;
+  if (m.over && (m.won === m.lost || m.phase !== 'over')) return `over with won ${m.won}, lost ${m.lost}, phase ${m.phase}`;
+  if (!m.over && (m.won || m.lost)) return 'won or lost but not over';
+  if (!m.over && !T.liveHeroes(m).length) return 'no pilot stands and the mission goes on';
+  if (was.clock != null && m.clock && m.clock.value !== was.clock) {
+    const reset = m.clock.value === 4 && /drowns/.test(m.clock.label);
+    if (!reset && !(downbeat && m.clock.value === was.clock - 1)) return `the clock went from ${was.clock} to ${m.clock.value} at bt ${was.bt}`;
+    if (!reset && was.won) return 'the clock ticked on a mission already won';
+  }
+  if (m.stats.hazardDmg !== was.hazard && !downbeat) return 'hazard damage outside a downbeat';
+  for (const w of L.warn) if (!/^(verb|policy|objective|cast):[\w*~-]*$/.test(w)) return 'a soft error: ' + w;
+  for (const z of L.zones) {
+    const by = LF.unit(m, z.by);
+    if (z.live && !(by && by.kind === 'enemy' && by.alive)) return 'a live zone of a foe that does not stand';
+  }
+  for (const h of m.heroes) {
+    if (h.pool + h.held.length !== T.RULES.POOL) return `${h.name}: pool ${h.pool} + banked ${h.held.length} is not ${T.RULES.POOL}`;
+    if (h.heldDie.length !== h.held.length) return `${h.name}: ${h.held.length} banked faces but ${h.heldDie.length} kinds`;
+    if (h.pool < 0) return `${h.name}: pool ${h.pool}`;
+    if (downbeat && !was.engines[h.uid] && !m.over && h.temp.length) return `${h.name} kept ${h.temp.length} minted dice over the downbeat`;
+    if (h.downed ? h.hp !== 0 : !(h.hp > 0)) return `${h.name} is ${h.downed ? 'downed' : 'up'} with ${h.hp}`;
+    if (h.hp > h.maxHp) return `${h.name} has ${h.hp} of ${h.maxHp}`;
+    const w = was.u[h.uid];
+    if (h.downed && !w.up && (h.lf.x !== w.x || h.lf.z !== w.z)) return `${h.name} moved while downed`;
+    if (h.downed && (h.lf.act || h.lf.vx || h.lf.vz)) return `${h.name} is downed and still acting`;
+    if (h.ride != null) {
+      const v = T.vehicleOf(m, h);
+      if (!v) return `${h.name} rides a vehicle that is gone`;
+      if (v.lf && (v.lf.x !== h.lf.x || v.lf.z !== h.lf.z)) return `${h.name} is not where their vehicle is`;
+    }
+  }
+  for (const e of m.enemies) {
+    const w = was.u[e.uid];
+    if (e.alive && !(e.hp > 0)) return `${e.name} lives with ${e.hp}`;
+    if (!w) continue;
+    if (!w.up && e.alive) return `${e.name} came back from the dead`;
+    if (!w.up && (e.hp !== w.hp || e.lf.x !== w.x || e.lf.z !== w.z)) return `${e.name} was struck or moved after it died`;
+  }
+  for (const u of LF.units(m)) {
+    const l = u.lf;
+    if (!l) return `${u.name} has no lf`;
+    for (const k of ['x', 'z', 'y', 'yaw', 'vx', 'vz', 'r', 'h', 'airY', 'fall']) if (!Number.isFinite(l[k])) return `${u.name}.lf.${k} is ${l[k]}`;
+    if (!LF.Site.inFence(site, l.x, l.z)) return `${u.name} is outside the fence at ${l.x.toFixed(4)}, ${l.z.toFixed(4)}`;
+    if (Math.hypot(l.vx, l.vz) > 1 + 1e-9) return `${u.name} wishes to move faster than it can`;
+    if (l.act && (!(ACTS[u.kind] || []).includes(l.act.k) || !(l.act.t < l.act.n))) return `${u.name} has act ${J(l.act)}`;
+    if (l.act && l.act.k === 'channel' && !site.props.some((p) => p.id === l.act.prop)) return `${u.name} channels on nothing`;
+    if (LF.standing(u) && !site.pads[u.pos]) return `${u.name}.pos ${u.pos} is no pad`;
+    const w = was.u[u.uid];
+    if (w && w.held && w.ride === (u.ride == null ? null : u.ride) && T.isAnchored(u) && w.up && LF.standing(u) && (l.x !== w.x || l.z !== w.z))
+      return `${u.name} is Anchored and was moved ${Math.hypot(l.x - w.x, l.z - w.z).toFixed(5)}`;
+    if (u.ride != null) continue;
+    const gy = LF.ground(m, l.x, l.z, l.y - l.airY);
+    if (l.fall) {
+      st8.fall[u.uid] = (st8.fall[u.uid] || 0) + 1;
+      if (st8.fall[u.uid] > 200) return `${u.name} has been falling for 200 ticks`;
+      if (l.y < gy - 1e-6) return `${u.name} fell through the ground`;
+    } else {
+      st8.fall[u.uid] = 0;
+      const off = l.y - l.airY - gy;
+      const moving = LF.rt(m).live || (l.act && l.act.k === 'shoved');
+      if (Math.abs(off) > (moving ? K.STEP_UP * 2 : K.STEP_UP) + 1e-6) return `${u.name} stands ${off.toFixed(5)} off the ground${l.airY ? ' it hovers over' : ''}`;
+      // feet on a floor: air just above them, ground just below
+      if (!l.airY && !moving && (set.field(l.x, l.y + 0.0015, l.z) < 0 || set.field(l.x, l.y - 0.0015, l.z) > 0)) return `${u.name} stands inside the land or over nothing`;
+    }
+  }
+  return null;
+}
+/** Everything in m is plain data: no NaN, no undefined, no function, no typed array, no object shared by two keys. */
+function plainWrong(m) {
+  const seen = new Set();
+  return (function walk(v, at) {
+    if (typeof v === 'number') return Number.isFinite(v) ? null : at + ' is ' + v;
+    if (v === undefined || typeof v === 'function' || typeof v === 'symbol' || typeof v === 'bigint') return at + ' is ' + typeof v;
+    if (v && typeof v === 'object') {
+      const proto = Object.getPrototypeOf(v);
+      if (proto !== Object.prototype && proto !== Array.prototype) return at + ' is not a plain object';
+      if (seen.has(v)) return at + ' is held in two places';
+      seen.add(v);
+      for (const k of Object.keys(v)) {
+        const r = walk(v[k], at + '.' + k);
+        if (r) return r;
+      }
+    }
+    return null;
+  })(m, 'm');
+}
+function fuzzMission(who, arch, seed) {
+  const rnd = lcg(seed * 7919 + 13);
+  const s = sample(who, arch);
+  const ids = IDS.slice().sort(() => rnd() - 0.5).slice(0, SQUAD[who].length);
+  // the place: every third seed keeps the sample's own, the others draw gravity and weather
+  if (seed % 3) s.spec.place = { gravity: pickOf(rnd, ['normal', 'light', 'heavy']), g: 1, weather: pickOf(rnd, ['calm', 'wind', 'wind', 'fog']), wind: rnd() < 0.5 ? 1 : -1 };
+  const run = newRun(ids, SEED + seed);
+  if (seed % 2) for (const h of run.heroes) for (const id of [pickOf(rnd, T.GEAR).id, 'baton']) if (!h.gear.some((x) => x.id === id)) T.equipGear(h, id);
+  return LF.newMission(run, s.spec, { archetype: s.archetype, tier: s.tier, seed: s.seed + seed, beatS: seed % 4 === 3 ? 4 : undefined });
+}
+/** One fuzzed run of 900 ticks. `trips`: ticks at which the mission is copied through JSON first. Returns its trace. */
+function fuzzRun(who, arch, seed, trips, deep) {
+  let m = fuzzMission(who, arch, seed);
+  const rnd = lcg(seed * 104729 + 7);
+  const o = { pCast: seed % 5 === 0 ? 0.35 : 0.03, pDress: 0.12 };
+  const st8 = { fall: {} };
+  const out = { m: null, bad: null, hashes: [], evs: crypto.createHash('md5'), refused: 0, done: 0, casts: 0, over: 0, ends: 0, soft: 0 };
+  let bad = plainWrong(m);
+  for (let tick = 0; tick < 900 && !bad; tick++) {
+    if (trips.includes(tick)) m = copy(m);
+    const cmds = [];
+    try {
+      fuzzSide(m, rnd, o);
+      const n = rnd() < 0.45 ? 0 : 1 + Math.floor(rnd() * 3);
+      for (let i = 0; i < n; i++) {
+        const c = rnd() < 0.35 ? fuzzValid(m, rnd) : fuzzCommand(m, rnd);
+        if (c !== null || rnd() < 0.1) cmds.push(c);
+      }
+      // now and then: a command the sim refuses must leave the mission exactly as it was
+      if (deep && tick % 7 === 3 && !m.over) {
+        for (const c of cmds) {
+          const before = J(m);
+          const can = LF.can(m, c);
+          if (J(m) !== before) bad = `LF.can changed the mission: ${J(c)}`;
+          else if (!can || typeof can.ok !== 'boolean' || (!can.ok && typeof can.why !== 'string')) bad = `LF.can answered ${J(can)} to ${J(c)}`;
+          else if (!can.ok) {
+            const r = LF.exec(m, c);
+            if (r.ok) bad = `LF.can refused what LF.exec then did: ${J(c)}`;
+            else if (J(m) !== before) bad = `a refused command changed the mission: ${J(c)} (${r.why})`;
+          }
+          if (bad) break;
+        }
+      }
+      const was = fuzzNote(m);
+      const ev = bad ? [] : LF.step(m, cmds);
+      for (const e of ev) {
+        if (!e || typeof e.t !== 'string') bad = bad || 'an event without a name: ' + J(e);
+        else if (e.t === 'no') (out.refused++, typeof e.why === 'string' || (bad = bad || 'a refusal without a why'));
+        else if (e.t === 'play' || e.t === 'dash' || e.t === 'channel') out.done++;
+        else if (e.t === 'win' || e.t === 'lose') out.ends++;
+      }
+      out.evs.update(J(ev));
+      bad = bad || fuzzWrong(m, was, st8) || (tick % 20 === 19 || m.over ? plainWrong(m) : null);
+      if (out.ends > 1 || (out.ends === 1) !== m.over) bad = bad || `${out.ends} win or lose events, over ${m.over}`;
+    } catch (err) {
+      bad = 'threw: ' + (err && err.stack ? err.stack.split('\n').slice(0, 3).join(' | ') : err);
+    }
+    if (bad) bad = `tick ${tick + 1} (beat ${m.round}, bt ${m.lf.bt}): ${bad}`;
+    if (tick % 60 === 59) out.hashes.push(hash(m));
+  }
+  out.m = m;
+  out.bad = bad;
+  out.casts = m.lf.casts.length;
+  out.over = m.over ? (m.won ? 1 : 2) : 0;
+  out.soft = m.lf.warn.length;
+  out.hashes.push(hash(m), out.evs.digest('hex'));
+  return out;
+}
+section('fuzz', () => {
+  const at = process.argv.indexOf('--seeds');
+  const SEEDS = at > 0 ? +process.argv[at + 1] : QUICK ? 3 : 20;
+  const from = process.argv.includes('--from') ? +process.argv[process.argv.indexOf('--from') + 1] : 1;
+  const index = fs.readdirSync(SAMPLES).filter((f) => /^spec\.(solo|pair)\.\w+\.json$/.test(f));
+  const total = { ticks: 0, refused: 0, done: 0, casts: 0, won: 0, lost: 0, most: 0 };
+  const t0 = Date.now();
+  for (const f of index) {
+    const [, who, arch] = f.split('.');
+    const bad = [];
+    for (let seed = from; seed < from + SEEDS && bad.length < 3; seed++) {
+      const a = fuzzRun(who, arch, seed, [], true);
+      if (a.bad) {
+        bad.push(`seed ${seed}: ${a.bad}`);
+        continue;
+      }
+      const trips = [100 + ((seed * 37) % 300), 500 + ((seed * 53) % 350)];
+      const b = fuzzRun(who, arch, seed, trips, true);
+      const d = firstDiff(a.hashes, b.hashes);
+      if (b.bad) bad.push(`seed ${seed}, second run: ${b.bad}`);
+      else if (d) bad.push(`seed ${seed}: the second run (copied at ticks ${trips.join(' and ')}) differs ${d > a.hashes.length - 2 ? (d === a.hashes.length ? 'in its events' : 'at the end') : 'by tick ' + d * 60}`);
+      total.ticks += a.m.lf.tick + b.m.lf.tick;
+      total.refused += a.refused;
+      total.done += a.done;
+      total.casts += a.casts;
+      total.most = Math.max(total.most, a.casts);
+      if (a.over === 1) total.won++;
+      if (a.over === 2) total.lost++;
+    }
+    ok(!bad.length, `fuzz, ${who} ${arch}: ${SEEDS} seeds of 900 ticks keep every invariant and run the same twice`, bad.join(' ;; '));
+  }
+  ok(total.done > 0 && total.refused > 0, 'the fuzz both did things and was refused things', `${total.ticks} ticks, ${total.done} plays, dashes and channels, ${total.refused} refusals, ${total.casts} casts (${total.most} in one mission), ${total.won} won, ${total.lost} lost, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 });
 
 console.log(`\n${count - fails} of ${count} assertions passed`);

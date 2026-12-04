@@ -1744,6 +1744,14 @@
 }
 .lfh[data-w='narrow'] .lfh-mid {
   grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.lfh[data-w='narrow'] .lfh-dice {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+.lfh[data-w='narrow'] .lfh-dice .lfh-note {
+  margin-top: 2px;
 }
 .lfh[data-w='narrow'] .lfh-acts .lfh-btn {
   flex: 1 1 0;

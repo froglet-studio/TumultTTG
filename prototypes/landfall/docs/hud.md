@@ -162,7 +162,7 @@ The page loads the engine, the land, the sim files that exist and `lf-hud.js`; m
 2D canvas. It is the one place that writes to `m` to set a scene. It is a test bench, not the game.
 
 ```
-node prototypes/landfall/checks/hud-shot.js          everything, about 2.5 minutes
+node prototypes/landfall/checks/hud-shot.js          everything, about 2 minutes
 node prototypes/landfall/checks/hud-shot.js wide     one size (wide | narrow), optionally one state
 node prototypes/landfall/checks/hud-shot.js more     360, 1024 and 1920 px wide
 node prototypes/landfall/checks/hud-shot.js use      clicks and keys

@@ -109,12 +109,15 @@
    * LF.verb(name, fn), LF.policy(name, def), LF.objective(kind, def), LF.vehicleKind(id, def),
    * LF.screen(name, def): each sets an entry (or, with one argument, reads it). Every one is guarded, so
    * whichever file loads first makes it and the others add to the same table. */
+  /** o[k] if o itself holds k (a name such as 'constructor' finds nothing), else undefined. */
+  const own = (o, k) => (o != null && (typeof k === 'string' || typeof k === 'number') && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
+  LF.own = own;
   function registry(fn, table) {
     const store = (LF[table] = LF[table] || {});
     if (typeof LF[fn] !== 'function')
       LF[fn] = function (name, def) {
         if (def !== undefined) store[name] = def;
-        return store[name] || null;
+        return own(store, name) || null;
       };
   }
   registry('verb', 'verbs');
@@ -130,7 +133,7 @@
   };
   /** Read a registry for a mission: the entry, or null with 'what:name' noted once in m.lf.warn. Never throws. */
   LF.lookup = function (m, what, name) {
-    const def = (LF[TABLE[what]] || {})[name];
+    const def = own(LF[own(TABLE, what)], name);
     if (def) return def;
     LF.warn(m, what + ':' + name);
     return null;
@@ -144,8 +147,15 @@
   LF.V = {
     len: (x, z) => hyp(x, z),
     norm(x, z) {
-      const l = hyp(x, z);
-      return l > 1e-12 ? { x: x / l, z: z / l, l } : { x: 0, z: 0, l: 0 };
+      let l = hyp(x, z);
+      if (!(l > 1e-12)) return { x: 0, z: 0, l: 0 }; // too short to be a direction, or not a number
+      if (l === Infinity) {
+        // too long to measure: scale it down first, so a huge vector still has a direction
+        if (!fin(x) || !fin(z)) return { x: 0, z: 0, l: 0 };
+        const s = Math.max(Math.abs(x), Math.abs(z));
+        ((x /= s), (z /= s), (l = hyp(x, z)));
+      }
+      return { x: x / l, z: z / l, l };
     },
     clamp,
     /** Distance from a point to the segment a-b. */
@@ -821,7 +831,7 @@
   /** A foe's policy: its own, else the catch-all registered as '*' (a missing one is still noted, once). */
   function policyOf(m, e) {
     const name = (T.ENEMIES[e.type] || {}).policy || e.type;
-    return LF.lookup(m, 'policy', name) || (LF.policies || {})['*'] || null;
+    return LF.lookup(m, 'policy', name) || own(LF.policies, '*') || null;
   }
   LF.policyOf = policyOf;
 
@@ -1295,7 +1305,7 @@
         if (h.downed || h.rested) return no(h.downed ? 'downed' : 'resting');
         if (h.ride != null) return no('inside a vehicle');
         if (T.isAnchored(h)) return no('Anchored');
-        if (!fin(c.x) || !fin(c.z) || hyp(c.x, c.z) < 1e-6) return no('no direction');
+        if (!fin(c.x) || !fin(c.z) || !LF.V.norm(c.x, c.z).l) return no('no direction');
         if (h.lf.act && (h.lf.act.k === 'dash' || h.lf.act.k === 'shoved')) return no('busy');
         if (!(h.freeMove > 0) && !T.canPay(h, T.RULES.MOVE_AP)) return no('need ' + T.RULES.MOVE_AP + ' AP');
         return OK;
@@ -1393,8 +1403,9 @@
     if (m.over) return no('the mission is over');
     const h = m.heroes.find((x) => x.uid === c.uid);
     if (!h || !h.lf) return no('no such pilot');
-    if (CMD[c.t]) return CMD[c.t].can(m, h, c);
-    const H = HANDED[c.t];
+    const mine = own(CMD, c.t);
+    if (mine) return mine.can(m, h, c);
+    const H = own(HANDED, c.t);
     if (!H) return no('unknown command');
     if (!hook(H[0], H[2])) return no('not built');
     const can = hook(H[0], H[1]);
@@ -1409,7 +1420,7 @@
     let r = check(m, c);
     if (r.ok) {
       const h = m.heroes.find((x) => x.uid === c.uid);
-      if (CMD[c.t]) CMD[c.t].run(m, h, c);
+      if (own(CMD, c.t)) CMD[c.t].run(m, h, c);
       else {
         const out = hook(HANDED[c.t][0], HANDED[c.t][2])(m, c);
         if (out && out.ok === false) r = out;
