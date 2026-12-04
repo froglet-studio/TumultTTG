@@ -176,3 +176,22 @@ a seed, steps at a fixed 30 Hz, never calls `Math.random()`, and runs in Node.
 | `lf-view.js` | browser: turns sim state into primitives, decals, particles and the camera |
 | `lf-hud.js`, `lf-screens.js` | browser: mission HUD; title, map, rewards, haven, event, garage, summary |
 | `lf-input.js`, `lf-audio.js`, `lf-main.js` | browser: input to commands, synthesised sound, the frame loop |
+
+## 12. Rulings on what the engine contracts left open
+
+1. **Dice between beats** stay as at the table: banked dice stay banked, pool + banked = 15, and a pilot who
+   never spends stops rolling. The HUD says when the pool is empty.
+2. **Durations and cooldowns are counted in beats**, not from the moment of the cast. A state with one round to
+   run ends at the next downbeat; the track slides once at every beat start.
+3. **Minted dice** evaporate at the downbeat.
+4. **Foe blows**: melee, aimed and area blows land on a place fixed when the foe plants; only `los` shots
+   follow their target, and land stops them.
+5. **Rally** is instant for 2 AP within touch reach of the downed pilot.
+6. **Salvage crates** are carried on the land (`h.lf.carry`), not in the engine's `h.carrying`; delivery is
+   standing in a dock zone.
+7. **One telegraphed move per foe per beat**, the Heart included.
+8. **The mission object** is the one `T.startMission` returns. Its first roll is kept; the intents it chose on
+   the graph are thrown away and chosen again on the land.
+9. **Event costs** land on the pilot the player flies. **The Heart's "every pilot standing" bonus** is true when
+   every pilot of the squad stands. **Saves** use Landfall's own key and share nothing with the tabletop game.
+10. **Pets are not fielded.**

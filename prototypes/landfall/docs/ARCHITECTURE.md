@@ -7,7 +7,7 @@ about the others. If code and this file disagree, fix one of them in the same ch
 
 - Plain scripts, one global `LF` (plus the engine's `T`, the land's `TL`, the renderer's `LFR`). Each file is an
   IIFE that does `const LF = (g.LF = g.LF || {})` with `g = typeof window !== 'undefined' ? window : global`.
-- **Sim files** (`lf-core, lf-site, lf-verbs, lf-foes, lf-objectives, lf-vehicles, lf-shaper, lf-bot, lf-run`)
+- **Sim files** (`lf-core, lf-site, lf-play, lf-verbs, lf-foes, lf-objectives, lf-vehicles, lf-shaper, lf-bot, lf-run`)
   never touch the DOM, never call `Math.random()` or read a clock, and load in Node in this order after
   `tumult-engine.js` and `land.js`. `LF.SIM_FILES` in `lf-core.js` lists them; `checks/load.js` loads them.
 - **State is plain data.** The mission is the engine's own mission object `m` (from `T.startMission`) with one
@@ -122,6 +122,13 @@ Every command is validated by the sim; a refused command emits `{ t: 'no', uid, 
 x, y, z }`, `miss`, `heal`, `state { uid, k, on }`, `down { uid }`, `up { uid }`, `die { uid }`, `spawn`,
 `land { cast, x, y, z, r }`, `prop { id, state }`, `flood { y }`, `wind`, `say { text, tone }`, `no { uid, why }`,
 `win`, `lose`. The view, HUD and sound read them; the sim never does.
+
+## Playing things (`lf-play.js`)
+
+One pipeline for a trait face, a basic action, a gear ability and a vehicle card: `LF.aim` resolves the target
+flow (`self`, `foe_melee`, `foe_r2`, `foe_los`, `node_move`, `party`, ...) against the cursor; `LF.can` gates it
+(in hand, awake, affordable, in reach, allowed from a seat); the engine takes the cost and commits the card;
+then each effect of the recipe goes to its verb in the registry. `lf-verbs.js` holds only verbs.
 
 ## Registries
 
