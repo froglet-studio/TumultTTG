@@ -909,7 +909,22 @@ function fieldChecks() {
       threw = true;
     }
     must(threw, 'T.applyMissionResult worked with no reward made (run.lastReward null)');
-    return 'it throws on a null run.lastReward (and would pay out a stale one)';
+    // and with the reward of the mission before still on the run, that one is paid again
+    const two = pairOnTheRoad(79);
+    T.chooseNode(two, two.available[0]);
+    fake(two, 'win', 1);
+    T.missionRewards(two, two.mission);
+    T.applyMissionResult(two);
+    const first = two.lastReward.purse.slice();
+    two.heroes.forEach((h, i) => exec(two, { op: 'skipCard', hero: i }));
+    T.finishNode(two);
+    T.chooseNode(two, two.available.find((id) => isMission(two.map.all[id].type)));
+    const purses = two.purses.slice();
+    fake(two, 'win', 1);
+    two.mission.bonus.forEach((b) => (b.achieved = false));
+    T.applyMissionResult(two); // no T.missionRewards
+    eq(two.purses, purses.map((p, s) => p + first[s]), 'a stale reward is paid out again');
+    return 'it throws on a null run.lastReward, and pays a stale one out again';
   });
 }
 
@@ -1050,8 +1065,10 @@ function driverCheck() {
     let run = startRun(61, [T.PREBUILTS[3], T.PREBUILTS[4]], { players: 2 });
     eq(run.phase, 'map', 'the driver’s run starts on the route');
     let missions = 0;
+    const seen = new Set();
     const ui = {
-      stop: (stops) => stops[stops.length - 1].id,
+      // a kind of stop not visited yet first, so every branch of the listing runs
+      stop: (stops) => (stops.find((s) => ['haven', 'event', 'crossing'].includes(s.node.type) && !seen.has(s.node.type)) || stops[0]).id,
       vehicles: (r) => r.heroes.map((h, i) => (i ? null : 'runner')),
       trait: (r, i, offer) => (i ? null : offer[0]),
       drop: (r, i, card, drops) => drops[0],
@@ -1063,6 +1080,8 @@ function driverCheck() {
       },
     };
     for (let guard = 0; guard < 40 && run.phase !== 'summary'; guard++) {
+      seen.add(run.phase);
+      if (run.nodeId != null) seen.add(run.map.all[run.nodeId].type);
       if (run.phase === 'mission') {
         missions++;
         const bonus = {};
@@ -1073,8 +1092,10 @@ function driverCheck() {
       run = T.deserializeRun(T.serializeRun(run));
     }
     eq([run.phase, run.won, run.over, run.stats.missions], ['summary', true, true, missions], 'the driver’s run');
+    for (const ph of ['map', 'garage', 'mission', 'reward', 'haven', 'event'])
+      must(seen.has(ph), `the driver’s run never reached phase ${ph}`);
     must(lines <= 75, `the listing has grown to ${lines} lines`);
-    return `${lines} lines; won after ${missions} missions`;
+    return `${lines} lines; won after ${missions} missions, through a garage, a haven and an event`;
   });
 }
 

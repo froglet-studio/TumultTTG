@@ -2,10 +2,11 @@
 
 How a real-time game drives a whole Tumult expedition with the tabletop's own run code, unchanged.
 
-**Status.** Written against commit `0608f6e` (Tumult 2.149.1, save version 33). Every signature, field and
-behaviour below was read in the source and then called in Node from `game/tumult-engine.js`;
-`checks/run-layer.check.js` holds those calls as assertions (90 checks, about 5,600 assertions, under a second).
-What could not be run is marked **unverified**. Source line numbers are for that commit.
+**Status.** Written against the engine sources of commit `0608f6e` (`src/` last changed in `2a18fa7`; Tumult
+2.149.1, save version 33). Every signature, field and behaviour below was read in the source and then called in
+Node from `game/tumult-engine.js`; `checks/run-layer.check.js` holds those calls as assertions (90 checks, about
+5,600 assertions, under a second). What could not be run is marked **unverified**. Source line numbers are for
+that commit.
 
 ```
 node prototypes/landfall/tools/build-engine.js          rebuild game/tumult-engine.js after any change under src/
@@ -16,7 +17,10 @@ node prototypes/landfall/checks/run-layer.check.js      play five expeditions th
 ## 1. The bundle
 
 `game/tumult-engine.js` is the 25 files of the `engine` list in `src/manifest.json`, in order, unmodified,
-under a header that names the source commit: 1,018,472 bytes (995 KB; about 260 KB gzipped), 17,132 lines.
+under a header that names the source commit (HEAD when it was built, and the commit that last changed `src/`):
+1,018,520 bytes (995 KB; about 260 KB gzipped), 17,132 lines. It is generated and not committed
+(`prototypes/landfall/.gitignore`); `--check` compares everything but the commit line, so it reports STALE only
+when the sources have changed.
 It defines one global, `T`, with the same 426 names `tools/load.js` gives, and the same run from the same seed
 (compared byte for byte).
 
@@ -75,7 +79,7 @@ same function). Both are given below. `seats` is `null` on one screen that holds
 | (online) | `T.execCommand(run, { op: 'addHero', hero: i, pilot: h }, [seat])` | sets `run.heroes[i]`; refused if the seat has one |
 | open the route | `T.startMap(run)` | needs every seat filled (`T.squadReady(run)`) or `T.chooseNode` will refuse later |
 
-"Play now" (`src/ui/welcome.js:79`) is `['cavitt', 'ossa'].slice(0, run.party.owner.length)`, each through
+"Play now" (`src/ui/welcome.js:80`) is `['cavitt', 'ossa'].slice(0, run.party.owner.length)`, each through
 `T.heroFromPrebuilt` and `T.awaken`: a lone player gets Rosh alone; the pair needs `T.newParty(2)`.
 
 `T.startMap(run)` (run.js:615) does, in order: `T.settlePurses` (`run.crystals` 6 becomes
@@ -88,7 +92,7 @@ Screen data: `T.PREBUILTS[i]` `{ id, name, title, species, cards, up, role, line
 `T.CARD[id]`, `T.cardsOf(clade)`, `T.TIDES[k].n/.txt`, `T.LENGTHS`.
 
 The UI also draws the draft's default name from the `squad` stream (`T.runStream(run, 'squad').int(10)`,
-core.js:369) before each pilot. It only moves hero id suffixes and draft packs; skip it unless you need the same
+core.js:372) before each pilot. It only moves hero id suffixes and draft packs; skip it unless you need the same
 ids as the tabletop for the same seed.
 
 Not run here (**unverified**): keeping a made pilot (`T.keepMade`, `T.loadMade`: `localStorage`
@@ -171,7 +175,7 @@ it can be called before the stop is chosen (that is what `T.previewStop` does) a
   (`T.beginRound(m)`): `m.round === 1`, `m.phase === 'hero'`, every pilot has already rolled 4 dice into
   `h.held`, and every foe already holds an `intent` chosen on the graph board.
 
-When the mission ends, the UI's `missionDone` (mission.js:3028) does exactly this, lost or won:
+When the mission ends, the UI's `missionDone` (mission.js:3029) does exactly this, lost or won:
 
 ```js
 T.missionRewards(run, m);     // makes run.lastReward; draws the trait offers from the 'loot' stream
@@ -255,7 +259,7 @@ takes every event's damage, respec and trade. With no `heroIdx` the engine draws
 ### 2.8 `summary`
 
 `run.over === true`; `run.won` says how it ended; `run.mission === null`. The engine does nothing more. The UI
-(`finishRunMeta`, core.js:1399): `T.progressRecord(h, prevRecipe, at)` and `T.keepMade` for each made pilot
+(`finishRunMeta`, core.js:1400): `T.progressRecord(h, prevRecipe, at)` and `T.keepMade` for each made pilot
 (its traits and points go home; gear, pets and crystals do not), then `meta.runs++`, `meta.wins`,
 `meta.bestRow = row of run.nodeId + 1`, `meta.bestKills = run.stats.kills` through `T.loadMeta` /
 `T.saveMeta`, then `T.clearSave()`.
@@ -567,7 +571,7 @@ passage = { n: 1, kind: 'start' | 'win' | 'close' | 'loss' | 'haven' | 'event' |
 | a page for every board stop, of its leg's ground | `T.chartPages(run)` (story.js:74) | `atlas`, `bigmap` | `T.ATLAS` (9 pages), `T.BIG_ATLAS` (2), `T.PAGE_BY[id]` (`src/data/atlas.js`) |
 | gravity of each stop | `T.chartPages` | `gravity` | `T.LANE_GRAVITY`: lane 0 (col 0) 3 to 6 g, lane 1 0.8 to 1.2 g, lane 2 (col 2) 0.1 to 0.3 g; `T.GRAVITY` names the bands (`src/data/world.js:181`) |
 | weather of each visit | `T.placeConditions` in `T.missionSpec` | the mission's `place` sub-seed | the page's `skies`; `T.WEATHER` |
-| passages | `T.writePassage(run, kind, node)` (story.js:142) | `story` | `T.TERMINAL_LOG`, `T.VOICES[clade]`, `T.PASSAGE_SCENES` (`src/data/story.js`) |
+| passages | `T.writePassage(run, kind, node)` (story.js:138) | `story` | `T.TERMINAL_LOG`, `T.VOICES[clade]`, `T.PASSAGE_SCENES` (`src/data/story.js`) |
 | events by ground | `T.pickEvent` | `event` | `T.EVENT_GROUNDS` |
 
 Reading it: `T.expeditionOf(run)` → the expedition plus `patronDef` and `threatDef`; `T.groundAt(run, row)` →

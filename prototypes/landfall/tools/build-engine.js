@@ -40,6 +40,8 @@ function bundle() {
   const manifest = JSON.parse(fs.readFileSync(path.join(SRC, 'manifest.json'), 'utf8'));
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const commit = git(['rev-parse', '--short', 'HEAD']) || 'unknown';
+  // the commit that last changed the sources: it stays the same while HEAD moves on for other reasons
+  const srcCommit = git(['log', '-1', '--format=%h', '--', 'src']) || 'unknown';
   // the engine sources as they are on disk may be ahead of the commit: say so rather than name the wrong one
   const dirty = git(['status', '--porcelain', '--', 'src']) ? ' + uncommitted changes under src/' : '';
   const files = manifest.engine;
@@ -48,7 +50,7 @@ function bundle() {
     '   TUMULT ENGINE BUNDLE for Tumult: Landfall. GENERATED FILE, DO NOT EDIT.',
     '   Written by prototypes/landfall/tools/build-engine.js; run it again after any change under src/.',
     '',
-    `   Source commit: ${commit}${dirty}`,
+    `   Source commit: ${commit}${dirty} (HEAD when built; src/ last changed in ${srcCommit})`,
     `   Tumult version: ${pkg.version}`,
     `   Contents: the ${files.length} files of the "engine" list in src/manifest.json, in order, unmodified:`,
     ...files.map((f) => '     src/' + f),
@@ -78,14 +80,19 @@ function main() {
   const kb = (Buffer.byteLength(b.text) / 1024).toFixed(0);
   const rel = path.relative(ROOT, OUT).split(path.sep).join('/');
   if (check) {
-    const same = fs.existsSync(OUT) && fs.readFileSync(OUT, 'utf8') === b.text;
+    // current means the same sources: the line naming the commit moves with every commit, whatever it touched
+    const body = (t) => t.replace(/^ {3}Source commit: .*$/m, '');
+    const same = fs.existsSync(OUT) && body(fs.readFileSync(OUT, 'utf8')) === body(b.text);
     console.log(`${same ? 'current' : 'STALE'} ${rel} (${kb} KB, ${b.files.length} files, commit ${b.commit}${b.dirty})`);
     process.exit(same ? 0 : 1);
   }
   // compile it once before writing: a syntax error in the concatenation should fail here, not in the game
   new (require('vm').Script)(b.text, { filename: 'tumult-engine.js' });
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
-  fs.writeFileSync(OUT, b.text);
+  // written beside it and moved into place, so a script loading the bundle never reads half of it
+  const tmp = OUT + '.tmp' + process.pid;
+  fs.writeFileSync(tmp, b.text);
+  fs.renameSync(tmp, OUT);
   console.log(
     `built ${rel}: ${Buffer.byteLength(b.text)} bytes (${kb} KB), ${b.text.split('\n').length} lines, ` +
       `${b.files.length} files, commit ${b.commit}${b.dirty}`,
