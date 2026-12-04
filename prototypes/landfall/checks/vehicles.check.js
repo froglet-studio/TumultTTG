@@ -1006,6 +1006,7 @@ function hull(tw, R, type, tag) {
     e.alive = true;
     e.hp = e.maxHp;
     e.states = {};
+    if (e.hy) e.hy.cd = 99; // its role's own bite, not a harder face of its hybrid card, which could wreck the hull
     putBody(x, e.uid, xv.lf.x + LF.BODY[type].r + 0.012, xv.lf.z);
     return e.uid;
   });
@@ -1964,7 +1965,8 @@ section('review', () => {
     const others = () => s.vehicles.filter((o) => o.uid !== vid).concat(s.heroes.filter((o) => o.ride == null));
     for (let x = R.f.x0 + 0.03; x <= R.f.x1 - 0.03 && !(edge && deep); x += 0.004)
       for (let z = R.f.z0 + 0.03; z <= R.f.z1 - 0.03 && !(edge && deep); z += 0.004) {
-        if (V.kindAt(s, x, z, null) !== 'rough' || others().some((o) => Math.hypot(o.lf.x - x, o.lf.z - z) < 0.05)) continue;
+        if (V.kindAt(s, x, z, null) !== 'rough' || others().some((o) => Math.hypot(o.lf.x - x, o.lf.z - z) < 0.05))
+          continue;
         putVehicle(s, vid, x, z);
         const ways = DIRS.map((d) => V.probe(s, sv.driver, d[0], d[1]));
         if (!edge) {
@@ -1973,7 +1975,8 @@ section('review', () => {
         }
         if (!deep && ways.every((w) => !w.ok && w.why === 'stuck on rough ground')) deep = { x, z };
       }
-    if (!edge || !deep) ok(false, 'review: the salt flat has rough ground with an edge and a middle for a Runner', J({ edge, deep }));
+    if (!edge || !deep)
+      ok(false, 'review: the salt flat has rough ground with an edge and a middle for a Runner', J({ edge, deep }));
     else {
       calm(tw, 150);
       tw.do((x) => {
@@ -2012,7 +2015,12 @@ section('review', () => {
       const ev = tw.step([{ t: 'drive', uid: h.uid, x: edge.d[0], z: edge.d[1] }], 4);
       const to = V.kindAt(tw.m, V0().lf.x, V0().lf.z, V0().lf.y);
       ok(
-        from === 'rough' && to === 'open' && moved(at(V0()), edge) > p && drives(ev) === 1 && ap(h) === 2 && V0().lf.why === '',
+        from === 'rough' &&
+          to === 'open' &&
+          moved(at(V0()), edge) > p &&
+          drives(ev) === 1 &&
+          ap(h) === 2 &&
+          V0().lf.why === '',
         'review: a Runner at the edge of rough ground drives off it onto open ground, for the price of any stretch',
         `from ${from} to ${to}, ${f3(moved(at(V0()), edge))} in four ticks, ${drives(ev)} bought`,
       );
@@ -2130,8 +2138,32 @@ function chance(seed) {
   };
 }
 const FUZZ_CASTS = ['raise', 'blast', 'rift', 'melt', 'shatter', 'twist', 'quake', 'shove', 'bore'];
-const JUNK = [null, undefined, NaN, Infinity, -Infinity, 1e308, -1e308, -1, 0.5, 99999, '', 'constructor', '__proto__', 'toString', {}, [], true];
-const FUZZ_SCENES = ['salt flat, two pilots, its foes', 'Reed Delta, two pilots, its foes', 'Proving Ground, three pilots', 'Reed Delta, four pilots', 'salt flat, short beats'];
+const JUNK = [
+  null,
+  undefined,
+  NaN,
+  Infinity,
+  -Infinity,
+  1e308,
+  -1e308,
+  -1,
+  0.5,
+  99999,
+  '',
+  'constructor',
+  '__proto__',
+  'toString',
+  {},
+  [],
+  true,
+];
+const FUZZ_SCENES = [
+  'salt flat, two pilots, its foes',
+  'Reed Delta, two pilots, its foes',
+  'Proving Ground, three pilots',
+  'Reed Delta, four pilots',
+  'salt flat, short beats',
+];
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 function fuzzScene(i, r) {
   const pick = (list) => list[Math.floor(r() * list.length)];
@@ -2185,7 +2217,13 @@ function fuzzHand(m, r, S) {
     const foe = m.enemies.find((e) => e.alive) || null;
     const riding = h.ride != null;
     const hull0 = riding ? m.vehicles.find((v) => v.uid === h.ride).hull : 0;
-    const dealt = LF.hurt(m, r() < 0.5 ? foe : null, h, 1 + Math.floor(r() * 5), r() < 0.5 ? { kind: 'melee' } : { kind: 'true', trueDmg: true });
+    const dealt = LF.hurt(
+      m,
+      r() < 0.5 ? foe : null,
+      h,
+      1 + Math.floor(r() * 5),
+      r() < 0.5 ? { kind: 'melee' } : { kind: 'true', trueDmg: true },
+    );
     if (riding && dealt > 0) {
       S.hullHits++;
       const v = m.vehicles.find((o) => o.type && hull0 > 0 && o.hull === 0 && riderCount(m, o) === 0 && h.ride == null);
@@ -2236,16 +2274,28 @@ function fuzzCommands(m, r) {
     const q = r();
     const [dx, dz] = dirOf();
     if (q < 0.16) {
-      const to = h.ride == null && nearest && r() < 0.7 ? LF.V.norm(nearest.lf.x - h.lf.x, nearest.lf.z - h.lf.z) : null;
+      const to =
+        h.ride == null && nearest && r() < 0.7 ? LF.V.norm(nearest.lf.x - h.lf.x, nearest.lf.z - h.lf.z) : null;
       out.push({ t: 'move', uid, x: to ? to.x : r() < 0.2 ? 0 : dx, z: to ? to.z : r() < 0.2 ? 0 : dz });
     } else if (q < 0.34) {
       const z = r();
-      out.push(z < 0.12 ? { t: 'drive', uid, x: 0, z: 0 } : z < 0.2 ? { t: 'drive', uid, x: junk(), z: r() < 0.5 ? junk() : dz } : { t: 'drive', uid, x: dx, z: dz });
-    } else if (q < 0.39) out.push(r() < 0.5 ? { t: 'drive', uid, buy: true } : { t: 'drive', uid, buy: true, x: dx, z: dz });
+      out.push(
+        z < 0.12
+          ? { t: 'drive', uid, x: 0, z: 0 }
+          : z < 0.2
+            ? { t: 'drive', uid, x: junk(), z: r() < 0.5 ? junk() : dz }
+            : { t: 'drive', uid, x: dx, z: dz },
+      );
+    } else if (q < 0.39)
+      out.push(r() < 0.5 ? { t: 'drive', uid, buy: true } : { t: 'drive', uid, buy: true, x: dx, z: dz });
     else if (q < 0.41) out.push({ t: 'drive', uid, auto: r() < 0.5 ? r() < 0.5 : junk() });
     else if (q < 0.56) {
       const z = r();
-      out.push({ t: 'board', uid, vid: z < 0.7 && nearest ? nearest.uid : z < 0.9 && m.vehicles.length ? pick(m.vehicles).uid : junk() });
+      out.push({
+        t: 'board',
+        uid,
+        vid: z < 0.7 && nearest ? nearest.uid : z < 0.9 && m.vehicles.length ? pick(m.vehicles).uid : junk(),
+      });
     } else if (q < 0.65) {
       const z = r();
       const c = { t: 'leave', uid };
@@ -2262,21 +2312,59 @@ function fuzzCommands(m, r) {
       if (r() < 0.3) ((c.tx = h.lf.x + dx * 0.1), (c.tz = h.lf.z + dz * 0.1));
       out.push(c);
     } else if (q < 0.82) {
-      const c = { t: 'face', uid, card: r() < 0.9 ? pick(h.cards) : junk(), face: r() < 0.5 ? 'P' : r() < 0.9 ? 'E' : junk() };
+      const c = {
+        t: 'face',
+        uid,
+        card: r() < 0.9 ? pick(h.cards) : junk(),
+        face: r() < 0.5 ? 'P' : r() < 0.9 ? 'E' : junk(),
+      };
       if (r() < 0.6) c.target = foe;
       if (r() < 0.5) ((c.tx = h.lf.x + dx * 0.1), (c.tz = h.lf.z + dz * 0.1));
       out.push(c);
-    } else if (q < 0.85) out.push({ t: 'basic', uid, key: r() < 0.9 ? pick(Object.keys(T.BASIC_BY)) : junk(), target: foe, tx: h.lf.x + dx * 0.05, tz: h.lf.z + dz * 0.05 });
+    } else if (q < 0.85)
+      out.push({
+        t: 'basic',
+        uid,
+        key: r() < 0.9 ? pick(Object.keys(T.BASIC_BY)) : junk(),
+        target: foe,
+        tx: h.lf.x + dx * 0.05,
+        tz: h.lf.z + dz * 0.05,
+      });
     else if (q < 0.88) out.push({ t: 'dash', uid, x: r() < 0.9 ? dx : junk(), z: dz });
     else if (q < 0.895) out.push({ t: 'interact', uid });
     else if (q < 0.91) out.push({ t: 'rally', uid });
     else if (q < 0.94) {
       const at = r() < 0.5 && nearest ? nearest.lf : h.lf;
-      out.push({ t: 'shape', uid, cast: r() < 0.9 ? pick(['raise', 'blast', 'rift', 'shatter', 'bore', 'shove', 'melt', 'twist']) : junk(), tx: at.x + dx * 0.03, tz: at.z + dz * 0.03, dx, dz });
+      out.push({
+        t: 'shape',
+        uid,
+        cast: r() < 0.9 ? pick(['raise', 'blast', 'rift', 'shatter', 'bore', 'shove', 'melt', 'twist']) : junk(),
+        tx: at.x + dx * 0.03,
+        tz: at.z + dz * 0.03,
+        dx,
+        dz,
+      });
     } else if (q < 0.95) out.push({ t: 'look', uid, yaw: r() < 0.9 ? r() * 6 : junk() });
-    else if (q < 0.96) out.push({ t: 'channel', uid, key: pick(['valve', 'asAP', 'dump', 'reroll', junk()]), idx: [0], i: 0 });
+    else if (q < 0.96)
+      out.push({ t: 'channel', uid, key: pick(['valve', 'asAP', 'dump', 'reroll', junk()]), idx: [0], i: 0 });
     else if (q < 0.97) out.push({ t: 'pick', uid, el: pick(['M', 'C', 'S', 'T', junk()]) });
-    else out.push(pick([null, 7, 'board', [], {}, { t: 'board' }, { uid }, { t: junk(), uid }, { t: 'drive', uid: 'constructor', x: 1, z: 0 }, { t: 'leave', uid: -1 }, { t: '__proto__', uid }, { t: 'drive' }]));
+    else
+      out.push(
+        pick([
+          null,
+          7,
+          'board',
+          [],
+          {},
+          { t: 'board' },
+          { uid },
+          { t: junk(), uid },
+          { t: 'drive', uid: 'constructor', x: 1, z: 0 },
+          { t: 'leave', uid: -1 },
+          { t: '__proto__', uid },
+          { t: 'drive' },
+        ]),
+      );
   }
   return out;
 }
@@ -2310,7 +2398,8 @@ function fuzzBodies(m) {
     if (u.ride != null) continue;
     const g = LF.ground(m, l.x, l.z, l.y - l.airY);
     if (l.y - l.airY < g - 1e-5) return `${u.name} is ${f3(g - (l.y - l.airY))} inside the ground`;
-    if (!l.fall && !l.airY && l.y - g > K.STEP_UP + 1e-5) return `${u.name} stands ${f3(l.y - g)} over the ground and is not falling`;
+    if (!l.fall && !l.airY && l.y - g > K.STEP_UP + 1e-5)
+      return `${u.name} stands ${f3(l.y - g)} over the ground and is not falling`;
   }
   for (const v of m.vehicles) {
     const L = v.lf;
@@ -2320,13 +2409,15 @@ function fuzzBodies(m) {
       return `the ${def(v.type).name}: airY ${L.airY}, left ${L.left}, why ${L.why}`;
     if (!(v.hull > 0) && (v.driver != null || L.left !== 0 || L.airY !== 0 || L.speed !== 0))
       return `the wreck of the ${def(v.type).name} still has a driver, distance, lift or speed`;
-    for (const h of m.heroes) if (h.ride === v.uid && h.lf.y !== L.y) return `${h.name} is not at the ${def(v.type).name}'s height`;
+    for (const h of m.heroes)
+      if (h.ride === v.uid && h.lf.y !== L.y) return `${h.name} is not at the ${def(v.type).name}'s height`;
   }
   for (const h of m.heroes) {
     if (!(h.hp >= 0 && h.hp <= h.maxHp)) return `${h.name}: hp ${h.hp} of ${h.maxHp}`;
     if (!(ap(h) >= 0)) return `${h.name}: ${ap(h)} AP`;
     if (h.lf.noAuto != null && h.lf.noAuto !== 1) return `${h.name}: noAuto ${h.lf.noAuto}`;
-    if (!fin(h.lf.vx) || !fin(h.lf.vz) || Math.hypot(h.lf.vx, h.lf.vz) > 1 + 1e-9) return `${h.name}: a wish of ${h.lf.vx}, ${h.lf.vz}`;
+    if (!fin(h.lf.vx) || !fin(h.lf.vz) || Math.hypot(h.lf.vx, h.lf.vz) > 1 + 1e-9)
+      return `${h.name}: a wish of ${h.lf.vx}, ${h.lf.vz}`;
   }
   return null;
 }
@@ -2336,7 +2427,26 @@ function fuzzRun(i, viaJson) {
   const scene = FUZZ_SCENES[i % FUZZ_SCENES.length];
   const execMode = i % 2 === 0; // commands one at a time, each judged; else all of them through LF.step
   const said = crypto.createHash('md5');
-  const S = { ticks: 0, cmds: 0, refused: 0, boards: 0, leaves: 0, strandedOut: 0, bought: 0, byHand: 0, plays: 0, vcards: 0, wrecks: 0, hullHits: 0, casts: 0, floods: 0, downedInside: 0, drove: 0, overAt: null, whys: {} };
+  const S = {
+    ticks: 0,
+    cmds: 0,
+    refused: 0,
+    boards: 0,
+    leaves: 0,
+    strandedOut: 0,
+    bought: 0,
+    byHand: 0,
+    plays: 0,
+    vcards: 0,
+    wrecks: 0,
+    hullHits: 0,
+    casts: 0,
+    floods: 0,
+    downedInside: 0,
+    drove: 0,
+    overAt: null,
+    whys: {},
+  };
   let bad = null;
   const fail = (s) => {
     if (!bad) bad = `tick ${m.lf.tick}: ${s}`;
@@ -2349,7 +2459,11 @@ function fuzzRun(i, viaJson) {
       if (S.overAt == null) S.overAt = t;
       const was = J(m);
       const h = m.heroes[0];
-      const rs = [{ t: 'board', uid: h.uid, vid: m.vehicles[0] && m.vehicles[0].uid }, { t: 'leave', uid: h.uid }, { t: 'drive', uid: h.uid, x: 1, z: 0 }].map((c) => LF.exec(m, c));
+      const rs = [
+        { t: 'board', uid: h.uid, vid: m.vehicles[0] && m.vehicles[0].uid },
+        { t: 'leave', uid: h.uid },
+        { t: 'drive', uid: h.uid, x: 1, z: 0 },
+      ].map((c) => LF.exec(m, c));
       const ev = LF.step(m, [{ t: 'drive', uid: h.uid, buy: true }]);
       if (rs.some((x) => x.ok) || ev.length || J(m) !== was) fail('the mission is over and something still happened');
       break;
@@ -2366,7 +2480,11 @@ function fuzzRun(i, viaJson) {
         const h = isCmd ? m.heroes.find((x) => x.uid === c.uid) || null : null;
         const v0 = h && h.ride != null ? m.vehicles.find((x) => x.uid === h.ride) : null;
         const tv = isCmd && c.t === 'board' ? m.vehicles.find((x) => x.uid === c.vid) || null : null;
-        const stranded0 = !!v0 && v0.hull > 0 && !LF.vehicleKind(v0.type).hover && !def(v0.type).ground.includes(V.kindAt(m, v0.lf.x, v0.lf.z, v0.lf.y));
+        const stranded0 =
+          !!v0 &&
+          v0.hull > 0 &&
+          !LF.vehicleKind(v0.type).hover &&
+          !def(v0.type).ground.includes(V.kindAt(m, v0.lf.x, v0.lf.z, v0.lf.y));
         const b = h && {
           deck: v0 ? v0.lf.y + (v0.lf.airY || 0) : 0,
           stranded: stranded0,
@@ -2387,7 +2505,10 @@ function fuzzRun(i, viaJson) {
         const can = LF.can(m, c);
         if (J(m) !== was || J(c) !== asked) fail('LF.can changed the mission or the command: ' + asked);
         const res = LF.exec(m, c);
-        if (!res || !!res.ok !== !!(can && can.ok)) fail(`LF.can said ${can && can.ok} (${can && can.why}) and LF.exec ${res && res.ok} (${res && res.why}): ${J(c)}`);
+        if (!res || !!res.ok !== !!(can && can.ok))
+          fail(
+            `LF.can said ${can && can.ok} (${can && can.why}) and LF.exec ${res && res.ok} (${res && res.why}): ${J(c)}`,
+          );
         if (!res.ok) {
           S.refused++;
           if (J(m) !== was) fail('a refused command changed the mission: ' + J(c) + ' (' + res.why + ')');
@@ -2395,15 +2516,24 @@ function fuzzRun(i, viaJson) {
           continue;
         }
         const t3 = c.t;
-        const vehicleCmd = t3 === 'board' || t3 === 'leave' || (t3 === 'drive' && (c.buy || c.x != null || c.z != null));
+        const vehicleCmd =
+          t3 === 'board' || t3 === 'leave' || (t3 === 'drive' && (c.buy || c.x != null || c.z != null));
         if (vehicleCmd && b.downed) fail('a downed pilot was let ' + t3);
         if (t3 === 'board') {
           S.boards++;
           const v = m.vehicles.find((x) => x.uid === c.vid);
-          if (b.ride != null || b.rested || b.anch || !(b.hull > 0) || b.gap > K.MELEE + 1e-9 || b.seats >= def(v.type).seats)
+          if (
+            b.ride != null ||
+            b.rested ||
+            b.anch ||
+            !(b.hull > 0) ||
+            b.gap > K.MELEE + 1e-9 ||
+            b.seats >= def(v.type).seats
+          )
             fail(`boarded against the rules: ${J(b)}`);
           if (ap(h) !== b.ap - 1) fail(`boarding cost ${b.ap - ap(h)} AP`);
-          if (h.ride !== v.uid || h.lf.x !== v.lf.x || h.lf.z !== v.lf.z || h.lf.r !== LF.BODY[v.type].r || h.lf.act) fail('boarded, and not seated');
+          if (h.ride !== v.uid || h.lf.x !== v.lf.x || h.lf.z !== v.lf.z || h.lf.r !== LF.BODY[v.type].r || h.lf.act)
+            fail('boarded, and not seated');
           if (h.lf.vx || h.lf.vz) fail('boarded with a wish still held: the vehicle would drive off unasked');
           if (riderCount(m, v) > def(v.type).seats) fail('boarded a full vehicle');
           steered[h.uid] = false;
@@ -2413,7 +2543,12 @@ function fuzzRun(i, viaJson) {
           if (b.rested || b.anch || !v) fail(`left against the rules: ${J(b)}`);
           if (ap(h) !== b.ap - 1) fail(`getting out cost ${b.ap - ap(h)} AP`);
           const far = Math.hypot(h.lf.x - v.lf.x, h.lf.z - v.lf.z) - V.size(v).r - LF.BODY.hero.r;
-          if (h.ride != null || h.lf.r !== LF.BODY.hero.r || Object.keys(h.states).some((k) => h.states[k] && h.states[k].ride)) fail('got out, and still a rider');
+          if (
+            h.ride != null ||
+            h.lf.r !== LF.BODY.hero.r ||
+            Object.keys(h.states).some((k) => h.states[k] && h.states[k].ride)
+          )
+            fail('got out, and still a rider');
           if (far < -1e-9 || far > K.MELEE + 1e-9) fail(`got out ${f3(far)} from the hull`);
           if (!LF.Site.inFence(m.lf.site, h.lf.x, h.lf.z)) fail('got out beyond the fence');
           if (Math.abs(h.lf.y - LF.ground(m, h.lf.x, h.lf.z, h.lf.y)) > 1e-5) fail('got out and not onto the ground');
@@ -2423,16 +2558,24 @@ function fuzzRun(i, viaJson) {
           else if (!T.TERRAIN[onto].foot || Math.abs(h.lf.y - b.deck) > K.STEP_Y + 1e-9)
             fail(`got out of a vehicle that was not stranded onto ${onto}, ${f3(h.lf.y - b.deck)} from its deck`);
           for (const u of LF.units(m))
-            if (u !== h && u.lf && u.ride == null && LF.standing(u) && LF.dist(u, h) < u.lf.r + LF.BODY.hero.r - 1e-9) fail(`got out into ${u.name}`);
-          if (b.wasDriver && v.driver != null && !m.heroes.some((x) => x.uid === v.driver && x.ride === v.uid && !x.downed)) fail('the controls passed to nobody');
+            if (u !== h && u.lf && u.ride == null && LF.standing(u) && LF.dist(u, h) < u.lf.r + LF.BODY.hero.r - 1e-9)
+              fail(`got out into ${u.name}`);
+          if (
+            b.wasDriver &&
+            v.driver != null &&
+            !m.heroes.some((x) => x.uid === v.driver && x.ride === v.uid && !x.downed)
+          )
+            fail('the controls passed to nobody');
           if (v.driver != null) steered[v.driver] = b.wasDriver ? false : steered[v.driver];
           steered[h.uid] = false;
         } else if (t3 === 'drive') {
           if (c.buy) {
             S.byHand++;
             const v = m.vehicles.find((x) => x.uid === h.ride);
-            if (!b.wasDriver || b.rested || b.held || b.left > 1e-9) fail(`bought a stretch against the rules: ${J(b)}`);
-            if (ap(h) !== b.ap - 1 || Math.abs(v.lf.left - def(v.type).speed * K.SPACE) > 1e-12) fail(`a stretch by hand: ${b.ap - ap(h)} AP for ${v.lf.left}`);
+            if (!b.wasDriver || b.rested || b.held || b.left > 1e-9)
+              fail(`bought a stretch against the rules: ${J(b)}`);
+            if (ap(h) !== b.ap - 1 || Math.abs(v.lf.left - def(v.type).speed * K.SPACE) > 1e-12)
+              fail(`a stretch by hand: ${b.ap - ap(h)} AP for ${v.lf.left}`);
           } else if (ap(h) !== b.ap) fail('steering cost AP');
           if ((c.x != null || c.z != null) && !b.wasDriver) fail('someone who was not driving steered');
           if (fin(c.x) && fin(c.z) && h.ride != null) steered[h.uid] = Math.hypot(c.x, c.z) > 0;
@@ -2473,8 +2616,11 @@ function fuzzRun(i, viaJson) {
         return null;
       })(ev, 'ev');
     if (w) fail(w);
-    if ((m.stats.wrecks || 0) !== m.vehicles.filter((v) => !(v.hull > 0)).length) fail(`${m.stats.wrecks} wrecks counted, ${m.vehicles.filter((v) => !(v.hull > 0)).length} lying about`);
-    const boundary = ev.some((e) => e.t === 'beat' || e.t === 'downbeat' || e.t === 'roll' || (e.t === 'channel' && e.done));
+    if ((m.stats.wrecks || 0) !== m.vehicles.filter((v) => !(v.hull > 0)).length)
+      fail(`${m.stats.wrecks} wrecks counted, ${m.vehicles.filter((v) => !(v.hull > 0)).length} lying about`);
+    const boundary = ev.some(
+      (e) => e.t === 'beat' || e.t === 'downbeat' || e.t === 'roll' || (e.t === 'channel' && e.done),
+    );
     for (const v of m.vehicles) {
       const p = pre.v[v.uid];
       if (!p) continue;
@@ -2484,9 +2630,13 @@ function fuzzRun(i, viaJson) {
       S.bought += bought.length;
       if (moved > 0) S.drove++;
       if (v.lf.why) S.whys[v.lf.why] = (S.whys[v.lf.why] || 0) + 1;
-      if (v.hull > 0 && Math.abs(v.lf.speed - moved * LF.HZ) > 1e-9) fail(`the ${d.name} says ${v.lf.speed} a second and went ${moved} in the tick`);
+      if (v.hull > 0 && Math.abs(v.lf.speed - moved * LF.HZ) > 1e-9)
+        fail(`the ${d.name} says ${v.lf.speed} a second and went ${moved} in the tick`);
       if (v.hull > 0 && moved > 0 && v.lf.why) fail(`the ${d.name} moved and says it cannot: ${v.lf.why}`);
-      if (moved > 0 && m.heroes.some((h) => h.ride === v.uid && h.states.Hidden && !h.states.Hidden.canMove && !pre.hidden[h.uid]))
+      if (
+        moved > 0 &&
+        m.heroes.some((h) => h.ride === v.uid && h.states.Hidden && !h.states.Hidden.canMove && !pre.hidden[h.uid])
+      )
         fail(`the ${d.name} drove and a rider is still Hidden`);
       if (execMode) {
         // the price of distance: what was in hand, plus a stretch if one was bought, less what was driven
@@ -2494,11 +2644,14 @@ function fuzzRun(i, viaJson) {
         if (bought.length > 1) fail(`the ${d.name} bought ${bought.length} stretches in a tick`);
         if (v.hull > 0) {
           const had = bought.length ? d.speed * K.SPACE : p.left;
-          if (Math.abs(had - moved - v.lf.left) > 2e-9) fail(`the ${d.name} had ${had}, drove ${moved} and has ${v.lf.left}`);
+          // a remainder under the sim's sliver (1e-6) is dropped to 0, as lf-vehicles.js does
+          const rest = had - moved > 1e-6 ? had - moved : 0;
+          if (Math.abs(rest - v.lf.left) > 2e-9) fail(`the ${d.name} had ${had}, drove ${moved} and has ${v.lf.left}`);
           if (bought.length && p.left > 1e-9) fail(`the ${d.name} bought a stretch with ${p.left} in hand`);
         }
         for (const e of bought) {
-          if (e.ap !== T.VEHICLE_AP || e.uid !== p.driver) fail(`a stretch was bought by ${e.uid} for ${e.ap} AP (the driver is ${p.driver})`);
+          if (e.ap !== T.VEHICLE_AP || e.uid !== p.driver)
+            fail(`a stretch was bought by ${e.uid} for ${e.ap} AP (the driver is ${p.driver})`);
           if (!steered[e.uid]) fail(`the ${d.name} bought a stretch its driver never asked for`);
           if (!(moved > 0)) fail(`the ${d.name} bought a stretch and did not move`);
         }
@@ -2509,7 +2662,8 @@ function fuzzRun(i, viaJson) {
       for (const h of m.heroes) {
         const p = pre.h[h.uid];
         const paid = ev.filter((e) => e.t === 'drive' && e.uid === h.uid).length * T.VEHICLE_AP;
-        if (!boundary && ap(h) !== p.ap - paid) fail(`${h.name} had ${p.ap} AP, bought ${paid} of driving and has ${ap(h)}`);
+        if (!boundary && ap(h) !== p.ap - paid)
+          fail(`${h.name} had ${p.ap} AP, bought ${paid} of driving and has ${ap(h)}`);
         if (p.ride != null && h.ride == null) steered[h.uid] = false;
       }
   }
@@ -2528,22 +2682,41 @@ section('fuzz', () => {
     ok(
       !a.bad && !c.bad,
       `fuzz seed ${i} (${a.scene}; ${i % 2 ? 'commands through LF.step' : 'each command judged'}): every tick kept the rules`,
-      a.bad || c.bad || `${a.S.ticks} ticks, ${a.S.cmds} commands (${a.S.refused} refused), ${a.S.boards} in, ${a.S.leaves} out, ${a.S.bought + a.S.byHand} stretches, ${a.S.vcards} cards, ${a.S.casts} casts, hulls ${a.m.vehicles.map((v) => v.hull).join('/')}${a.S.overAt != null ? ', over at ' + a.S.overAt : ''}`,
+      a.bad ||
+        c.bad ||
+        `${a.S.ticks} ticks, ${a.S.cmds} commands (${a.S.refused} refused), ${a.S.boards} in, ${a.S.leaves} out, ${a.S.bought + a.S.byHand} stretches, ${a.S.vcards} cards, ${a.S.casts} casts, hulls ${a.m.vehicles.map((v) => v.hull).join('/')}${a.S.overAt != null ? ', over at ' + a.S.overAt : ''}`,
     );
     ok(
       a.h === b.h && a.ev === b.ev && a.h === c.h && a.ev === c.ev,
       `fuzz seed ${i}: played twice it is the same to the byte, and the same again through JSON every 41 ticks`,
-      a.h === b.h && a.ev === b.ev ? (a.h === c.h && a.ev === c.ev ? a.h : 'the JSON copy went another way') : 'two plain runs differ',
+      a.h === b.h && a.ev === b.ev
+        ? a.h === c.h && a.ev === c.ev
+          ? a.h
+          : 'the JSON copy went another way'
+        : 'two plain runs differ',
     );
   }
   ok(
-    sum.boards >= 40 && sum.leaves >= 15 && sum.bought >= 40 && sum.byHand >= 3 && sum.vcards >= 10 && sum.refused >= 1000 && sum.casts >= 60 && sum.hullHits >= 20 && sum.wrecks >= 3 && sum.drove >= 1000,
+    sum.boards >= 40 &&
+      sum.leaves >= 15 &&
+      sum.bought >= 40 &&
+      sum.byHand >= 3 &&
+      sum.vcards >= 10 &&
+      sum.refused >= 1000 &&
+      sum.casts >= 60 &&
+      sum.hullHits >= 20 &&
+      sum.wrecks >= 3 &&
+      sum.drove >= 1000,
     'the fuzz did what it is for: doors, stretches bought by the tick and by hand, cards, refusals, casts, blows on hulls, wrecks',
-    Object.keys(sum).map((k) => `${k} ${sum[k]}`).join(', '),
+    Object.keys(sum)
+      .map((k) => `${k} ${sum[k]}`)
+      .join(', '),
   );
   const said = Object.keys(whys);
   ok(
-    ['need 1 AP', 'out of distance', 'Anchored', 'something is in the way', 'the edge of the site', 'resting'].every((k) => whys[k]) &&
+    ['need 1 AP', 'out of distance', 'Anchored', 'something is in the way', 'the edge of the site', 'resting'].every(
+      (k) => whys[k],
+    ) &&
       said.some((k) => /^cannot cross/.test(k)) &&
       said.some((k) => /^stuck on/.test(k)),
     'and its vehicles stopped for every reason there is',

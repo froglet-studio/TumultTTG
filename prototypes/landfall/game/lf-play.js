@@ -24,11 +24,16 @@
   const st = (u) => u.states || {};
   const seen = (e) => !st(e).Hidden || !!st(e).Located; // a Hidden foe cannot be picked unless Located
   /** o[k] only if o itself holds k: 'constructor' or 'toString' name no card, no basic, no gear. */
-  const own = (o, k) => (o != null && (typeof k === 'string' || typeof k === 'number') && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
+  const own = (o, k) =>
+    o != null && (typeof k === 'string' || typeof k === 'number') && Object.prototype.hasOwnProperty.call(o, k)
+      ? o[k]
+      : undefined;
   /** The face of a card by its key, if the card has that face (T.faceKeys): never another field of the card. */
   const faceOf = (T, cardId, fk) => {
     const card = own(T.CARD, cardId);
-    return card && typeof fk === 'string' && T.faceKeys(cardId).includes(fk) && card[fk] && Array.isArray(card[fk].fx) ? card[fk] : null;
+    return card && typeof fk === 'string' && T.faceKeys(cardId).includes(fk) && card[fk] && Array.isArray(card[fk].fx)
+      ? card[fk]
+      : null;
   };
 
   /* ───────────────────────────── what is being played ───────────────────────────── */
@@ -65,7 +70,25 @@
         if (!can.ok) return no(can.why || 'cannot use it');
         return {
           ok: true,
-          A: { kind: 'gear', h, name: ab.n, tgt: ab.tgt, fxs: ab.fx, P: 0, E: 0, ap: 0, elt: 'O', eln: ab.omni || 0, def: ab, card: null, cardId: null, fk: null, gi, ai, v: null },
+          A: {
+            kind: 'gear',
+            h,
+            name: ab.n,
+            tgt: ab.tgt,
+            fxs: ab.fx,
+            P: 0,
+            E: 0,
+            ap: 0,
+            elt: 'O',
+            eln: ab.omni || 0,
+            def: ab,
+            card: null,
+            cardId: null,
+            fk: null,
+            gi,
+            ai,
+            v: null,
+          },
         };
       }
     }
@@ -82,7 +105,25 @@
       if (!T.canPay(h, face.ap, elt, eln)) return no('cannot pay');
       return {
         ok: true,
-        A: { kind: 'face', h, name: face.n, tgt: face.tgt, fxs: face.fx, P: T.heroP(h, cardId), E: T.heroE(h, cardId), ap: face.ap, elt, eln, def: face, card, cardId, fk, gi: -1, ai: -1, v: null },
+        A: {
+          kind: 'face',
+          h,
+          name: face.n,
+          tgt: face.tgt,
+          fxs: face.fx,
+          P: T.heroP(h, cardId),
+          E: T.heroE(h, cardId),
+          ap: face.ap,
+          elt,
+          eln,
+          def: face,
+          card,
+          cardId,
+          fk,
+          gi: -1,
+          ai: -1,
+          v: null,
+        },
       };
     }
     if (t === 'basic') {
@@ -93,7 +134,25 @@
       if (b.el && !T.canPay(h, b.ap, b.el, 1)) return no('needs ' + b.el + ' (or Omni)');
       return {
         ok: true,
-        A: { kind: 'basic', h, name: b.n, tgt: b.tgt, fxs: b.fx, P: 0, E: 0, ap: b.ap, elt: b.el || null, eln: b.el ? 1 : 0, def: b, card: null, cardId: null, fk: null, gi: -1, ai: -1, v: null },
+        A: {
+          kind: 'basic',
+          h,
+          name: b.n,
+          tgt: b.tgt,
+          fxs: b.fx,
+          P: 0,
+          E: 0,
+          ap: b.ap,
+          elt: b.el || null,
+          eln: b.el ? 1 : 0,
+          def: b,
+          card: null,
+          cardId: null,
+          fk: null,
+          gi: -1,
+          ai: -1,
+          v: null,
+        },
       };
     }
     if (t === 'vcard') {
@@ -107,7 +166,25 @@
       if (!T.canPay(h, vc.ap, vc.el, vc.el ? 1 : 0)) return no('need ' + vc.ap + ' AP');
       return {
         ok: true,
-        A: { kind: 'vcard', h, name: vc.n, tgt: vc.tgt, fxs: vc.fx, P: 0, E: 0, ap: vc.ap, elt: vc.el || null, eln: vc.el ? 1 : 0, def: vc, card: null, cardId: null, fk: null, gi: -1, ai: -1, v },
+        A: {
+          kind: 'vcard',
+          h,
+          name: vc.n,
+          tgt: vc.tgt,
+          fxs: vc.fx,
+          P: 0,
+          E: 0,
+          ap: vc.ap,
+          elt: vc.el || null,
+          eln: vc.el ? 1 : 0,
+          def: vc,
+          card: null,
+          cardId: null,
+          fk: null,
+          gi: -1,
+          ai: -1,
+          v,
+        },
       };
     }
     return no('unknown command');
@@ -157,9 +234,27 @@
     const p = LF.Site.clampFence(m.lf.site, x, z);
     return { x: p.x, z: p.z, y: LF.ground(m, p.x, p.z, cur.y != null ? cur.y : h.lf.y) };
   }
-  const here = (m, h, extra) => Object.assign({ ok: true, why: null, target: null, ally: null, x: h.lf.x, z: h.lf.z, y: h.lf.y, reach: 0, zone: null }, extra || {});
-  const miss = (why, reach) => ({ ok: false, why, target: null, ally: null, x: null, z: null, y: null, reach: reach || 0, zone: null });
-  const at = (u, reach, extra) => Object.assign({ ok: true, why: null, target: u.uid, ally: null, x: u.lf.x, z: u.lf.z, y: u.lf.y, reach, zone: null }, extra || {});
+  const here = (m, h, extra) =>
+    Object.assign(
+      { ok: true, why: null, target: null, ally: null, x: h.lf.x, z: h.lf.z, y: h.lf.y, reach: 0, zone: null },
+      extra || {},
+    );
+  const miss = (why, reach) => ({
+    ok: false,
+    why,
+    target: null,
+    ally: null,
+    x: null,
+    z: null,
+    y: null,
+    reach: reach || 0,
+    zone: null,
+  });
+  const at = (u, reach, extra) =>
+    Object.assign(
+      { ok: true, why: null, target: u.uid, ally: null, x: u.lf.x, z: u.lf.z, y: u.lf.y, reach, zone: null },
+      extra || {},
+    );
   /** The reach of touch for this pilot: K.MELEE beyond the two radii (a reaching form adds a space). */
   const touch = (h) => K.MELEE + (st(h).Morph && st(h).Morph.reach ? K.SPACE : 0);
   /** How far a pilot's line of sight carries here. */
@@ -190,13 +285,19 @@
     const foes = T.liveEnemies(m).filter((e) => e.lf);
     const allies = m.heroes.filter((a) => a !== h && !a.downed && a.lf);
     // the ally a play names: `ally`, or `target` when that is a pilot (a click on an ally)
-    const namedAlly = cur.ally != null ? cur.ally : cur.target != null && m.heroes.some((a) => a.uid === cur.target) ? cur.target : null;
+    const namedAlly =
+      cur.ally != null
+        ? cur.ally
+        : cur.target != null && m.heroes.some((a) => a.uid === cur.target)
+          ? cur.target
+          : null;
     const pickAlly = (list) => pickUnit(h, list, cur, namedAlly);
     const foe = (list, reach, why) => {
       const u = pickUnit(h, list, cur, cur.target);
       if (u) return at(u, reach);
       // a foe was named and cannot be had: say so, whoever else is in reach
-      if (cur.target != null && list.length) return miss(foes.some((e) => e.uid === cur.target) ? 'out of reach' : 'no such target', reach);
+      if (cur.target != null && list.length)
+        return miss(foes.some((e) => e.uid === cur.target) ? 'out of reach' : 'no such target', reach);
       return miss(foes.length ? why || 'out of reach' : 'no target', reach);
     };
     switch (tgt) {
@@ -205,7 +306,10 @@
         return here(m, h);
       case 'foe_adj_all':
       case 'foe_zone_all':
-        return here(m, h, { reach: tgt === 'foe_adj_all' ? K.AREA : range(m), zone: { kind: 'disc', x: h.lf.x, z: h.lf.z, r: h.lf.r + (tgt === 'foe_adj_all' ? K.AREA : range(m)) } });
+        return here(m, h, {
+          reach: tgt === 'foe_adj_all' ? K.AREA : range(m),
+          zone: { kind: 'disc', x: h.lf.x, z: h.lf.z, r: h.lf.r + (tgt === 'foe_adj_all' ? K.AREA : range(m)) },
+        });
       case 'ally': {
         const a = pickAlly(allies);
         return a ? at(a, 0, { target: null, ally: a.uid }) : miss('no ally standing');
@@ -252,7 +356,11 @@
       case 'foe_los': {
         const near = foes.filter((e) => LF.gap(h, e) <= range(m));
         const clear = near.filter((e) => LF.sees(m, h, e));
-        return foe(clear.filter(seen), range(m), clear.length ? 'hidden' : near.length ? 'no line of sight' : 'out of reach');
+        return foe(
+          clear.filter(seen),
+          range(m),
+          clear.length ? 'hidden' : near.length ? 'no line of sight' : 'out of reach',
+        );
       }
       case 'foe_any':
         return foe(foes.filter(seen), 2, 'hidden'); // anywhere on the map
@@ -274,7 +382,10 @@
           if (T.isAnchored(h)) return miss('Anchored');
           n = mv ? num(mv.n, P, E) : 1;
         } else if (tgt === 'node_r2')
-          n = Math.max(2, ...fxs.map((x) => (x.remote != null ? num(x.remote, P, E) : x.range != null ? num(x.range, P, E) : 0)));
+          n = Math.max(
+            2,
+            ...fxs.map((x) => (x.remote != null ? num(x.remote, P, E) : x.range != null ? num(x.range, P, E) : 0)),
+          );
         else if (tgt === 'node_r3') n = Math.max(3, ...fxs.map((x) => (x.remote != null ? num(x.remote, P, E) : 0)));
         else if (tgt === 'node_tele') {
           const tp = fxs.find((x) => x.v === 'blink');
@@ -285,12 +396,24 @@
           }
           const p = pointWithin(m, h.lf.x, h.lf.z, n * K.SPACE, cur, h);
           if (tp && !tp.height && p.y - h.lf.y > K.LEDGE_H) return miss('too high', n * K.SPACE);
-          return { ok: true, why: null, target: null, ally: null, x: p.x, z: p.z, y: p.y, reach: n * K.SPACE, zone: null };
+          return {
+            ok: true,
+            why: null,
+            target: null,
+            ally: null,
+            x: p.x,
+            z: p.z,
+            y: p.y,
+            reach: n * K.SPACE,
+            zone: null,
+          };
         }
         const reach = n * K.SPACE;
         const p = pointWithin(m, h.lf.x, h.lf.z, reach, cur, h);
         const area = fxs.find((x) => x.v === 'strike' && x.kind === 'nodeArea');
-        const zone = area ? { kind: 'disc', x: p.x, z: p.z, r: ((area.radius != null ? num(area.radius, P, E) : 1) + 0.5) * K.SPACE } : null;
+        const zone = area
+          ? { kind: 'disc', x: p.x, z: p.z, r: ((area.radius != null ? num(area.radius, P, E) : 1) + 0.5) * K.SPACE }
+          : null;
         return { ok: true, why: null, target: null, ally: null, x: p.x, z: p.z, y: p.y, reach, zone };
       }
       default:
@@ -417,7 +540,14 @@
     ctx.engine = (fx, o) => {
       o = o || {};
       const f = {};
-      for (const k of Object.keys(fx)) if (!COND.includes(k)) f[k] = fx[k];
+      // a copy of every array or object in the recipe: what the engine stores in a state is then the mission's own
+      const copy = (v) =>
+        Array.isArray(v)
+          ? v.map(copy)
+          : v && typeof v === 'object'
+            ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, copy(b)]))
+            : v;
+      for (const k of Object.keys(fx)) if (!COND.includes(k)) f[k] = copy(fx[k]);
       if (!ctx.met) for (const k of ['dmg', 'n', 'val']) if (f[k] != null) f[k] = fx.elseVal;
       const tgt = o.target !== undefined ? o.target : ctx.target;
       const al = o.ally !== undefined ? o.ally : ctx.ally;
@@ -486,7 +616,11 @@
     if (A.kind === 'face') {
       const face = A.def;
       T.pay(h, A.ap, A.elt, A.eln);
-      T.say(m, `${h.name} plays ${A.card.name} — ${face.n}${T.isEthFace(A.fk) ? ' (' + T.ETHERIONS[A.elt].name + ')' : ''}.`, 'hero');
+      T.say(
+        m,
+        `${h.name} plays ${A.card.name} — ${face.n}${T.isEthFace(A.fk) ? ' (' + T.ETHERIONS[A.elt].name + ')' : ''}.`,
+        'hero',
+      );
       const how = T.commit(h, A.cardId, face.dur || 0, face.cd || 0, face.n);
       if (face.burn) {
         // Burn: the card leaves the track until the mission ends
@@ -506,7 +640,18 @@
       A.v.used.push(A.def.id);
       T.say(m, `${h.name}: ${T.vehicleDef(A.v).name} — ${A.name} (${A.ap} AP).`, 'hero');
     }
-    LF.emit(m, { t: 'play', uid: h.uid, kind: A.kind, card: A.cardId, face: A.fk, name: A.name, x: aim.x, y: aim.y, z: aim.z, target: aim.target });
+    LF.emit(m, {
+      t: 'play',
+      uid: h.uid,
+      kind: A.kind,
+      card: A.cardId,
+      face: A.fk,
+      name: A.name,
+      x: aim.x,
+      y: aim.y,
+      z: aim.z,
+      target: aim.target,
+    });
     if (fin(aim.x) && (aim.x !== h.lf.x || aim.z !== h.lf.z)) h.lf.yaw = Math.atan2(aim.z - h.lf.z, aim.x - h.lf.x);
     const ctx = makeCtx(m, h, A, aim);
     if (A.kind === 'face' && A.def.dusk) {
@@ -537,7 +682,19 @@
     const card = own(T.CARD, d.card);
     if (!h || !h.lf || !card || !faceOf(T, d.card, d.face)) return;
     T.say(m, `At dusk, ${h.name}'s ${card[d.face].n} lands.`, 'hero');
-    const A = { kind: 'face', h, name: card[d.face].n, tgt: card[d.face].tgt, fxs: card[d.face].fx, P: d.P, E: d.E, def: card[d.face], card, cardId: d.card, fk: d.face };
+    const A = {
+      kind: 'face',
+      h,
+      name: card[d.face].n,
+      tgt: card[d.face].tgt,
+      fxs: card[d.face].fx,
+      P: d.P,
+      E: d.E,
+      def: card[d.face],
+      card,
+      cardId: d.card,
+      fk: d.face,
+    };
     runAll(makeCtx(m, h, A, d.lf || {}), A.fxs);
   };
 })(typeof window !== 'undefined' ? window : global);

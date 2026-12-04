@@ -112,7 +112,10 @@
    * LF.screen(name, def): each sets an entry (or, with one argument, reads it). Every one is guarded, so
    * whichever file loads first makes it and the others add to the same table. */
   /** o[k] if o itself holds k (a name such as 'constructor' finds nothing), else undefined. */
-  const own = (o, k) => (o != null && (typeof k === 'string' || typeof k === 'number') && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
+  const own = (o, k) =>
+    o != null && (typeof k === 'string' || typeof k === 'number') && Object.prototype.hasOwnProperty.call(o, k)
+      ? o[k]
+      : undefined;
   LF.own = own;
   function registry(fn, table) {
     const store = (LF[table] = LF[table] || {});
@@ -127,7 +130,13 @@
   registry('objective', 'objectives');
   registry('vehicleKind', 'vehicleKinds');
   registry('screen', 'screens');
-  const TABLE = { verb: 'verbs', policy: 'policies', objective: 'objectives', vehicleKind: 'vehicleKinds', screen: 'screens' };
+  const TABLE = {
+    verb: 'verbs',
+    policy: 'policies',
+    objective: 'objectives',
+    vehicleKind: 'vehicleKinds',
+    screen: 'screens',
+  };
 
   /** A soft error, written once in m.lf.warn. */
   LF.warn = function (m, text) {
@@ -179,7 +188,8 @@
   LF.gap = function (a, b) {
     return LF.dist(a, b) - ((a && a.lf && a.lf.r) || 0) - ((b && b.lf && b.lf.r) || 0);
   };
-  const standing = (u) => !!u && (u.kind === 'enemy' ? u.alive : u.kind === 'pet' ? !u.dead : u.kind === 'hero' ? !u.downed : true);
+  const standing = (u) =>
+    !!u && (u.kind === 'enemy' ? u.alive : u.kind === 'pet' ? !u.dead : u.kind === 'hero' ? !u.downed : true);
   LF.standing = standing;
   const st = (u) => u.states || {};
   /** Not moved by anything: Anchored, hovering, or riding (the engine's forceImmune). A decoy never moves. */
@@ -221,7 +231,19 @@
 
   /* ───────────────────────────── the runtime, outside m ───────────────────────────── */
   const RT = new WeakMap();
-  const intentOf = (c) => ({ s: c.s, m: c.m, x: c.x, y: c.y, h: c.h, dx: c.dx, dy: c.dy, dz: c.dz, r: c.r, p: c.p, tick: c.tick });
+  const intentOf = (c) => ({
+    s: c.s,
+    m: c.m,
+    x: c.x,
+    y: c.y,
+    h: c.h,
+    dx: c.dx,
+    dy: c.dy,
+    dz: c.dz,
+    r: c.r,
+    p: c.p,
+    tick: c.tick,
+  });
   /**
    * Rebuild what is not state: the land (the site's world, then every cast of m.lf.casts replayed at its own
    * tick) and an empty event list. Call it after a load or a copy; LF.rt(m) does so when it has to.
@@ -454,6 +476,12 @@
       moved += went;
     }
     if (moved > 0) pin(m, u);
+    // a pilot Holding a foe (the `hold` verb) drags it along the way it walks; Anchored, it holds fast
+    const hd = moved > 0 && !opt.shove && u.states && u.states.Holding;
+    if (hd) {
+      const t = LF.unit(m, hd.uid);
+      if (t && t.lf && standing(t) && !unmoved(t)) LF.moveBody(m, t, d.x, d.z, moved, { shove: true });
+    }
     return moved;
   };
   function stride(m, u, dx, dz, dist, opt) {
@@ -488,7 +516,8 @@
     } else {
       if (!opt.free && !flying) {
         const s = Math.abs(LF.ground(m, l.x + dx * run, l.z + dz * run, base) - base) / run;
-        if (s > K.SLOPE_FREE) go *= s >= K.SLOPE_MAX ? K.CLIMB : 1 - ((1 - K.CLIMB) * (s - K.SLOPE_FREE)) / (K.SLOPE_MAX - K.SLOPE_FREE);
+        if (s > K.SLOPE_FREE)
+          go *= s >= K.SLOPE_MAX ? K.CLIMB : 1 - ((1 - K.CLIMB) * (s - K.SLOPE_FREE)) / (K.SLOPE_MAX - K.SLOPE_FREE);
       }
       if (!flying) {
         const deep = site.waterY - base;
@@ -514,7 +543,8 @@
     const d = LF.V.norm(dx, dz);
     if (!u || !u.lf || !d.l || !(dist > 0)) return false;
     const n = Math.max(1, Math.ceil((dist * K.DASH_TICKS) / K.DASH_LEN - 1e-9));
-    if (u.lf.act && u.lf.act.k === 'channel') LF.emit(m, { t: 'channel', uid: u.uid, prop: u.lf.act.prop, on: false, done: false });
+    if (u.lf.act && u.lf.act.k === 'channel')
+      LF.emit(m, { t: 'channel', uid: u.uid, prop: u.lf.act.prop, on: false, done: false });
     u.lf.act = { k: 'dash', t: 0, n, dx: d.x, dz: d.z, per: dist / n, free: opt && opt.free ? 1 : 0 };
     u.lf.yaw = Math.atan2(d.z, d.x);
     if (u.states && u.states.Hidden && !u.states.Hidden.canMove) {
@@ -550,7 +580,11 @@
     const spaces = Math.round(a.moved / K.SPACE);
     // heavy gravity: every space of a push or pull hurts (the engine's `landed`)
     if (a.hurt && spaces > 0)
-      LF.hurt(m, src && src.kind === 'hero' ? src : null, u, spaces, { kind: 'true', trueDmg: true, label: 'slams down for' });
+      LF.hurt(m, src && src.kind === 'hero' ? src : null, u, spaces, {
+        kind: 'true',
+        trueDmg: true,
+        label: 'slams down for',
+      });
     // a push by a crashing form that is stopped short (the engine's `crash`, for the pushed unit)
     if (a.crash && a.moved < a.want - K.SPACE * 0.25 && standing(u))
       LF.hurt(m, src, u, a.crash, { kind: 'true', trueDmg: true, label: 'crashes for' });
@@ -558,7 +592,8 @@
   function startShove(m, u, dx, dz, dist, o) {
     const n = Math.max(1, K.SHOVE_TICKS);
     const from = { x: u.lf.x, z: u.lf.z };
-    if (u.lf.act && u.lf.act.k === 'channel') LF.emit(m, { t: 'channel', uid: u.uid, prop: u.lf.act.prop, on: false, done: false });
+    if (u.lf.act && u.lf.act.k === 'channel')
+      LF.emit(m, { t: 'channel', uid: u.uid, prop: u.lf.act.prop, on: false, done: false });
     u.lf.act = {
       k: 'shoved',
       t: 0,
@@ -647,13 +682,16 @@
 
     if (kb) {
       const now = tgt.states.Thorns;
-      if (now && now.next) now.push = kb; // the blow never reached the Thorns (Stasis, a miss): they wait
-      else if (src.alive && src.hp > 0 && src.lf) LF.shoveUnit(m, src, src.lf.x - tgt.lf.x, src.lf.z - tgt.lf.z, kb, tgt);
+      if (now && now.next)
+        now.push = kb; // the blow never reached the Thorns (Stasis, a miss): they wait
+      else if (src.alive && src.hp > 0 && src.lf)
+        LF.shoveUnit(m, src, src.lf.x - tgt.lf.x, src.lf.z - tgt.lf.z, kb, tgt);
     }
     for (const o of lifted) {
       const u = o.u;
       if (o.step) {
-        if (u.states.Preempt) u.states.Preempt.reposition = o.step; // not spent: the blow was fully blunted
+        if (u.states.Preempt)
+          u.states.Preempt.reposition = o.step; // not spent: the blow was fully blunted
         else if (u.kind === 'hero' && !u.downed && u.ride == null && src && src.lf && !unmoved(u)) {
           const d = LF.V.norm(u.lf.x - src.lf.x, u.lf.z - src.lf.z);
           if (d.l) startShove(m, u, d.x, d.z, o.step * K.SPACE, { src: null });
@@ -694,7 +732,11 @@
       for (const k of Object.keys(r.states)) if (r.states[k] && r.states[k].ride) delete r.states[k]; // rideOff
       delete r.ride;
       const a = (i * Math.PI * 2) / Math.max(1, riders.length);
-      const to = LF.Site.clampFence(m.lf.site, v.lf.x + Math.cos(a) * r.lf.r * 2 * (riders.length > 1 ? 1 : 0), v.lf.z + Math.sin(a) * r.lf.r * 2 * (riders.length > 1 ? 1 : 0));
+      const to = LF.Site.clampFence(
+        m.lf.site,
+        v.lf.x + Math.cos(a) * r.lf.r * 2 * (riders.length > 1 ? 1 : 0),
+        v.lf.z + Math.sin(a) * r.lf.r * 2 * (riders.length > 1 ? 1 : 0),
+      );
       r.lf.x = to.x;
       r.lf.z = to.z;
       r.lf.airY = 0;
@@ -715,7 +757,16 @@
     for (const f of m.fx) {
       if (f.t === 'dmg') {
         const p = at(f.ent);
-        LF.emit(m, { t: 'hit', src: by && by[f.ent] != null ? by[f.ent] : null, tgt: f.ent, n: f.amount, kind: f.kind || 'true', x: p.x, y: p.y, z: p.z });
+        LF.emit(m, {
+          t: 'hit',
+          src: by && by[f.ent] != null ? by[f.ent] : null,
+          tgt: f.ent,
+          n: f.amount,
+          kind: f.kind || 'true',
+          x: p.x,
+          y: p.y,
+          z: p.z,
+        });
       } else if (f.t === 'shielded') LF.emit(m, { t: 'shielded', uid: f.ent, n: f.blocked });
       else if (f.t === 'miss') LF.emit(m, { t: 'miss', tgt: f.ent });
       else if (f.t === 'heal') LF.emit(m, { t: 'heal', uid: f.ent, n: f.amount });
@@ -724,7 +775,8 @@
       else if (f.t === 'death') LF.emit(m, { t: 'die', uid: f.ent });
       else if (f.t === 'state') LF.emit(m, { t: 'state', uid: f.ent, k: f.name, on: true });
       else if (f.t === 'reveal') LF.emit(m, { t: 'state', uid: f.ent, k: 'Hidden', on: false });
-      else if (f.t === 'roll') LF.emit(m, { t: 'roll', uid: f.hero, dice: f.faces.slice(), kinds: (f.kinds || []).slice() });
+      else if (f.t === 'roll')
+        LF.emit(m, { t: 'roll', uid: f.hero, dice: f.faces.slice(), kinds: (f.kinds || []).slice() });
       else if (f.t === 'over') {
         if (m.won) m.lost = false; // won and lost at once (the last pilot falls as the Heart dies) is won
         LF.emit(m, { t: m.won ? 'win' : 'lose' });
@@ -795,7 +847,22 @@
    * with its place, pushed to m.fields. `at` is { x, z } for one on the ground, or null for one `around` a pilot.
    */
   LF.field = function (m, rec, at) {
-    const f = Object.assign({ nodes: null, around: null, radius: 0, ring: false, on: 'end', trips: null, t: null, owner: null, side: 'hero', label: null, fx: [] }, rec);
+    const f = Object.assign(
+      {
+        nodes: null,
+        around: null,
+        radius: 0,
+        ring: false,
+        on: 'end',
+        trips: null,
+        t: null,
+        owner: null,
+        side: 'hero',
+        label: null,
+        fx: [],
+      },
+      rec,
+    );
     f.lf = { x: at ? at.x : null, z: at ? at.z : null, in: null };
     m.fields.push(f);
     return f;
@@ -816,10 +883,19 @@
       if (x.kw === 'reveal' || (FIELD_HELPS[x.kw] ? foe : !foe) || (down && x.kw !== 'heal')) continue;
       if (x.if === 'anchored' && (!T.isAnchored(u) || u.anchoredPerm)) continue;
       const t = (x.t || 1) + (late ? 1 : 0);
-      if (!hit && !FIELD_HELPS[x.kw]) T.say(m, `${u.name} is caught in ${owner ? owner.name + "'s" : 'a'} Field.`, u.kind === 'enemy' ? 'hero' : 'enemy');
+      if (!hit && !FIELD_HELPS[x.kw])
+        T.say(
+          m,
+          `${u.name} is caught in ${owner ? owner.name + "'s" : 'a'} Field.`,
+          u.kind === 'enemy' ? 'hero' : 'enemy',
+        );
       hit = true;
       if (x.kw === 'strike')
-        LF.hurt(m, owner, u, x.n, { kind: x.pierce ? 'true' : 'area', trueDmg: !!x.pierce, label: f.label || 'is struck by the Field for' });
+        LF.hurt(m, owner, u, x.n, {
+          kind: x.pierce ? 'true' : 'area',
+          trueDmg: !!x.pierce,
+          label: f.label || 'is struck by the Field for',
+        });
       else if (x.kw === 'weaken') {
         if (!st(u).StatusImmune) {
           const cur = u.states.Weak;
@@ -836,7 +912,9 @@
       else if ((x.kw === 'pull' || x.kw === 'push') && owner && owner.lf) {
         const n = x.n + T.boonSum(owner, 'fieldForce');
         const sign = x.kw === 'pull' ? -1 : 1;
-        LF.shoveUnit(m, u, sign * (u.lf.x - owner.lf.x), sign * (u.lf.z - owner.lf.z), n, owner, { pull: x.kw === 'pull' });
+        LF.shoveUnit(m, u, sign * (u.lf.x - owner.lf.x), sign * (u.lf.z - owner.lf.z), n, owner, {
+          pull: x.kw === 'pull',
+        });
       }
       if (u.kind === 'enemy' ? !u.alive : u.downed) break;
     }
@@ -1010,7 +1088,12 @@
       const p = slotOn(m, d.pos);
       place(m, d, p, 0, p.y);
     }
-    m.lf.flown = opts.flown != null && m.heroes.some((h) => h.uid === opts.flown) ? opts.flown : m.heroes[0] ? m.heroes[0].uid : null;
+    m.lf.flown =
+      opts.flown != null && m.heroes.some((h) => h.uid === opts.flown)
+        ? opts.flown
+        : m.heroes[0]
+          ? m.heroes[0].uid
+          : null;
     LF.attach(m);
     m.fx.length = 0;
     const ob = objectiveOf(m);
@@ -1151,7 +1234,8 @@
   }
   /** Wardens' shields return; the Heart's shield gutters without Spawners; its second phase (engine lines). */
   LF.foesRoundEnd = function (m) {
-    for (const e of m.enemies) if (e.alive && e.baseShield && e.shield < e.baseShield && e.type === 'warden') e.shield = e.baseShield;
+    for (const e of m.enemies)
+      if (e.alive && e.baseShield && e.shield < e.baseShield && e.type === 'warden') e.shield = e.baseShield;
     for (const e of T.liveEnemies(m))
       if (e.boss && e.shield > 0 && !m.enemies.some((x) => x.type === 'spawner' && x.alive)) {
         e.shield = 0;
@@ -1217,7 +1301,8 @@
         startShove(m, u, w.dx, w.dz, K.SPACE, { wind: true });
         moved.push(u.uid);
       }
-      if (moved.length) T.say(m, `The wind drives ${moved.map((id) => LF.unit(m, id).name).join(', ')} downwind.`, 'enemy');
+      if (moved.length)
+        T.say(m, `The wind drives ${moved.map((id) => LF.unit(m, id).name).join(', ')} downwind.`, 'enemy');
       LF.emit(m, { t: 'wind', dx: w.dx, dz: w.dz, moved });
     }
     // 4. hazards: 3 true to whoever ends the beat in one (a vehicle once, however many ride in it)
@@ -1233,9 +1318,11 @@
       m.stats.hazardDmg += LF.hurt(m, null, h, soft, { kind: 'true', trueDmg: true, label: 'floods over' });
     }
     for (const p of T.livePets(m))
-      if (p.lf && LF.onHazard(m, p) && !hazardImmune(p)) LF.hurt(m, null, p, T.RULES.HAZARD_DMG, { kind: 'true', trueDmg: true, label: 'floods over' });
+      if (p.lf && LF.onHazard(m, p) && !hazardImmune(p))
+        LF.hurt(m, null, p, T.RULES.HAZARD_DMG, { kind: 'true', trueDmg: true, label: 'floods over' });
     for (const e of T.liveEnemies(m))
-      if (!e.boss && LF.onHazard(m, e) && !hazardImmune(e)) LF.hurt(m, null, e, T.RULES.HAZARD_DMG, { kind: 'true', trueDmg: true, label: 'floods over' });
+      if (!e.boss && LF.onHazard(m, e) && !hazardImmune(e))
+        LF.hurt(m, null, e, T.RULES.HAZARD_DMG, { kind: 'true', trueDmg: true, label: 'floods over' });
     // 5. Fields spring on whoever ends the beat in them
     fieldsAtRoundEnd(m);
     // 6. Resonance fades
@@ -1247,7 +1334,8 @@
       const owner = LF.unit(m, w.owner);
       const from = owner && owner.kind !== 'decoy' && (owner.kind !== 'enemy' || owner.alive) ? owner : null;
       LF.hurt(m, from, u, w.n, { kind: 'true', trueDmg: true, label: `(${w.kind || 'wound'}) wounds` });
-      if (w.heal && owner && owner.kind === 'hero' && !owner.downed) owner.hp = Math.min(owner.maxHp, owner.hp + w.heal);
+      if (w.heal && owner && owner.kind === 'hero' && !owner.downed)
+        owner.hp = Math.min(owner.maxHp, owner.hp + w.heal);
       if (w.stay > 0) w.stay--;
       else w.n--;
       if (w.n <= 0 && u.states.Wound === w) delete u.states.Wound;
@@ -1406,7 +1494,8 @@
         const prop = usableProp(m, h);
         if (!prop) return no('nothing to use here');
         const c = interactCost(m, h, prop);
-        if (!T.canPay(h, c.ap || 0, c.elt, c.eln || 0)) return no(c.eln ? 'needs ' + c.elt + ' (or Omni)' : 'need ' + c.ap + ' AP');
+        if (!T.canPay(h, c.ap || 0, c.elt, c.eln || 0))
+          return no(c.eln ? 'needs ' + c.elt + ' (or Omni)' : 'need ' + c.ap + ' AP');
         return { ok: true, prop: prop.id };
       },
       run(m, h) {
@@ -1447,12 +1536,16 @@
     channel: {
       can(m, h, c) {
         if (h.downed) return no('downed');
-        if (c.key === 'valve') return ['M', 'C', 'S', 'T'].every((f) => h.held.includes(f)) ? OK : no('needs one each of M, C, S and T');
-        if (c.key === 'asAP') return Array.isArray(c.idx) && T.canSpendAsAP(h, c.idx) ? OK : no('needs a banked Omni or two etherions');
+        if (c.key === 'valve')
+          return ['M', 'C', 'S', 'T'].every((f) => h.held.includes(f)) ? OK : no('needs one each of M, C, S and T');
+        if (c.key === 'asAP')
+          return Array.isArray(c.idx) && T.canSpendAsAP(h, c.idx) ? OK : no('needs a banked Omni or two etherions');
         if (c.key === 'dump') return Number.isInteger(c.i) && c.i >= 0 && c.i < h.held.length ? OK : no('no such die');
         if (c.key === 'reroll') {
           const ok = Array.isArray(c.idx) && c.idx.length > 0 && c.idx.length <= (h.lf.reroll || 0);
-          return ok && c.idx.every((i) => Number.isInteger(i) && i >= 0 && i < h.held.length) ? OK : no('no reroll to spend');
+          return ok && c.idx.every((i) => Number.isInteger(i) && i >= 0 && i < h.held.length)
+            ? OK
+            : no('no reroll to spend');
         }
         return no('unknown dice action');
       },
@@ -1507,7 +1600,13 @@
         if (out && out.ok === false) r = out;
       }
     }
-    if (!r.ok) LF.emit(m, { t: 'no', uid: c && typeof c.uid === 'number' ? c.uid : null, why: r.why || 'refused', cmd: c && typeof c.t === 'string' ? c.t : null });
+    if (!r.ok)
+      LF.emit(m, {
+        t: 'no',
+        uid: c && typeof c.uid === 'number' ? c.uid : null,
+        why: r.why || 'refused',
+        cmd: c && typeof c.t === 'string' ? c.t : null,
+      });
     else {
       drain(m);
       sweepZones(m);
@@ -1530,7 +1629,12 @@
     const c = interactCost(m, h, prop);
     if (!T.canPay(h, c.ap || 0, c.elt, c.eln || 0)) {
       endChannel(m, h, false);
-      LF.emit(m, { t: 'no', uid: h.uid, why: c.eln ? 'needs ' + c.elt + ' (or Omni)' : 'need ' + (c.ap || 0) + ' AP', cmd: 'interact' });
+      LF.emit(m, {
+        t: 'no',
+        uid: h.uid,
+        why: c.eln ? 'needs ' + c.elt + ' (or Omni)' : 'need ' + (c.ap || 0) + ' AP',
+        cmd: 'interact',
+      });
       return;
     }
     h.lf.act = null; // the pilot's hands are free while the objective does its part
@@ -1565,7 +1669,8 @@
       }
       const wish = hyp(l.vx, l.vz);
       if (a && a.k === 'channel') {
-        if (wish > 1e-6) endChannel(m, h, false); // moving cancels it; the progress is not kept
+        if (wish > 1e-6)
+          endChannel(m, h, false); // moving cancels it; the progress is not kept
         else {
           if (++a.t >= a.n) finishInteract(m, h);
           continue;
@@ -1596,9 +1701,12 @@
       const left = d.l - (I.lf.stop || 0);
       if (left <= 1e-4) continue;
       e.lf.yaw = Math.atan2(d.z, d.x);
-      LF.moveBody(m, e, d.x, d.z, Math.min(left, (e.speed * K.SPACE) / Math.max(1, to - from)), { free: e.lf.airY > 0 });
+      LF.moveBody(m, e, d.x, d.z, Math.min(left, (e.speed * K.SPACE) / Math.max(1, to - from)), {
+        free: e.lf.airY > 0,
+      });
     }
-    for (const u of (m.pets || []).filter((p) => !p.dead && p.lf)) if (u.lf.act && u.lf.act.k === 'shoved') shoveTick(m, u);
+    for (const u of (m.pets || []).filter((p) => !p.dead && p.lf))
+      if (u.lf.act && u.lf.act.k === 'shoved') shoveTick(m, u);
     const vt = hook('Vehicles', 'tick');
     if (vt) vt(m);
     for (const h of m.heroes) {
@@ -1629,13 +1737,21 @@
         const push = over * K.SEP;
         const site = L.site;
         if (fa) {
-          const p = LF.Site.clampFence(site, a.lf.x - (d.x * push * fa) / (fa + fb), a.lf.z - (d.z * push * fa) / (fa + fb));
+          const p = LF.Site.clampFence(
+            site,
+            a.lf.x - (d.x * push * fa) / (fa + fb),
+            a.lf.z - (d.z * push * fa) / (fa + fb),
+          );
           a.lf.x = p.x;
           a.lf.z = p.z;
           ease(a);
         }
         if (fb) {
-          const p = LF.Site.clampFence(site, b.lf.x + (d.x * push * fb) / (fa + fb), b.lf.z + (d.z * push * fb) / (fa + fb));
+          const p = LF.Site.clampFence(
+            site,
+            b.lf.x + (d.x * push * fb) / (fa + fb),
+            b.lf.z + (d.z * push * fb) / (fa + fb),
+          );
           b.lf.x = p.x;
           b.lf.z = p.z;
           ease(b);
