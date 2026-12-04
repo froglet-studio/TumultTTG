@@ -2,3 +2,4 @@
 game/tumult-engine.js
 # screenshots from the render checks
 checks/shots/
+game/tumult-ui-data.js

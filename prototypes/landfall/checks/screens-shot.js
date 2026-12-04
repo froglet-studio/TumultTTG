@@ -573,6 +573,72 @@ async function walk(browser, base, sizeName) {
   return { problems, stops, missions, shots: shotN };
 }
 
+/* A browser that refuses storage (private windows, blocked site data): the game must still play, say so, and
+   keep the expedition for as long as the page is open. Then three saves that cannot be played. */
+async function refused(browser, base) {
+  const problems = [];
+  const fail = (what) => problems.push(what);
+  const open = async (init) => {
+    const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+    await context.addInitScript(init);
+    const page = await context.newPage();
+    page.on('pageerror', (err) => fail('page error: ' + err.message));
+    page.on('console', (msg) => msg.type() === 'error' && !/Failed to load resource/.test(msg.text()) && fail('console error: ' + msg.text()));
+    await page.goto(`${base}/index.html?standin=1&seed=${SEED}`);
+    await page.waitForSelector('#lf-ui main');
+    const click = async (a) => {
+      const loc = page.locator(`#lf-ui [data-act="${a}"]:not([disabled])`).first();
+      if (!(await loc.count())) return fail(`no control "${a}"`), false;
+      await loc.click();
+      return true;
+    };
+    const on = () => page.evaluate(() => document.getElementById('lf-ui').getAttribute('data-screen'));
+    const text = () => page.evaluate(() => document.getElementById('lf-ui').innerText);
+    return { context, page, click, on, text };
+  };
+  // 1. localStorage throws on every touch
+  let P = await open(() => {
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new Error('storage is refused');
+      },
+    });
+  });
+  if (!/refused storage/.test(await P.text())) fail('the title does not say that this browser refused storage');
+  await P.click('playnow');
+  if ((await P.on()) !== 'expedition') fail('Play now did not start with storage refused: on ' + (await P.on()));
+  await P.click('map');
+  await P.click('leave');
+  if ((await P.on()) !== 'title') fail('Save and leave did not reach the title with storage refused');
+  if (await P.click('continue')) {
+    if ((await P.on()) !== 'map') fail('Continue, with storage refused, did not come back to the map');
+  } else fail('with storage refused the expedition is lost as soon as the player leaves it');
+  await P.context.close();
+  // 2. saves that cannot be played: each is refused with a line that says so, and the game goes on
+  const saves = {
+    'not JSON': ['{"v":', /could not be read and was cleared/, false],
+    'JSON that is not a run': ['{"v":33,"phase":"map"}', /could not be read and was cleared/, false],
+    'a save from a newer game': ['{"v":99999,"phase":"map"}', /newer version of the game/, true],
+  };
+  for (const name of Object.keys(saves)) {
+    const [json, says, kept] = saves[name];
+    P = await open(`try { if (!sessionStorage.getItem('lf-once')) { sessionStorage.setItem('lf-once', '1'); localStorage.setItem('tumult_landfall_v1', ${JSON.stringify(json)}); } } catch (e) {}`);
+    if (await P.click('continue')) {
+      const note = await P.page.evaluate(() => (document.querySelector('#lf-ui .lf-notice span') || {}).textContent || '');
+      if ((await P.on()) !== 'title') fail(`${name}: Continue left the title for ${await P.on()}`);
+      if (!says.test(note)) fail(`${name}: Continue said "${note}"`);
+      if ((await P.page.evaluate(() => !!localStorage.getItem('tumult_landfall_v1'))) !== kept) fail(`${name}: the save was ${kept ? 'thrown away' : 'left in place to fail again'}`);
+    } else fail(`${name}: no Continue is offered, so the player is never told`);
+    await P.click('app.notice');
+    await P.click('playnow');
+    if (await P.page.locator('#lf-ui .lf-dialog').count()) await P.click('app.overlay');
+    if ((await P.on()) !== 'expedition') fail(`${name}: a new expedition could not be started afterwards`);
+    await P.context.close();
+  }
+  return problems;
+}
+
 (async () => {
   const which = process.argv[2] ? [process.argv[2]] : Object.keys(SIZES);
   which.forEach((w) => {
@@ -601,6 +667,17 @@ async function walk(browser, base, sizeName) {
     r.problems.slice(0, 40).forEach((p) => console.log('     ' + p));
     if (r.problems.length > 40) console.log('     and ' + (r.problems.length - 40) + ' more');
     bad += r.problems.length;
+  }
+  if (!process.argv[2]) {
+    let r;
+    try {
+      r = await refused(browser, base);
+    } catch (e) {
+      r = ['the walk stopped: ' + e.message.split('\n')[0]];
+    }
+    console.log(`${r.length ? 'FAIL' : 'ok  '} storage refused, and three saves that cannot be played`);
+    r.forEach((p) => console.log('     ' + p));
+    bad += r.length;
   }
   await browser.close();
   server.close();

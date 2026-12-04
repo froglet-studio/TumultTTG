@@ -34,6 +34,10 @@ about the others. If code and this file disagree, fix one of them in the same ch
 `CLIMB 0.2` of speed), `LEDGE_H 0.035`, `FLOOD_STEP 0.012`, `SCOUR_R 0.036`, `FENCE 0.12`, `INTERACT_TICKS 45`,
 `SIGHT 0.08` (caches, veiled marks), `HOLD_R 0.08`, `WIND_SHELTER 0.12`, `EYE 0.014` (height of a line of sight).
 
+The core adds its own, listed in `docs/core.md`: `PROBE`, `WADE_Y`, `SWIM_Y`, `WADE`, `SWIM`, `FALL`, `HOVER_Y`,
+`SHOVE_TICKS`, `SEP`, `USE_R`, `WET`, `SCOUR_LIFT`, `SIGHT_STEP`, `LOG_MAX`; and `LF.BODY`, the radius and height
+of each kind of body. `LF.K` and `LF.BODY` are filled in place, never replaced, so a file may keep a reference.
+
 ## State
 
 ```
@@ -52,19 +56,29 @@ m.lf = {
     wind: { dx, dz } | null, fog, grav                  // from spec.place
   },
   casts: [ { s, m, x, y, h, dx, dy, dz, r, p, tick } ], // the land log, in cast order (TL intents)
+  landUntil,            // the land moves up to this tick (-1: never cast): bodies are re-settled until then
   zones: [ { id, by, kind:'disc'|'band'|'ring', x, z, r, x2, z2, w, at, live } ],   // foe telegraphs this beat
-  fields: [ ... ],      // placed ground zones (Fields), ported shape
+  nz,                   // the last zone id given out
   flags: { },           // tutorial/once-only notices already shown
-  warn: [ ]             // missing registry entries and other soft errors, each once
+  warn: [ ],            // missing registry entries and other soft errors, each once ('verb:blink', ...)
+  flown,                // uid of the pilot the player flies
+  proving               // true on the Proving Ground
 }
+// Fields are not in m.lf: they are the engine's own records in m.fields, each with lf: { x, z, in } added
+// (its place on the ground, null for one that follows a pilot, and who stood in it last tick).
 u.lf = {                // on every hero, enemy, decoy and pet in play
   x, z, y,              // feet
   yaw,                  // facing, radians, 0 = +x
   vx, vz,               // wish velocity this tick (unit length at most), set by commands or AI
   act: null | { k, t, n, ... },   // the one thing the body is doing: 'dash', 'channel', 'cast', 'shoved', 'board'
+                        //   dash    { k, t, n, dx, dz, per, free }
+                        //   channel { k, t, n, prop }
+                        //   shoved  { k, t, n, dx, dz, per, want, moved, src, hurt, crash }
   r, h,                 // body radius and height
-  airY                  // height above ground while hovering or flying, else 0
+  airY,                 // height above ground while hovering or flying, else 0
+  fall                  // 1 while the body is in the air with ground further than STEP_UP below it, else 0
 }
+h.lf.reroll             // on a pilot only, and only while a face's reroll waits to be spent: how many dice
 v.lf = { x, z, y, yaw, speed } on every vehicle in m.vehicles
 ```
 
@@ -77,22 +91,34 @@ sane. Nothing in Landfall decides anything from `u.pos`.
 LF.newMission(run, spec, opts)  -> m     the engine's mission, sited: land, pads, units placed, beat 1 begun
 LF.attach(m)                    -> rt    rebuild runtime after a load or a copy; LF.rt(m) returns it
 LF.step(m, cmds)                         advance one tick; cmds is this tick's list of commands
-LF.rt(m) = { set, world, ev: [], ... }   set is the TL.DeepSet; ev is this tick's events, cleared each step
+LF.rt(m) = { set, world, ev, live, down }  set is the TL.DeepSet, always framed at tick m.lf.tick; ev is this
+                                         tick's events, cleared each step; live: the land is still moving
 LF.ground(m, x, z, yHint)       -> y     height of the ground nearest yHint
 LF.sight(m, ax, ay, az, bx, by, bz) -> bool   a clear line over the land
 LF.dist(a, b), LF.near(m, x, z, r, filter) -> units, LF.unit(m, uid)
 LF.emit(m, ev)                           add an event for the view, HUD and sound
-LF.castLand(m, intent)                   append to m.lf.casts and to the DeepSet (the only way to change land)
+LF.castLand(m, { cast, x, z, y, r, p, dx, dy, dz, mat })   the only way to change land. Landfall's axes in;
+                                         the TL intent is what is stored in m.lf.casts and cast into the DeepSet
 LF.moveBody(m, u, dx, dz, dist, opt)     walk a body over the land with slope tax and the fence; returns moved
-LF.shoveUnit(m, u, dx, dz, spaces, src)  a push or pull over the land (Anchored, riders, gravity rules inside)
+LF.shoveUnit(m, u, dx, dz, spaces, src, opt)  a push or pull over the land (Anchored, riders, gravity rules
+                                         inside); opt { pull }; returns the spaces begun
 LF.hurt(m, src, tgt, n, opt)             the one door to T.damage (see engine-mission-api.md)
 ```
 
+More that the core exports, all described in `docs/core.md`: `LF.exec(m, cmd)` (one command now), `LF.lookup` and
+`LF.warn` (the guarded registry read), `LF.gap`, `LF.units`, `LF.standing`, `LF.unmoved`, `LF.eye`, `LF.sees`,
+`LF.onHazard`, `LF.sheltered`, `LF.dashBody`, `LF.place`, `LF.zone` / `LF.zoneOf` / `LF.inZone`, `LF.field` /
+`LF.inField` / `LF.springField`, `LF.reveal`, `LF.objectiveOf`, `LF.policyOf`, `LF.foesRoundEnd`, `LF.wreck`,
+`LF.drain`, `LF.V`, and `LF.STRICT` (set it true and a verb that throws is not caught).
+
 A tick, in order: (1) apply commands; (2) bodies move (pilots by wish velocity, foes by their plan, vehicles);
-(3) proximity rules (sightings, docks, Fields "on enter"); (4) if `bt` reached `PLANT_AT`, plant; (5) if `bt`
-reached `beatTicks`: downbeat (foes resolve, then the round end in the engine's order), then, unless the
-mission is over, the next beat start (spawns, intents, each pilot's track slide, Engines and dice);
-(6) `objective.check`. `m.over`, `m.won`, `m.lost` are the engine's own flags.
+(3) proximity rules (Fields "on enter", then `objective.tick` for sightings and docks); then `tick` and `bt`
+count up; (4) if `bt` reached `PLANT_AT`, plant; (5) if `bt` reached `beatTicks`: downbeat (foes resolve, then
+the round end in the engine's order), then, unless the mission is over, the next beat start (spawns, intents,
+each pilot's track slide, Engines and dice); (6) `objective.check`, then `T.checkEnd`; (7) while the land is
+still moving (`tick <= landUntil`), the DeepSet is framed at the new tick and every body is set back on it, so
+that between steps the land is always the land of tick `m.lf.tick`, as it is after `LF.attach`.
+`m.over`, `m.won`, `m.lost` are the engine's own flags. `docs/core.md` has the tick in detail.
 
 ### Commands (plain objects; `uid` is the acting pilot)
 
@@ -103,32 +129,46 @@ mission is over, the next beat start (spawns, intents, each pilot's track slide,
 | `dash` | `uid, x, z` | 1 AP burst along a direction |
 | `face` | `uid, card, face: 'P'|'E', tx, tz, ty, target` | play a trait face at a ground point and/or unit uid |
 | `basic` | `uid, key, tx, tz, ty, target` | a `T.BASIC` action by its key |
-| `gear` | `uid, gear, i, tx, tz, ty, target` | a gear ability |
+| `gear` | `uid, gear, i, tx, tz, ty, target` | a gear ability (`gear`: its index in `h.gear`, or its id) |
 | `interact` | `uid` | start the channel on the nearest usable prop |
-| `rally` | `uid, target` | |
+| `rally` | `uid, target` | stand a downed ally beside you back up (`target` optional: the nearest) |
 | `shape` | `uid, cast, tx, ty, tz, dx, dy, dz` | a Shaper cast by name |
 | `board`, `leave` | `uid, vid` | vehicles |
-| `vcard` | `uid, i, tx, tz, ty, target` | a vehicle card |
+| `drive` | `uid, x, z` | steer the vehicle the pilot drives (the core only hands it to `LF.Vehicles.drive`) |
+| `vcard` | `uid, i, tx, tz, ty, target` | a vehicle card (`i`: its index, or its id) |
 | `pick` | `uid, el` | the element die for the next roll |
-| `channel` | `uid, key, ...` | the dice Channel actions (valve, dump, spend as AP...) by engine key |
+| `channel` | `uid, key, ...` | the dice Channel actions by engine key: `valve`; `asAP` with `idx: [i]` or `[i, j]`; `dump` with `i`; `reroll` with `idx: [...]` (only what a face has granted) |
 
-Every command is validated by the sim; a refused command emits `{ t: 'no', uid, why }` and changes nothing.
-`LF.can(m, cmd) -> { ok, why }` answers without doing (HUD greying and the autopilot use it).
-`LF.aim(m, uid, kindOfAction, cursor) -> { ok, target, x, z, y, reach, zone }` resolves what a click would hit.
+The four plays (`face`, `basic`, `gear`, `vcard`) also take `ally` (the uid of the ally a flow chooses) and
+`choice` (`'push'` or `'pull'`, for a face that asks).
+
+Every command is validated by the sim; a refused command emits `{ t: 'no', uid, why, cmd }` and changes nothing.
+`LF.can(m, cmd) -> { ok, why }` answers without doing (HUD greying and the autopilot use it). A command whose
+file is not loaded (`shape` without `lf-shaper.js`, `board` / `leave` / `drive` without `lf-vehicles.js`) is
+refused with `why: 'not built'`.
+`LF.aim(m, uid, what, cursor) -> { ok, why, target, ally, x, z, y, reach, zone }` resolves what a click would
+hit: `what` is a command (`{ t: 'face', card, face }` ...) and `cursor` is `{ x, z, y, target, ally }`. A ground
+point beyond the reach is brought back to the reach; a unit beyond it is refused.
 
 ### Events (`LF.rt(m).ev`, one tick's worth)
 
-`beat`, `plant`, `downbeat`, `roll { uid, dice }`, `play { uid, card, face, name }`, `hit { src, tgt, n, kind,
-x, y, z }`, `miss`, `heal`, `state { uid, k, on }`, `down { uid }`, `up { uid }`, `die { uid }`, `spawn`,
-`land { cast, x, y, z, r }`, `prop { id, state }`, `flood { y }`, `wind`, `say { text, tone }`, `no { uid, why }`,
-`win`, `lose`. The view, HUD and sound read them; the sim never does.
+`beat { n }`, `plant`, `downbeat { n }`, `roll { uid, dice, kinds }`, `play { uid, kind, card, face, name, x, y,
+z, target }`, `hit { src, tgt, n, kind, x, y, z }`, `miss { src, tgt, x, z }`, `heal { uid, n }`, `state { uid, k,
+on }`, `down { uid }`, `up { uid }`, `die { uid }`, `spawn { uid, x, y, z }`, `land { cast, x, y, z, r }`, `prop {
+id, state }`, `flood { y, step }`, `wind { dx, dz, moved }`, `say { text, tone }` (one for every line the engine
+logs that tick), `no { uid, why, cmd }`, `win`, `lose`; and, added by the core: `shielded { uid, n }`, `dash {
+uid, dx, dz }`, `shove { uid, x, z, dx, dz, dist, wind }`, `channel { uid, prop, on, done }`, `trap { uid, x, z }`
+(a Field sprang) and `fx { fx }` (an engine event the core has no name for, passed through). The view, HUD and
+sound read them; the sim never does.
 
 ## Playing things (`lf-play.js`)
 
 One pipeline for a trait face, a basic action, a gear ability and a vehicle card: `LF.aim` resolves the target
 flow (`self`, `foe_melee`, `foe_r2`, `foe_los`, `node_move`, `party`, ...) against the cursor; `LF.can` gates it
 (in hand, awake, affordable, in reach, allowed from a seat); the engine takes the cost and commits the card;
-then each effect of the recipe goes to its verb in the registry. `lf-verbs.js` holds only verbs.
+then each effect of the recipe goes to its verb in the registry. `lf-verbs.js` holds only verbs. The effect's
+condition (`ifAdjacent`, `ifAir`, ...) is judged on the land before the verb is called; a verb that is missing
+is skipped and noted (`'verb:<name>'`); after each effect `LF.Shaper.mark(ctx, fx)` is called if it exists.
 
 ## Registries
 
@@ -136,12 +176,25 @@ then each effect of the recipe goes to its verb in the registry. `lf-verbs.js` h
 LF.verb('strike', (ctx, fx) => { ... })
   ctx = { m, src, face, P, E, tx, tz, ty, target, mag(fn) -> number, each(list, fn) }   // src is a hero, or a
                                                                                         // vehicle/gear card's rider
+  // target (and ally, last) are units, not uids. ctx also has: card, fk, kind, flow, point, ally, choice, last,
+  // met, flag(x), val(fx, key), engine(fx, { as, target, ally }), run(fx)   (docs/core.md)
 LF.policy('rush', { choose(m, e) -> intent, plant(m, e), resolve(m, e) })
-  intent = the engine's intent shape plus lf: { goalX, goalZ, zone }   // stored on e.intent, plain data
+  intent = the engine's intent shape plus lf: { goalX, goalZ, stop, zone }   // stored on e.intent, plain data
+  // optional: steer(m, e), called every tick of the move window to move the goal
+  // LF.policy('*', def) is the catch-all for a foe whose own policy is not written (still noted in m.lf.warn)
 LF.objective('hold', { setup(m), tick(m), downbeat(m), interact(m, h, prop) -> bool, check(m), hud(m) -> lines })
+  // optional: usable(m, h, prop) -> bool, cost(m, h, prop) -> { ap, elt, eln }, down(m, h), reveal(m, x, z, r, by)
 LF.vehicleKind('skiff', { canGo(m, v, x, z) -> bool, hover })
 LF.screen('map', { enter(app), html(app) -> string, act(app, name, arg) })
 ```
+
+Each registry call with one argument reads the entry. `LF.lookup(m, 'verb' | 'policy' | 'objective' |
+'vehicleKind' | 'screen', name)` is the guarded read the sim uses: the entry, or `null` with `'what:name'` noted
+once in `m.lf.warn`.
+
+Hooks the core calls when the file that defines them is loaded, and does without otherwise (`docs/core.md`):
+`LF.Play.can / exec / dusk`, `LF.Shaper.can / cast / mark`, `LF.Vehicles.can / board / leave / drive / tick /
+wreck`, `LF.Foes.roundEnd`, `LF.Foes.hybrid`.
 
 ## Run driver (`lf-run.js`)
 

@@ -11,6 +11,8 @@
      LF.Hud.end(m, done)       lf-main.js asks for the end banner; done() is called when the player goes on
      LF.Hud.focus()            put the keyboard on the first card of the kit
      LF.Hud.keyOrder(h)        the kit's cards in key order: traits 1 to 9, then gear cards
+     LF.Hud.addPanel(def)      a panel of your own: { ref, into, every, sig, html }
+     LF.Hud.say(text, tone)    a line in the Terminal
      LF.Hud.perf(reset)        frame cost in milliseconds while LF.Hud.measure is true
 
    The HUD never writes to the mission: it reads m, and it acts through LF.Mission (arm, disarm, send, swap,
@@ -108,7 +110,8 @@
     const k = key + '|' + (cls || '');
     return (
       icCache[k] ||
-      (icCache[k] = `<svg class="lfh-i${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#${symId(known[key] ? key : 'dot')}"/></svg>`)
+      (icCache[k] =
+        `<svg class="lfh-i${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#${symId(known[key] ? key : 'dot')}"/></svg>`)
     );
   }
   const kbd = (k) => `<kbd class="lfh-key">${esc(k)}</kbd>`;
@@ -204,10 +207,16 @@
   }
   const nameOf = (m, uid) => {
     const u = unitOf(m, uid);
-    return u ? (u.kind === 'decoy' ? 'the decoy' : u.name) : (uid != null && typeof uid !== 'object' && S.names[uid]) || '';
+    return u
+      ? u.kind === 'decoy'
+        ? 'the decoy'
+        : u.name
+      : (uid != null && typeof uid !== 'object' && S.names[uid]) || '';
   };
-  const vehicleOf = (m, h) => (h && h.ride != null && m.vehicles ? m.vehicles.find((v) => v.uid === h.ride) || null : null);
-  const vehicleDef = (v) => (E().VEHICLE_BY && E().VEHICLE_BY[v.type]) || { name: v.type, seats: 1, hull: v.hull, cards: [] };
+  const vehicleOf = (m, h) =>
+    h && h.ride != null && m.vehicles ? m.vehicles.find((v) => v.uid === h.ride) || null : null;
+  const vehicleDef = (v) =>
+    (E().VEHICLE_BY && E().VEHICLE_BY[v.type]) || { name: v.type, seats: 1, hull: v.hull, cards: [] };
   const ridersOf = (m, v) => (m.heroes || []).filter((h) => h.ride === v.uid);
   const spaces = (d) => Math.round((d / K('SPACE', 0.08)) * 10) / 10;
 
@@ -220,7 +229,15 @@
     return traits.concat(gear);
   }
 
-  const STATE_NAMES = { Engines: 'Each beat', Weak: 'Weakened', Located: 'Revealed', Preempt: 'Shield (next hit)', StatusImmune: 'Cleansed', Freecast: 'Haste (free card)', HazardImmune: 'Hazard-proof' };
+  const STATE_NAMES = {
+    Engines: 'Each beat',
+    Weak: 'Weakened',
+    Located: 'Revealed',
+    Preempt: 'Shield (next hit)',
+    StatusImmune: 'Cleansed',
+    Freecast: 'Haste (free card)',
+    HazardImmune: 'Hazard-proof',
+  };
   /** Every state on a unit as { k, name, val, t, tone, icon, tip }, Shield first. */
   function statesOf(u) {
     const T = E();
@@ -230,7 +247,19 @@
     const push = (k, v) => {
       const kw = U.kwOfState ? U.kwOfState(k) : null;
       let val = null;
-      if (v && typeof v === 'object' && !Array.isArray(v)) val = v.v != null ? v.v : v.n != null ? v.n : v.next != null ? v.next : v.each != null ? v.each : v.bonus != null ? v.bonus : null;
+      if (v && typeof v === 'object' && !Array.isArray(v))
+        val =
+          v.v != null
+            ? v.v
+            : v.n != null
+              ? v.n
+              : v.next != null
+                ? v.next
+                : v.each != null
+                  ? v.each
+                  : v.bonus != null
+                    ? v.bonus
+                    : null;
       let t = null;
       if (Array.isArray(v)) v.forEach((x) => x && typeof x.t === 'number' && x.t < 90 && (t = Math.max(t || 0, x.t)));
       else if (v && typeof v.t === 'number' && v.t < 90) t = v.t;
@@ -240,7 +269,15 @@
       } catch (e) {
         tip = k;
       }
-      out.push({ k, name: STATE_NAMES[k] || (U.stateName ? U.stateName(k) : k), val, t, tone: kw ? kw.tone : 'neutral', icon: kw && known[kw.icon] ? kw.icon : 'dot', tip });
+      out.push({
+        k,
+        name: STATE_NAMES[k] || (U.stateName ? U.stateName(k) : k),
+        val,
+        t,
+        tone: kw ? kw.tone : 'neutral',
+        icon: kw && known[kw.icon] ? kw.icon : 'dot',
+        tip,
+      });
     };
     if (st.Shield) push('Shield', st.Shield);
     else if (u.kind === 'enemy' && u.shield > 0) push('Shield', { v: u.shield, t: 99, all: false });
@@ -281,7 +318,18 @@
           .map((k) => {
             const f = c[k];
             const eth = T.isEthFace ? T.isEthFace(k) : k === 'E';
-            return { key: k, ethereal: eth, n: f.n, ap: f.ap || 0, el: f.el || 0, elKey: f.elt || c.el, cd: f.cd || 0, dur: f.dur || 0, txt: tx(typeof f.txt === 'function' ? f.txt(up[0], Math.max(up[1], eth ? 1 : 0)) : f.txt || ''), awake: !eth || up[1] >= 1 };
+            return {
+              key: k,
+              ethereal: eth,
+              n: f.n,
+              ap: f.ap || 0,
+              el: f.el || 0,
+              elKey: f.elt || c.el,
+              cd: f.cd || 0,
+              dur: f.dur || 0,
+              txt: tx(typeof f.txt === 'function' ? f.txt(up[0], Math.max(up[1], eth ? 1 : 0)) : f.txt || ''),
+              awake: !eth || up[1] >= 1,
+            };
           }),
       };
     }
@@ -319,7 +367,12 @@
     if (!T.faceAwake(h, cid, fk)) return { s: 'asleep', why: 'Asleep: awakens at E 1' };
     if (h.ride != null && T.isMountedFace && !T.isMountedFace(card, fk)) return { s: 'seat', why: 'Not from a seat' };
     const elt = f.elt || card.el;
-    if (!T.canPay(h, f.ap || 0, elt, f.el || 0)) return { s: 'poor', why: 'Needs ' + (missing(h, f.ap, elt, f.el || 0) || 'more dice'), asAp: !!(T.payableAsAP && T.payableAsAP(h, f.ap || 0, elt, f.el || 0)) };
+    if (!T.canPay(h, f.ap || 0, elt, f.el || 0))
+      return {
+        s: 'poor',
+        why: 'Needs ' + (missing(h, f.ap, elt, f.el || 0) || 'more dice'),
+        asAp: !!(T.payableAsAP && T.payableAsAP(h, f.ap || 0, elt, f.el || 0)),
+      };
     if (LF.Play && typeof LF.Play.action === 'function') {
       // the sim's own gate, everything but the aim: it may know a reason this file does not
       const r = safe(() => LF.Play.action(m, { t: 'face', uid: h.uid, card: cid, face: fk }));
@@ -337,7 +390,9 @@
     const ab = def.abilities[ai];
     const cid = 'gear~' + gr.id;
     if (T.onGearCard && T.onGearCard(ab)) {
-      const fk = (T.faceKeys ? T.faceKeys(cid) : ['P', 'P2']).find((k) => T.CARD[cid] && T.CARD[cid][k] && T.CARD[cid][k].ability === ai);
+      const fk = (T.faceKeys ? T.faceKeys(cid) : ['P', 'P2']).find(
+        (k) => T.CARD[cid] && T.CARD[cid][k] && T.CARD[cid][k].ability === ai,
+      );
       if (fk) return faceState(m, h, cid, fk);
     }
     if (m.over) return { s: 'over', why: 'The mission is over' };
@@ -359,12 +414,24 @@
 
   /* ───────────────────────────── the Shaper ───────────────────────────── */
   const CASTS = [
-    { el: 'M', key: 'Z', cast: 'raise', n: 'Raise', txt: 'A mound 3 m across and 2.5 m high: cover, a windbreak, an island, a step.' },
+    {
+      el: 'M',
+      key: 'Z',
+      cast: 'raise',
+      n: 'Raise',
+      txt: 'A mound 3 m across and 2.5 m high: cover, a windbreak, an island, a step.',
+    },
     { el: 'M', key: 'Shift Z', cast: 'blast', n: 'Blast', txt: 'A crater 4 m across.' },
     { el: 'C', key: 'X', cast: 'rift', n: 'Rift', txt: 'A trench 12 m long toward the cursor.' },
     { el: 'C', key: 'Shift X', cast: 'shatter', n: 'Shatter', txt: 'Breaks an area into rough ground.' },
     { el: 'S', key: 'C', cast: 'bore', n: 'Bore', txt: 'A tunnel 10 m along the aim, through anything.' },
-    { el: 'S', key: 'Shift C', cast: 'shove', n: 'Shove', txt: 'Slides the ground, and whoever stands on it, 1 space.' },
+    {
+      el: 'S',
+      key: 'Shift C',
+      cast: 'shove',
+      n: 'Shove',
+      txt: 'Slides the ground, and whoever stands on it, 1 space.',
+    },
     { el: 'T', key: 'V', cast: 'melt', n: 'Melt', txt: 'Smooths and heals the land.' },
     { el: 'T', key: 'Shift V', cast: 'twist', n: 'Twist', txt: 'Gently turns the ground and whoever stands on it.' },
   ];
@@ -377,7 +444,6 @@
 <div class="lfh-world" data-ref="world">
   <div class="lfh-labels" data-ref="labels" aria-hidden="true"></div>
   <div class="lfh-floats" data-ref="floats" aria-hidden="true"></div>
-  <div class="lfh-aim" data-ref="aim" aria-hidden="true" hidden></div>
   <div class="lfh-prompt" data-ref="prompt" hidden></div>
 </div>
 <div class="lfh-veil" data-ref="veil" hidden></div>
@@ -393,7 +459,7 @@
     <div class="lfh-clock" data-ref="clock"></div>
     <button class="lfh-btn lfh-pause" data-act="hud.pause" data-tip="t:pause" aria-label="Pause">${ic('hud.pause')}<span class="lfh-wide-only">Pause</span>${kbd('Esc')}</button>
   </header>
-  <div class="lfh-left">
+  <div class="lfh-left" data-ref="left">
     <section class="lfh-panel lfh-obj" data-ref="obj" aria-label="Objective"></section>
     <section class="lfh-squad" data-ref="squad" aria-label="Squad"></section>
   </div>
@@ -401,7 +467,7 @@
   <div class="lfh-hint" data-ref="hint" hidden></div>
   <section class="lfh-bottom" data-ref="bottom">
     <div class="lfh-no" data-ref="no" role="status" aria-live="polite"></div>
-    <div class="lfh-mid">
+    <div class="lfh-mid" data-ref="mid">
       <div class="lfh-panel lfh-dice" data-ref="dice" aria-label="Dice"></div>
       <div class="lfh-panel lfh-track" data-ref="track" aria-label="Track"></div>
       <div class="lfh-panel lfh-shaper" data-ref="shaper" aria-label="The Shaper"></div>
@@ -411,13 +477,16 @@
   </section>
   <div class="lfh-panel lfh-pop lfh-basic" data-ref="basic" aria-label="Basic actions" hidden></div>
 </div>
+<div class="lfh-aim" data-ref="aim" aria-hidden="true" hidden></div>
 <div class="lfh-tip" data-ref="tip" role="tooltip" id="lfh-tip" hidden></div>`;
   }
 
   /* ───────────────────────────── panels: a signature, and the markup when it changes ───────────────────────────── */
-  const folded = (name) => (S.fold[name] != null ? !!S.fold[name] : S.w === 'narrow' && (name === 'obj' || name === 'term'));
+  const folded = (name) =>
+    S.fold[name] != null ? !!S.fold[name] : S.w === 'narrow' && (name === 'obj' || name === 'term');
   /* which panels are popovers at this width: the Shaper below 1200 px, the track below 700 px */
-  const asPop = (name) => (name === 'basic' ? true : name === 'shaper' ? S.w !== 'wide' : name === 'track' ? S.w === 'narrow' : false);
+  const asPop = (name) =>
+    name === 'basic' ? true : name === 'shaper' ? S.w !== 'wide' : name === 'track' ? S.w === 'narrow' : false;
   const foldBtn = (name, label, extra) =>
     `<button class="lfh-fold" data-act="hud.fold" data-arg="${name}" aria-expanded="${folded(name) ? 'false' : 'true'}"><span class="lfh-kick">${label}</span>${extra || ''}${ic('hud.chev', 'lfh-chev')}</button>`;
 
@@ -446,14 +515,29 @@
       out.push({ label: ob.found ? 'The real cache is found' : 'The real cache is not found yet', met: !!ob.found });
       out.push({ label: 'Dug out', have: ob.done, need: ob.need });
     } else if (ob.kind === 'valve') out.push({ label: 'Valve channelled', have: ob.done, need: ob.need });
-    else if (ob.kind === 'salvage') out.push({ label: 'Crates brought in (of ' + ob.total + ')', have: ob.done, need: ob.need });
-    else if (ob.kind === 'survey') out.push({ label: (m.archetype === 'crossing' ? 'Signal posts lit' : 'Marks tagged') + ' (of ' + ob.total + ')', have: ob.done, need: ob.need });
+    else if (ob.kind === 'salvage')
+      out.push({ label: 'Crates brought in (of ' + ob.total + ')', have: ob.done, need: ob.need });
+    else if (ob.kind === 'survey')
+      out.push({
+        label: (m.archetype === 'crossing' ? 'Signal posts lit' : 'Marks tagged') + ' (of ' + ob.total + ')',
+        have: ob.done,
+        need: ob.need,
+      });
     else if (ob.kind === 'kill') {
       (m.enemies || [])
         .filter((e) => e.type === ob.target)
-        .forEach((e) => out.push({ label: e.name + (e.alive ? '' : ' destroyed'), have: Math.max(0, e.hp), need: e.maxHp, unit: 'vitality', met: !e.alive }));
+        .forEach((e) =>
+          out.push({
+            label: e.name + (e.alive ? '' : ' destroyed'),
+            have: Math.max(0, e.hp),
+            need: e.maxHp,
+            unit: 'vitality',
+            met: !e.alive,
+          }),
+        );
       const sp = (m.enemies || []).filter((e) => e.type === 'spawner');
-      if (ob.target === 'heart' && sp.length) out.push({ label: 'Spawners standing', have: sp.filter((e) => e.alive).length, need: sp.length, unit: 'left' });
+      if (ob.target === 'heart' && sp.length)
+        out.push({ label: 'Spawners standing', have: sp.filter((e) => e.alive).length, need: sp.length, unit: 'left' });
     }
     return out;
   }
@@ -470,7 +554,12 @@
   }
   function objData(m) {
     const ob = m.objective || {};
-    return { title: tx(m.title || ''), text: tx(ob.text || ''), lines: objLines(m), bonus: (m.bonus || []).map((b) => ({ text: tx(b.text), achieved: b.achieved, prog: bonusProgress(m, b) })) };
+    return {
+      title: tx(m.title || ''),
+      text: tx(ob.text || ''),
+      lines: objLines(m),
+      bonus: (m.bonus || []).map((b) => ({ text: tx(b.text), achieved: b.achieved, prog: bonusProgress(m, b) })),
+    };
   }
   function htmlObj(m) {
     const d = objData(m);
@@ -500,7 +589,8 @@
     for (const k in ob) if (k !== 'text' && typeof ob[k] !== 'object') s += ob[k] + ',';
     (m.bonus || []).forEach((b) => (s += '|' + b.achieved));
     s += '|' + ((m.stats && m.stats.kills) || 0);
-    if (ob.kind === 'kill') (m.enemies || []).forEach((e) => (e.type === ob.target || e.type === 'spawner') && (s += '|' + e.hp + e.alive));
+    if (ob.kind === 'kill')
+      (m.enemies || []).forEach((e) => (e.type === ob.target || e.type === 'spawner') && (s += '|' + e.hp + e.alive));
     if (typeof LF.objective === 'function') s += '|' + S.m.round + '|' + ((S.n / 30) | 0); // a registry's lines are asked again twice a second
     return s;
   }
@@ -509,7 +599,22 @@
   function sigSquad(m, ui, h) {
     let s = (h ? h.uid : '') + '|' + S.w;
     (m.heroes || []).forEach((p) => {
-      s += '|' + p.uid + ',' + p.hp + ',' + p.maxHp + ',' + (p.downed ? 1 : 0) + ',' + (p.ride == null ? '' : p.ride) + ',' + E().apValue(p) + ',' + JSON.stringify(p.states || {}) + ((p.lf && p.lf.carry) || p.carrying ? 'c' : '');
+      s +=
+        '|' +
+        p.uid +
+        ',' +
+        p.hp +
+        ',' +
+        p.maxHp +
+        ',' +
+        (p.downed ? 1 : 0) +
+        ',' +
+        (p.ride == null ? '' : p.ride) +
+        ',' +
+        E().apValue(p) +
+        ',' +
+        JSON.stringify(p.states || {}) +
+        ((p.lf && p.lf.carry) || p.carrying ? 'c' : '');
     });
     return s;
   }
@@ -525,7 +630,10 @@
           .join('');
         const v = vehicleOf(m, p);
         const carry = (p.lf && p.lf.carry) || p.carrying;
-        const extra = (v ? `<span class="lfh-chip tone-neutral">${ic('kw.mounted')}<span>${esc(vehicleDef(v).name)}</span></span>` : '') + (carry ? `<span class="lfh-chip tone-neutral">${ic('obj.crate')}<span>Crate</span></span>` : '');
+        const extra =
+          (v
+            ? `<span class="lfh-chip tone-neutral">${ic('kw.mounted')}<span>${esc(vehicleDef(v).name)}</span></span>`
+            : '') + (carry ? `<span class="lfh-chip tone-neutral">${ic('obj.crate')}<span>Crate</span></span>` : '');
         const label = `${p.name}, vitality ${Math.max(0, p.hp)} of ${p.maxHp}${p.downed ? ', down' : ''}${flown ? ', you fly this pilot' : many ? ', fly this pilot' : ''}`;
         return `<button class="lfh-pilot${flown ? ' is-flown' : ''}${p.downed ? ' is-down' : ''}${p.hp * 2 < p.maxHp ? ' is-low' : ''}" data-act="hud.fly" data-arg="${p.uid}" aria-pressed="${flown ? 'true' : 'false'}" aria-label="${esc(label)}" data-tip="pilot:${p.uid}">
           <span class="lfh-pilot-top">${flown ? ic('hud.you', 'lfh-you') : ''}<b>${esc(p.name)}</b>${flown ? '<span class="lfh-tag">You fly</span>' : ''}${p.downed ? `<span class="lfh-tag lfh-tag-down">${ic('hud.down')}Down</span>` : `<span class="lfh-pilot-ap">${T.apValue(p)} AP</span>`}</span>
@@ -540,7 +648,23 @@
   function sigDice(m, ui, h) {
     if (!h) return '';
     const T = E();
-    return h.uid + '|' + h.held.join('') + '|' + (h.heldDie || []).join('') + '|' + h.temp.join('') + '|' + h.pool + '|' + (T.rollPickNow ? T.rollPickNow(h).join('') : '') + '|' + (h.downed ? 1 : 0) + '|' + (m.over ? 1 : 0);
+    return (
+      h.uid +
+      '|' +
+      h.held.join('') +
+      '|' +
+      (h.heldDie || []).join('') +
+      '|' +
+      h.temp.join('') +
+      '|' +
+      h.pool +
+      '|' +
+      (T.rollPickNow ? T.rollPickNow(h).join('') : '') +
+      '|' +
+      (h.downed ? 1 : 0) +
+      '|' +
+      (m.over ? 1 : 0)
+    );
   }
   const dieHtml = (face, kind, minted) =>
     `<span class="lfh-die f-${face}${kind && kind !== 'plain' ? ' from-el' : ''}${minted ? ' is-minted' : ''}">${ic(face === 'AP' ? 'ap' : 'el.' + face)}</span>`;
@@ -556,9 +680,13 @@
   function htmlDice(m, ui, h) {
     if (!h) return '';
     const T = E();
-    const held = h.held.map((f, i) => ({ f, k: (h.heldDie || [])[i] || 'plain' })).sort((a, b) => EL_ORDER.indexOf(a.f) - EL_ORDER.indexOf(b.f));
+    const held = h.held
+      .map((f, i) => ({ f, k: (h.heldDie || [])[i] || 'plain' }))
+      .sort((a, b) => EL_ORDER.indexOf(a.f) - EL_ORDER.indexOf(b.f));
     const bank = held.map((d) => dieHtml(d.f, d.k, false)).join('');
-    const minted = h.temp.length ? `<span class="lfh-minted" data-tip="t:minted"><span class="lfh-minted-dice">${h.temp.map((f) => dieHtml(f, 'plain', true)).join('')}</span></span>` : '';
+    const minted = h.temp.length
+      ? `<span class="lfh-minted" data-tip="t:minted"><span class="lfh-minted-dice">${h.temp.map((f) => dieHtml(f, 'plain', true)).join('')}</span></span>`
+      : '';
     // the element die of the next roll: one of the pilot's own kinds
     const set = T.diceSet ? T.diceSet(h) : [];
     const kinds = Object.keys(T.DICE || {}).filter((k) => k !== 'plain' && set.includes(k));
@@ -567,7 +695,7 @@
     const roll = T.RULES.ROLL || 4;
     const next = Math.min(roll, h.pool);
     const picker = kinds.length
-      ? `<span class="lfh-pick" role="group" aria-label="Element die of the next roll"><span class="lfh-cap">${next ? `Next roll: ${Math.max(0, next - Math.min(1, pick.length))} plain +` : 'Next roll: none. Element die:'}</span>${kinds
+      ? `<span class="lfh-pick" role="group" aria-label="Element die of the next roll"><span class="lfh-cap">${next ? `Next roll: ${Math.max(0, next - Math.min(1, pick.length))} plain +` : 'Next roll: none'}</span>${kinds
           .map((k) => {
             const left = pool.filter((d) => d === k).length;
             const on = pick.includes(k);
@@ -577,17 +705,20 @@
           .join('')}${kbd('T')}</span>`
       : `<span class="lfh-pick"><span class="lfh-cap">Next roll: ${next ? plural(next, 'plain die', 'plain dice') : 'none'}</span></span>`;
     let note = '';
-    if (h.temp.length) note += `<p class="lfh-note is-minted">${plural(h.temp.length, 'minted die', 'minted dice')} (dashed): gone at the downbeat.</p>`;
+    if (h.temp.length)
+      note += `<p class="lfh-note is-minted">${plural(h.temp.length, 'minted die', 'minted dice')} (dashed): gone at the downbeat.</p>`;
     if (!h.downed && !m.over) {
-      if (h.pool === 0) note += `<p class="lfh-note is-warn" role="status">${ic('hud.warn')}Pool empty: no dice roll next beat. Spend banked dice and they go back to the pool.</p>`;
-      else if (h.pool < roll) note += `<p class="lfh-note" role="status">${ic('hud.warn')}Only ${plural(h.pool, 'die', 'dice')} left in the pool: the next roll is ${h.pool}.</p>`;
+      if (h.pool === 0)
+        note += `<p class="lfh-note is-warn" role="status">${ic('hud.warn')}Pool empty: no dice roll next beat. Spend banked dice and they go back to the pool.</p>`;
+      else if (h.pool < roll)
+        note += `<p class="lfh-note" role="status">${ic('hud.warn')}Only ${plural(h.pool, 'die', 'dice')} left in the pool: the next roll is ${h.pool}.</p>`;
     }
-    return `<div class="lfh-dice-row">
+    const many = h.held.length + h.temp.length > 8;
+    return `<div class="lfh-dice-row${many ? ' is-many' : ''}">
         <span class="lfh-ap" data-tip="t:ap"><b>${T.apValue(h)}</b><span>AP</span></span>
-        <span class="lfh-bank" role="img" aria-label="Banked dice: ${diceWords(h.held)}${h.temp.length ? '. Minted, gone at the downbeat: ' + diceWords(h.temp) : ''}" data-tip="t:bank">${bank || '<span class="lfh-cap">No dice banked</span>'}</span>${minted}
+        <span class="lfh-bankwrap"><span class="lfh-bank" role="img" aria-label="Banked dice: ${diceWords(h.held)}${h.temp.length ? '. Minted, gone at the downbeat: ' + diceWords(h.temp) : ''}" data-tip="t:bank">${bank || '<span class="lfh-cap">No dice banked</span>'}</span>${minted}</span>
         <span class="lfh-pool${h.pool === 0 ? ' is-empty' : ''}" data-tip="t:pool"><b>${h.pool}</b><span>in pool</span></span>
-        ${picker}
-      </div>${note}`;
+      </div><div class="lfh-pickrow">${picker}</div>${note}`;
   }
 
   /* ── track ── */
@@ -602,7 +733,15 @@
     const keys = keyOrder(h);
     return (h.track || []).map((t) => {
       const n = t.phase === 'burnt' ? 99 : t.left + (t.phase === 'dur' ? t.cd : 0);
-      return { card: t.card, name: (T.CARD[t.card] || {}).name || t.card, key: keys.indexOf(t.card) + 1, phase: t.phase, left: t.left, n, back: m.round + n };
+      return {
+        card: t.card,
+        name: (T.CARD[t.card] || {}).name || t.card,
+        key: keys.indexOf(t.card) + 1,
+        phase: t.phase,
+        left: t.left,
+        n,
+        back: m.round + n,
+      };
     });
   }
   function htmlTrack(m, ui, h) {
@@ -613,7 +752,10 @@
     for (let c = 1; c <= cols; c++) {
       const here = away.filter((a) => a.phase !== 'burnt' && (a.n === c || (c === cols && a.n > cols)));
       out += `<li class="lfh-tcol${here.length ? ' has' : ''}"><span class="lfh-tcol-h">beat ${m.round + c}</span>${here
-        .map((a) => `<span class="lfh-tpill is-${a.phase}" data-tip="track:${esc(a.card)}">${a.key ? `<i>${a.key}</i>` : ''}<span>${esc(a.name)}</span></span>`)
+        .map(
+          (a) =>
+            `<span class="lfh-tpill is-${a.phase}" data-tip="track:${esc(a.card)}">${a.key ? `<i>${a.key}</i>` : ''}<span>${esc(a.name)}</span></span>`,
+        )
         .join('')}</li>`;
     }
     const burnt = away.filter((a) => a.phase === 'burnt');
@@ -626,7 +768,21 @@
     if (!h) return '';
     const T = E();
     const a = ui.armed;
-    return h.uid + '|' + (h.downed ? 1 : 0) + '|' + ['M', 'C', 'S', 'T'].map((el) => (canCast(h, el) ? 1 : 0)).join('') + '|' + (a && a.kind === 'shape' ? a.cast : '') + '|' + asPop('shaper') + (S.open === 'shaper') + '|' + (m.over ? 1 : 0) + T.omniCount(h);
+    return (
+      h.uid +
+      '|' +
+      (h.downed ? 1 : 0) +
+      '|' +
+      ['M', 'C', 'S', 'T'].map((el) => (canCast(h, el) ? 1 : 0)).join('') +
+      '|' +
+      (a && a.kind === 'shape' ? a.cast : '') +
+      '|' +
+      asPop('shaper') +
+      (S.open === 'shaper') +
+      '|' +
+      (m.over ? 1 : 0) +
+      T.omniCount(h)
+    );
   }
   function htmlShaper(m, ui, h) {
     if (!h) return '';
@@ -636,7 +792,7 @@
         const btns = CASTS.filter((c) => c.el === el)
           .map((c) => {
             const armed = isArmed(ui, { kind: 'shape', cast: c.cast });
-            return `<button class="lfh-btn lfh-cast${armed ? ' is-armed' : ''}" data-act="hud.shape" data-arg="${c.cast}" aria-pressed="${armed ? 'true' : 'false'}"${ok ? '' : ' aria-disabled="true"'} aria-label="${c.n}: ${esc(c.txt)} Costs 1 ${EL_NAME[el]}.${ok ? '' : ' No ' + EL_NAME[el] + ' or Omni die is banked.'}" data-tip="cast:${c.cast}">${kbd(c.key)}<span>${c.n}</span></button>`;
+            return `<button class="lfh-btn lfh-cast${armed ? ' is-armed' : ''}" data-act="hud.shape" data-arg="${c.cast}" aria-pressed="${armed ? 'true' : 'false'}"${ok ? '' : ` aria-disabled="true" data-why="${c.n}: ${m.over ? 'the mission is over' : h.downed ? 'you are down' : 'no ' + EL_NAME[el] + ' or Omni die is banked'}"`} aria-label="${c.n}: ${esc(c.txt)} Costs 1 ${EL_NAME[el]}.${ok ? '' : ' No ' + EL_NAME[el] + ' or Omni die is banked.'}" data-tip="cast:${c.cast}">${kbd(c.key)}<span>${c.n}</span></button>`;
           })
           .join('');
         return `<div class="lfh-sh-g${ok ? '' : ' is-off'}"><span class="lfh-sh-el lfh-el-${el}">${ic('el.' + el)}<span>${EL_NAME[el]}</span></span>${btns}</div>`;
@@ -653,14 +809,28 @@
     const b = (name, label, key, extra) =>
       `<button class="lfh-btn lfh-popb${S.open === name ? ' is-on' : ''}" data-act="hud.open" data-arg="${name}" aria-expanded="${S.open === name ? 'true' : 'false'}">${label}${extra || ''}${key ? kbd(key) : ''}</button>`;
     const away = h ? (h.track || []).length : 0;
-    return (asPop('track') ? b('track', 'Track', '', `<span class="lfh-num">${away} away</span>`) : '') + (asPop('shaper') ? b('shaper', 'Shaper', '') : '') + b('basic', 'Actions', 'B');
+    return (
+      (asPop('track') ? b('track', 'Track', '', `<span class="lfh-num">${away} away</span>`) : '') +
+      (asPop('shaper') ? b('shaper', 'Shaper', '') : '') +
+      b('basic', 'Actions', 'B')
+    );
   }
 
   /* ── basic actions ── */
   function sigBasic(m, ui, h) {
     if (!h || S.open !== 'basic') return 'shut';
     const a = ui.armed;
-    return h.uid + '|' + h.held.join('') + h.temp.join('') + '|' + (h.downed ? 1 : 0) + (h.ride == null ? '' : 'r') + '|' + (a && a.kind === 'basic' ? a.key : '');
+    return (
+      h.uid +
+      '|' +
+      h.held.join('') +
+      h.temp.join('') +
+      '|' +
+      (h.downed ? 1 : 0) +
+      (h.ride == null ? '' : 'r') +
+      '|' +
+      (a && a.kind === 'basic' ? a.key : '')
+    );
   }
   function basicState(m, h, b) {
     const T = E();
@@ -694,7 +864,10 @@
     if ((v.used || []).includes(c.id)) return 'Played this beat';
     if (c.seat === 'driver' && !drives) return 'The driver’s card';
     if (!T.canPay(h, c.ap || 0)) return 'Needs ' + missing(h, c.ap || 0);
-    const r = LF.Play && typeof LF.Play.action === 'function' ? safe(() => LF.Play.action(m, { t: 'vcard', uid: h.uid, i })) : null;
+    const r =
+      LF.Play && typeof LF.Play.action === 'function'
+        ? safe(() => LF.Play.action(m, { t: 'vcard', uid: h.uid, i }))
+        : null;
     return built(r) && r.ok === false && r.why ? cap(tx(r.why)) : '';
   }
   /** Aboard: the vehicle is the first card of the bar (name, hull, seats, driver, the way out), then its own cards. */
@@ -726,7 +899,26 @@
         const why = vcardState(m, h, v, c, i);
         const armed = isArmed(ui, { kind: 'vcard', i });
         const st = why ? { s: 'poor', why } : { s: 'ok', why: '' };
-        const face = faceBtn({ act: 'hud.vcard', arg: String(i), cls: 'is-V', tag: '', name: c.n, ap: c.ap || 0, eln: 0, elt: null, cd: 0, dur: 0, once: true, wrap: true, txt: (c.seat === 'driver' ? 'Driver: ' : 'Any seat: ') + tx(typeof c.txt === 'function' ? c.txt(0, 0) : c.txt || ''), st, armed, label: def.name + ' card ' + c.n + ', ' + (c.seat === 'driver' ? 'the driver only' : 'any seat') + '.' });
+        const face = faceBtn({
+          act: 'hud.vcard',
+          arg: String(i),
+          cls: 'is-V',
+          tag: '',
+          name: c.n,
+          ap: c.ap || 0,
+          eln: 0,
+          elt: null,
+          cd: 0,
+          dur: 0,
+          once: true,
+          wrap: true,
+          txt:
+            (c.seat === 'driver' ? 'Driver: ' : 'Any seat: ') +
+            tx(typeof c.txt === 'function' ? c.txt(0, 0) : c.txt || ''),
+          st,
+          armed,
+          label: def.name + ' card ' + c.n + ', ' + (c.seat === 'driver' ? 'the driver only' : 'any seat') + '.',
+        });
         return `<article class="lfh-card is-veh${armed ? ' is-armed' : ''}" data-tip="vcard:${i}">
       <header class="lfh-card-h">${i < 2 ? kbd('GH'[i]) : ''}<b class="lfh-card-n">${esc(def.name)}</b>${armed ? '<span class="lfh-badge is-armed">Armed</span>' : `<span class="lfh-card-el">${ic('kw.mounted')}</span>`}</header>
       ${face}</article>`;
@@ -738,8 +930,32 @@
   function sigCards(m, ui, h) {
     if (!h) return '';
     const a = ui.armed;
-    let s = h.uid + '|' + (h.downed ? 1 : 0) + '|' + (h.ride == null ? '' : h.ride) + '|' + m.round + '|' + (m.over ? 1 : 0) + '|' + h.held.join('') + '|' + h.temp.join('') + '|';
-    if (a) s += a.kind + ':' + (a.card || '') + ':' + (a.face || '') + ':' + (a.gear == null ? '' : a.gear) + ':' + (a.i == null ? '' : a.i);
+    let s =
+      h.uid +
+      '|' +
+      (h.downed ? 1 : 0) +
+      '|' +
+      (h.ride == null ? '' : h.ride) +
+      '|' +
+      m.round +
+      '|' +
+      (m.over ? 1 : 0) +
+      '|' +
+      h.held.join('') +
+      '|' +
+      h.temp.join('') +
+      '|';
+    if (a)
+      s +=
+        a.kind +
+        ':' +
+        (a.card || '') +
+        ':' +
+        (a.face || '') +
+        ':' +
+        (a.gear == null ? '' : a.gear) +
+        ':' +
+        (a.i == null ? '' : a.i);
     (h.track || []).forEach((t) => (s += '|' + t.card + t.phase + t.left + ',' + t.cd));
     (h.cards || []).forEach((c) => {
       const u = h.up && h.up[c];
@@ -747,7 +963,8 @@
     });
     (h.gear || []).forEach((x) => (s += '|' + x.id + x.cds.join(',')));
     const v = vehicleOf(m, h);
-    if (v) s += '|v' + v.uid + ':' + v.hull + ':' + v.driver + ':' + (v.used || []).join(',') + ':' + ridersOf(m, v).length;
+    if (v)
+      s += '|v' + v.uid + ':' + v.hull + ':' + v.driver + ':' + (v.used || []).join(',') + ':' + ridersOf(m, v).length;
     return s;
   }
   function levelPips(kind, n, cap) {
@@ -759,7 +976,10 @@
     // o: { act, arg, cls, tag, name, ap, eln, elt, cd, dur, txt, st, armed, label }
     const st = o.st;
     const cd = `<span class="lfh-cd">${o.once ? 'once a beat' : o.cd ? 'cd ' + o.cd : 'no cd'}${o.dur ? ` · lasts ${o.dur}` : ''}</span>`;
-    const third = st.s === 'ok' || st.s === 'away' ? `<span class="lfh-l3${o.wrap ? ' is-wrap' : ''}">${esc(o.txt)}</span>` : `<span class="lfh-l3 lfh-why">${ic('hud.warn')}${esc(st.why)}</span>`;
+    const third =
+      st.s === 'ok' || st.s === 'away'
+        ? `<span class="lfh-l3${o.wrap ? ' is-wrap' : ''}">${esc(o.txt)}</span>`
+        : `<span class="lfh-l3 lfh-why">${ic('hud.warn')}${esc(st.why)}</span>`;
     return `<button class="lfh-face ${o.cls} s-${st.s}${o.armed ? ' is-armed' : ''}" data-act="${o.act}" data-arg="${esc(o.arg)}" aria-pressed="${o.armed ? 'true' : 'false'}"${st.s === 'ok' || o.armed ? '' : ' aria-disabled="true"'} aria-label="${esc(o.label + ' Costs ' + costWords(o.ap, o.eln, o.elt) + '. ' + (o.once ? 'Once a beat' : o.cd ? 'Cooldown ' + o.cd : 'No cooldown') + (o.dur ? ', lasts ' + o.dur : '') + '. ' + (o.armed ? 'Armed.' : st.s === 'ok' ? 'Ready.' : st.why + '.'))}">
           <span class="lfh-l1"><span class="lfh-lvs">${o.tag}</span><b>${esc(o.name)}</b></span>
           <span class="lfh-l2"><span class="lfh-cost">${pips(o.ap, o.eln, o.elt)}</span>${cd}</span>
@@ -779,14 +999,50 @@
       T.GEAR_BY[id].abilities.forEach((ab, ai) => {
         const armed = isArmed(ui, { kind: 'gear', gear: id, i: ai });
         if (armed) cardArmed = true;
-        faces += faceBtn({ act: 'hud.gear', arg: id + '|' + ai, cls: 'is-G', tag: '<i class="lfh-fk">G</i>', name: ab.n, ap: 0, eln: ab.omni || 0, elt: 'O', cd: ab.cd || 0, dur: 0, txt: tx(typeof ab.txt === 'function' ? ab.txt(0, 0) : ab.txt || ''), st: gearState(m, h, gi, ai), armed, label: 'Gear ability ' + ab.n + '.' });
+        faces += faceBtn({
+          act: 'hud.gear',
+          arg: id + '|' + ai,
+          cls: 'is-G',
+          tag: '<i class="lfh-fk">G</i>',
+          name: ab.n,
+          ap: 0,
+          eln: ab.omni || 0,
+          elt: 'O',
+          cd: ab.cd || 0,
+          dur: 0,
+          txt: tx(typeof ab.txt === 'function' ? ab.txt(0, 0) : ab.txt || ''),
+          st: gearState(m, h, gi, ai),
+          armed,
+          label: 'Gear ability ' + ab.n + '.',
+        });
       });
     } else {
       v.faces.forEach((f) => {
         const armed = isArmed(ui, { kind: 'face', card: cid, face: f.key });
         if (armed) cardArmed = true;
         const lv = `<i class="lfh-fk">${f.ethereal ? 'E' : 'P'}</i>${levelPips(f.ethereal ? 'E' : 'P', f.ethereal ? v.e : v.p, f.ethereal ? v.eCap : v.pCap)}`;
-        faces += faceBtn({ act: 'hud.face', arg: cid + '|' + f.key, cls: 'is-' + (f.ethereal ? 'E' : 'P'), tag: lv, name: f.n, ap: f.ap, eln: f.el, elt: f.elKey, cd: f.cd, dur: f.dur, txt: f.txt, st: faceState(m, h, cid, f.key), armed, label: (f.ethereal ? 'Ethereal' : 'Physical') + ' face ' + f.n + ', ' + (f.ethereal ? 'E ' + v.e : 'P ' + v.p) + ' of 3.' });
+        faces += faceBtn({
+          act: 'hud.face',
+          arg: cid + '|' + f.key,
+          cls: 'is-' + (f.ethereal ? 'E' : 'P'),
+          tag: lv,
+          name: f.n,
+          ap: f.ap,
+          eln: f.el,
+          elt: f.elKey,
+          cd: f.cd,
+          dur: f.dur,
+          txt: f.txt,
+          st: faceState(m, h, cid, f.key),
+          armed,
+          label:
+            (f.ethereal ? 'Ethereal' : 'Physical') +
+            ' face ' +
+            f.n +
+            ', ' +
+            (f.ethereal ? 'E ' + v.e : 'P ' + v.p) +
+            ' of 3.',
+        });
       });
     }
     let badge = `<span class="lfh-card-el lfh-el-${v.el}" role="img" aria-label="${esc(v.elName || '')}">${ic('el.' + v.el)}</span>`;
@@ -817,7 +1073,12 @@
   function htmlTerm() {
     const isFolded = folded('term');
     const show = S.lines.slice(isFolded ? -1 : S.w === 'narrow' ? -4 : -6);
-    const li = show.map((l) => `<li class="tone-${l.tone}"><span class="lfh-term-b">B${l.beat}</span><span>${esc(l.text)}</span></li>`).join('');
+    const li = show
+      .map(
+        (l) =>
+          `<li class="tone-${l.tone}"><span class="lfh-term-b">B${l.beat}</span><span>${esc(l.text)}${l.n > 1 ? ` <b class="lfh-term-x">×${l.n}</b>` : ''}</span></li>`,
+      )
+      .join('');
     return `${foldBtn('term', 'Terminal', isFolded && show.length ? `<span class="lfh-term-last">${esc(show[show.length - 1].text)}</span>` : '')}
       <div class="lfh-body"><ol class="lfh-term-lines" role="log" aria-live="polite">${li || '<li class="tone-dim"><span>Listening.</span></li>'}</ol></div>`;
   }
@@ -825,8 +1086,12 @@
     if (!text) return;
     const beat = S.m ? S.m.round : 0;
     const last = S.lines[S.lines.length - 1];
-    if (last && last.text === text && last.beat === beat) return;
-    S.lines.push({ text, tone: tone || 'plain', beat });
+    if (last && last.text === text && last.beat === beat) {
+      last.n = (last.n || 1) + 1; // the same thing again: one line, counted
+      S.lineN++;
+      return;
+    }
+    S.lines.push({ text, tone: tone || 'plain', beat, n: 1 });
     if (S.lines.length > 60) S.lines.splice(0, S.lines.length - 60);
     S.lineN++;
   }
@@ -848,7 +1113,7 @@
     { ref: 'obj', every: 6, sig: sigObj, html: htmlObj },
     { ref: 'term', every: 4, sig: sigTerm, html: htmlTerm },
   ];
-  /** Add a panel of your own: { ref, into: 'left' | 'bottom' | 'mid', every, sig(m, ui, flown) -> string,
+  /** Add a panel of your own: { ref, into: 'left' | 'bottom' | 'mid' | 'top', every, sig(m, ui, flown) -> string,
    *  html(m, ui, flown) -> string }. It is drawn again only when its signature changes. */
   function addPanel(p) {
     const i = PANELS.findIndex((x) => x.ref === p.ref);
@@ -877,7 +1142,7 @@
     let drew = false;
     for (let i = 0; i < PANELS.length; i++) {
       const p = PANELS[i];
-      if (!S.dirty && (S.n + i) % p.every !== 0) continue;
+      if (!S.dirty && (S.n + i) % (p.every || 4) !== 0) continue;
       let el = S.el[p.ref];
       if (!el && p.into && S.el[p.into]) {
         // a panel added from outside: it gets a box of its own in the part of the HUD it names
@@ -921,7 +1186,8 @@
     const plantAt = K('PLANT_AT', 0.65);
     const planted = !!lf.planted || frac >= plantAt;
     const last = frac >= 0.85;
-    const mode = (planted ? 'p' : '') + (last ? 'l' : '') + (ui.paused ? 'P' : '') + (ui.focus ? 'F' : '') + (m.over ? 'O' : '');
+    const mode =
+      (planted ? 'p' : '') + (last ? 'l' : '') + (ui.paused ? 'P' : '') + (ui.focus ? 'F' : '') + (m.over ? 'O' : '');
     const clockV = m.clock ? m.clock.value : null;
     const sig = m.round + '|' + mode + '|' + clockV + '|' + (ui.focus ? ui.speed : '');
     if (sig === S.sig.beat) return;
@@ -933,7 +1199,10 @@
     top.classList.toggle('is-focus', !!ui.focus);
     S.el.plantW.textContent = planted ? 'Planted' : 'Plant';
     const left = Math.max(0, Math.ceil(((total - (lf.bt || 0)) / (LF.HZ || 30)) * 10) / 10);
-    S.el.bar.setAttribute('aria-label', `Beat ${m.round}. ${planted ? 'Foes have planted.' : 'Foes plant at 65%.'} The downbeat is at the end, in about ${Math.round(left)} seconds.`);
+    S.el.bar.setAttribute(
+      'aria-label',
+      `Beat ${m.round}. ${planted ? 'Foes have planted.' : 'Foes plant at 65%.'} The downbeat is at the end, in about ${Math.round(left)} seconds.`,
+    );
     let clock = '';
     if (m.clock) {
       const label = tx(m.clock.label || 'Rounds left');
@@ -941,7 +1210,8 @@
       const plain = /^beats left$/i.test(label.trim());
       clock = `<span class="lfh-clock-n${low ? ' is-low' : ''}">${low ? ic('hud.warn') : ''}<b>${m.clock.value}</b><span>${m.clock.value === 1 ? 'beat left' : 'beats left'}</span></span>${plain ? '' : `<span class="lfh-clock-l">${esc(label)}</span>`}`;
     } else clock = `<span class="lfh-clock-n"><span>No clock</span></span>`;
-    if (ui.focus) clock += `<span class="lfh-tag lfh-tag-focus">Focus ${ui.speed != null && ui.speed < 1 ? Math.round(ui.speed * 100) + '%' : ''}</span>`;
+    if (ui.focus)
+      clock += `<span class="lfh-tag lfh-tag-focus">Focus ${ui.speed != null && ui.speed < 1 ? Math.round(ui.speed * 100) + '%' : ''}</span>`;
     S.el.clock.innerHTML = clock;
   }
 
@@ -1013,7 +1283,20 @@
       }
       if (!place(L, u.lf.x, top, u.lf.z, W, H)) return;
       if (!slow) return;
-      const sig = u.hp + '|' + (u.downed ? 1 : 0) + '|' + (u.shield || 0) + '|' + (u.intent ? u.intent.label : '') + '|' + planted + '|' + (h && h.uid === u.uid ? 1 : 0) + '|' + JSON.stringify(u.states || {});
+      const sig =
+        u.hp +
+        '|' +
+        (u.downed ? 1 : 0) +
+        '|' +
+        (u.shield || 0) +
+        '|' +
+        (u.intent ? u.intent.label : '') +
+        '|' +
+        planted +
+        '|' +
+        (h && h.uid === u.uid ? 1 : 0) +
+        '|' +
+        JSON.stringify(u.states || {});
       if (sig === L.sig) return;
       L.sig = sig;
       L.el.innerHTML = unitLabelHtml(m, u, h && h.uid === u.uid);
@@ -1036,7 +1319,12 @@
       if (sig === L.sig) continue;
       L.sig = sig;
       const pct = Math.max(0, Math.min(100, Math.round((100 * v.hull) / (def.hull || 1))));
-      const who = rs.map((r) => `<span class="lfh-u-rider${h && r.uid === h.uid ? ' is-you' : ''}">${h && r.uid === h.uid ? ic('hud.you', 'lfh-you') : ''}${esc(r.name)} <span class="lfh-num">${Math.max(0, r.hp)}</span></span>`).join('');
+      const who = rs
+        .map(
+          (r) =>
+            `<span class="lfh-u-rider${h && r.uid === h.uid ? ' is-you' : ''}">${h && r.uid === h.uid ? ic('hud.you', 'lfh-you') : ''}${esc(r.name)} <span class="lfh-num">${Math.max(0, r.hp)}</span></span>`,
+        )
+        .join('');
       L.el.innerHTML = `<div class="lfh-u-in">${who ? `<div class="lfh-u-row lfh-u-riders">${who}</div>` : ''}<div class="lfh-u-row">${ic('kw.mounted')}<b>${esc(def.name)}</b>${rs.length ? '' : '<span class="lfh-u-s">empty</span>'}</div><div class="lfh-u-row"><span class="lfh-cap">Hull</span><span class="lfh-hp lfh-hull"><i style="width:${pct}%"></i></span><span class="lfh-num">${v.hull}</span></div></div>`;
     }
     // labels of units that are gone
@@ -1059,7 +1347,8 @@
     if (!e.lf) return false;
     const reach = K('MELEE', 0.036) + (e.lf.r || 0.008) + K('PILOT_R', 0.006);
     const hs = m.heroes || [];
-    for (let i = 0; i < hs.length; i++) if (!hs[i].downed && hs[i].lf && Math.hypot(hs[i].lf.x - e.lf.x, hs[i].lf.z - e.lf.z) <= reach) return true;
+    for (let i = 0; i < hs.length; i++)
+      if (!hs[i].downed && hs[i].lf && Math.hypot(hs[i].lf.x - e.lf.x, hs[i].lf.z - e.lf.z) <= reach) return true;
     return false;
   }
   function unitGone(m, uid) {
@@ -1105,7 +1394,14 @@
   }
 
   /* the prompt at the nearest usable prop, vehicle or downed ally */
-  const PROP_WORDS = { lever: 'Crank the lever', vault: 'Break a seal', cache: 'Search the cache', valve: 'Channel the valve', crate: 'Pick up the crate', mark: 'Tag the survey mark' };
+  const PROP_WORDS = {
+    lever: 'Crank the lever',
+    vault: 'Break a seal',
+    cache: 'Search the cache',
+    valve: 'Channel the valve',
+    crate: 'Pick up the crate',
+    mark: 'Tag the survey mark',
+  };
   const built = (r) => !!r && !(r.ok === false && /not built|unknown command/i.test(r.why || ''));
   function propWord(m, p) {
     const st = p.state || {};
@@ -1117,7 +1413,11 @@
   function costOf(m, h, p) {
     const T = E();
     const def = typeof LF.objective === 'function' ? safe(() => LF.objective((m.objective || {}).kind)) : null;
-    const c = (def && typeof def.cost === 'function' && safe(() => def.cost(m, h, p))) || { ap: T.RULES.INTERACT_AP || 2, elt: null, eln: 0 };
+    const c = (def && typeof def.cost === 'function' && safe(() => def.cost(m, h, p))) || {
+      ap: T.RULES.INTERACT_AP || 2,
+      elt: null,
+      eln: 0,
+    };
     return c.eln ? c.eln + ' ' + (EL_NAME[c.elt] || c.elt) + (c.ap ? ' + ' + c.ap + ' AP' : '') : (c.ap || 0) + ' AP';
   }
   function nearestUse(m, h) {
@@ -1149,19 +1449,42 @@
             p = x;
             bd = d;
           });
-          why = /^needs /i.test(r.why) ? cap(tx(r.why.replace(/\b([MCST])\b/, (k) => EL_NAME[k] || k))) : 'Not enough AP: ' + ap + ' of ' + (r.why.match(/\d+/) || ['2'])[0];
+          why = /^needs /i.test(r.why)
+            ? cap(tx(r.why.replace(/\b([MCST])\b/, (k) => EL_NAME[k] || k)))
+            : 'Not enough AP: ' + ap + ' of ' + (r.why.match(/\d+/) || ['2'])[0];
         }
-        if (p) offer(0, 1, { key: 'E', word: propWord(m, p), cost: costOf(m, h, p), ok: !!r.ok, why, act: 'interact', x: p.x, y: p.y, z: p.z });
+        if (p)
+          offer(0, 1, {
+            key: 'E',
+            word: propWord(m, p),
+            cost: costOf(m, h, p),
+            ok: !!r.ok,
+            why,
+            act: 'interact',
+            x: p.x,
+            y: p.y,
+            z: p.z,
+          });
       } else {
         // no sim gate yet: the props the engine's counters say are still open, by distance
         const ob = m.objective || {};
         props.forEach((p) => {
           const st = p.state || {};
-          if (!PROP_WORDS[p.kind] || st.done || st.tagged || st.lit || st.taken || st.gone || st.open || st.veiled) return;
+          if (!PROP_WORDS[p.kind] || st.done || st.tagged || st.lit || st.taken || st.gone || st.open || st.veiled)
+            return;
           if (p.kind === 'cache' && st.searched && !(st.real && ob.found)) return;
           if (p.kind === 'lever' && ob.leverDone >= ob.leverNeed) return;
           const cost = T.RULES.INTERACT_AP || 2;
-          offer(dist(p.x, p.z), K('USE_R', 0.048), { key: 'E', word: propWord(m, p), cost: cost + ' AP', ok: ap >= cost, act: 'interact', x: p.x, y: p.y, z: p.z });
+          offer(dist(p.x, p.z), K('USE_R', 0.048), {
+            key: 'E',
+            word: propWord(m, p),
+            cost: cost + ' AP',
+            ok: ap >= cost,
+            act: 'interact',
+            x: p.x,
+            y: p.y,
+            z: p.z,
+          });
         });
       }
       (m.vehicles || []).forEach((v) => {
@@ -1172,14 +1495,34 @@
         const sim = built(rb) ? rb : null;
         if (sim && !sim.ok && /far|reach|beside|near/i.test(sim.why || '')) return;
         const ok = sim ? !!sim.ok : !full && ap >= (T.VEHICLE_AP || 1);
-        offer(dist(v.lf.x, v.lf.z), K('SPACE', 0.08) * 0.85, { key: 'E', word: full ? def.name + ': every seat is taken' : 'Board the ' + def.name, cost: (T.VEHICLE_AP || 1) + ' AP', ok, why: sim && !sim.ok ? cap(tx(sim.why)) : '', act: 'board:' + v.uid, x: v.lf.x, y: v.lf.y + 0.02, z: v.lf.z });
+        offer(dist(v.lf.x, v.lf.z), K('SPACE', 0.08) * 0.85, {
+          key: 'E',
+          word: full ? def.name + ': every seat is taken' : 'Board the ' + def.name,
+          cost: (T.VEHICLE_AP || 1) + ' AP',
+          ok,
+          why: sim && !sim.ok ? cap(tx(sim.why)) : '',
+          act: 'board:' + v.uid,
+          x: v.lf.x,
+          y: v.lf.y + 0.02,
+          z: v.lf.z,
+        });
       });
     }
     (m.heroes || []).forEach((p) => {
       if (!p.downed || !p.lf || p.uid === h.uid) return;
       const cost = T.RULES.RALLY_AP || 2;
       const gap = dist(p.lf.x, p.lf.z) - (p.lf.r || 0) - (h.lf.r || 0);
-      offer(gap, K('MELEE', 0.036), { key: 'R', word: 'Rally ' + p.name, cost: cost + ' AP', ok: ap >= cost && h.ride == null, why: h.ride != null ? 'Get out first' : '', act: 'rally:' + p.uid, x: p.lf.x, y: p.lf.y, z: p.lf.z });
+      offer(gap, K('MELEE', 0.036), {
+        key: 'R',
+        word: 'Rally ' + p.name,
+        cost: cost + ' AP',
+        ok: ap >= cost && h.ride == null,
+        why: h.ride != null ? 'Get out first' : '',
+        act: 'rally:' + p.uid,
+        x: p.lf.x,
+        y: p.lf.y,
+        z: p.lf.z,
+      });
     });
     return best;
   }
@@ -1256,13 +1599,22 @@
       ok = aim.ok !== false;
       const tgt = aim.target != null ? nameOf(m, aim.target) : aim.ally != null ? nameOf(m, aim.ally) : '';
       const mine = h && h.lf && aim.x != null && Math.hypot(aim.x - h.lf.x, aim.z - h.lf.z) < 1e-4;
-      if (ok) line = tgt ? tgt + ': in reach' : aim.zone && mine ? 'Around you, out to ' + spaces(aim.reach || aim.zone.r || 0) + ' spaces' : mine ? 'On yourself: click to play' : 'In reach: click to play';
+      if (ok)
+        line = tgt
+          ? tgt + ': in reach'
+          : aim.zone && mine
+            ? 'Around you, out to ' + spaces(aim.reach || aim.zone.r || 0) + ' spaces'
+            : mine
+              ? 'On yourself: click to play'
+              : 'In reach: click to play';
       else {
         const raw = String(aim.why || '');
         let why = AIM_WHY[raw] || (raw ? cap(tx(raw)) : '');
         if ((!raw || raw === 'out of reach') && h && h.lf && c.ok !== false && c.x != null) {
           const d = Math.hypot(c.x - h.lf.x, c.z - h.lf.z);
-          why = aim.reach ? `Out of reach: ${spaces(d)} spaces away, reach ${spaces(aim.reach)}` : `Out of reach: ${spaces(d)} spaces away`;
+          why = aim.reach
+            ? `Out of reach: ${spaces(d)} spaces away, reach ${spaces(aim.reach)}`
+            : `Out of reach: ${spaces(d)} spaces away`;
         }
         line = (tgt ? tgt + ': ' : '') + (why || 'Out of reach');
       }
@@ -1274,8 +1626,9 @@
       el.className = 'lfh-aim' + (ok ? '' : ' is-no');
       el.innerHTML = `<b>${esc(name)}</b><span>${ic(ok ? 'hud.met' : 'hud.lost')}${esc(line)}</span>`;
     }
-    const x = Math.min(W - 230, Math.max(8, c.sx + 18));
-    const y = Math.min(H - 60, Math.max(48, c.sy + 22));
+    // beside the cursor, over the HUD's own panels; above it when the cursor is low on the screen
+    const x = Math.min(W - 250, Math.max(8, c.sx + 18));
+    const y = c.sy > H * 0.6 ? Math.max(48, c.sy - 64) : Math.max(48, c.sy + 22);
     const tf = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)';
     if (tf !== S.sig.aimTf) {
       S.sig.aimTf = tf;
@@ -1284,10 +1637,16 @@
   }
 
   /* ───────────────────────────── events: Terminal lines and floating numbers ───────────────────────────── */
+  const SAY_TONE = { enemy: 'foe', hero: 'pilot', sys: 'dim' };
   function events(list) {
     const m = S.m;
     if (!S.root || !m || !list || !list.length) return;
     const flown = flownOf(m, S.ui || {});
+    // When the sim narrates (its `say` events are the engine's own log), the Terminal is that log, and this file
+    // adds only what the log does not say. Without it, the lines are made here from the events.
+    if (!S.narrated) for (let i = 0; i < list.length; i++) if (list[i] && list[i].t === 'say') S.narrated = true;
+    const own = say;
+    const say2 = S.narrated ? () => {} : own;
     for (let i = 0; i < list.length; i++) {
       const ev = list[i];
       if (!ev || !ev.t) continue;
@@ -1306,13 +1665,21 @@
           break;
         case 'roll':
           if (flown && ev.uid === flown.uid) {
-            const dice = (ev.dice || ev.faces || []).map((d) => (d && typeof d === 'object' ? d.f || d.face : d)).filter(Boolean);
-            say(dice.length ? `${who} rolls ${diceWords(dice)}.` : `${who} rolls nothing: the pool is empty.`, dice.length ? 'dim' : 'warn');
+            const dice = (ev.dice || ev.faces || [])
+              .map((d) => (d && typeof d === 'object' ? d.f || d.face : d))
+              .filter(Boolean);
+            say(
+              dice.length ? `${who} rolls ${diceWords(dice)}.` : `${who} rolls nothing: the pool is empty.`,
+              dice.length ? 'dim' : 'warn',
+            );
             flash(S.el.dice, 'do-roll');
           }
           break;
         case 'play':
-          say(`${who || 'A pilot'} plays ${ev.name || (E().CARD[ev.card] && E().CARD[ev.card][ev.face || 'P'] ? E().CARD[ev.card][ev.face || 'P'].n : 'a face')}.`, 'plain');
+          say2(
+            `${who || 'A pilot'} plays ${ev.name || (E().CARD[ev.card] && E().CARD[ev.card][ev.face || 'P'] ? E().CARD[ev.card][ev.face || 'P'].n : 'a face')}.`,
+            'plain',
+          );
           break;
         case 'hit': {
           const tgt = unitOf(m, ev.tgt);
@@ -1320,15 +1687,29 @@
           const n = ev.n | 0;
           if (tgt) {
             const at = hitPoint(ev, tgt);
-            floater(n > 0 ? '−' + n : '0', (tgt.kind === 'enemy' ? 'on-foe' : 'on-pilot') + (n > 0 ? '' : ' is-zero') + (n >= 4 ? ' is-big' : ''), at.x, at.y, at.z);
+            floater(
+              n > 0 ? '−' + n : '0',
+              (tgt.kind === 'enemy' ? 'on-foe' : 'on-pilot') + (n > 0 ? '' : ' is-zero') + (n >= 4 ? ' is-big' : ''),
+              at.x,
+              at.y,
+              at.z,
+            );
             const how = ev.kind === 'true' || ev.kind === 'hazard' ? ' true damage' : '';
-            say(src ? `${src} hits ${nameOf(m, tgt)} for ${n}${how}.` : `${nameOf(m, tgt)} takes ${n}${how}${ev.label ? ' (' + tx(ev.label) + ')' : ''}.`, tgt.kind === 'hero' ? 'bad' : 'plain');
+            say2(
+              src
+                ? `${src} hits ${nameOf(m, tgt)} for ${n}${how}.`
+                : `${nameOf(m, tgt)} takes ${n}${how}${ev.label ? ' (' + tx(ev.label) + ')' : ''}.`,
+              tgt.kind === 'hero' ? 'bad' : 'plain',
+            );
           }
           break;
         }
         case 'miss': {
           const tgt = nameOf(m, ev.tgt);
-          say(`${nameOf(m, ev.src) || 'A shot'} misses${tgt ? ' ' + tgt : ''}${ev.why ? ': ' + tx(ev.why) : ': the land is in the way'}.`, 'good');
+          say2(
+            `${nameOf(m, ev.src) || 'A shot'} misses${tgt ? ' ' + tgt : ''}${ev.why ? ': ' + tx(ev.why) : ': the land is in the way'}.`,
+            'good',
+          );
           const tu = unitOf(m, ev.tgt);
           if (tu && tu.lf) floater('Miss', 'is-miss', tu.lf.x, tu.lf.y + (tu.lf.h || 0.018), tu.lf.z);
           break;
@@ -1337,12 +1718,12 @@
           const tgt = unitOf(m, ev.uid);
           if (tgt && tgt.lf && ev.n) {
             floater('Shield −' + ev.n, 'is-shield', tgt.lf.x, tgt.lf.y + (tgt.lf.h || 0.018), tgt.lf.z);
-            say(`${nameOf(m, tgt)}'s Shield takes ${ev.n}.`, 'dim');
+            say2(`${nameOf(m, tgt)}'s Shield takes ${ev.n}.`, 'dim');
           }
           break;
         }
         case 'channel':
-          if (ev.done && who) say(`${who} finishes the work.`, 'good');
+          if (ev.done && who) say2(`${who} finishes the work.`, 'good');
           break;
         case 'prop':
           break;
@@ -1351,49 +1732,61 @@
           if (tgt && ev.n) {
             const at = hitPoint(ev, tgt);
             floater('+' + ev.n, 'is-heal', at.x, at.y, at.z);
-            say(`${nameOf(m, tgt)} regains ${ev.n} vitality.`, 'good');
+            say2(`${nameOf(m, tgt)} regains ${ev.n} vitality.`, 'good');
           }
           break;
         }
         case 'state':
-          if (ev.on && ev.k && who) say(`${who}: ${STATE_NAMES[ev.k] || (E().UI && E().UI.stateName ? E().UI.stateName(ev.k) : ev.k)}.`, 'dim');
+          if (ev.on && ev.k && who)
+            say2(
+              `${who}: ${STATE_NAMES[ev.k] || (E().UI && E().UI.stateName ? E().UI.stateName(ev.k) : ev.k)}.`,
+              'dim',
+            );
           break;
         case 'down':
-          say(`${who} is down. An ally within reach Rallies for 2 AP.`, 'bad');
+          say2(`${who} is down. An ally within reach Rallies for 2 AP.`, 'bad');
           break;
         case 'up':
-          say(`${who} is up.`, 'good');
+          say2(`${who} is up.`, 'good');
           break;
         case 'die':
-          say(`${ev.name || who || 'A foe'} is destroyed.`, 'plain');
+          say2(`${ev.name || who || 'A foe'} is destroyed.`, 'plain');
           break;
         case 'spawn':
           S.arrived = (S.arrived || 0) + 1;
           break;
         case 'flood':
-          say('The water rises ' + Math.round(K('FLOOD_STEP', 0.012) * 1000) / 10 + ' m.', 'warn');
+          say2('The water rises ' + Math.round(K('FLOOD_STEP', 0.012) * 1000) / 10 + ' m.', 'warn');
           break;
         case 'wind':
-          say(ev.moved === 0 ? 'The wind blows. Everyone was sheltered.' : 'The wind takes everything unsheltered 1 space.', 'warn');
+          say2(
+            ev.moved === 0
+              ? 'The wind blows. Everyone was sheltered.'
+              : 'The wind takes everything unsheltered 1 space.',
+            'warn',
+          );
           break;
-        case 'say':
-          say(tx(ev.text), ev.tone || 'plain');
+        case 'say': {
+          const text = tx(ev.text);
+          if (/^—.*—$/.test(text.trim())) break; // a beat's heading: every line carries its beat already
+          say(text, SAY_TONE[ev.tone] || ev.tone || 'plain');
           break;
+        }
         case 'no':
           if (!flown || ev.uid == null || ev.uid === flown.uid) refuse(cap(tx(ev.why || 'That cannot be done now')));
           break;
         case 'win':
-          say('Mission complete.', 'good');
+          say2('Mission complete.', 'good');
           break;
         case 'lose':
-          say('Tumult keeps this one.', 'bad');
+          say2('Tumult keeps this one.', 'bad');
           break;
         default:
           break;
       }
     }
     if (S.arrived) {
-      say(S.arrived === 1 ? '1 more foe arrives.' : S.arrived + ' more foes arrive.', 'warn');
+      say2(S.arrived === 1 ? '1 more foe arrives.' : S.arrived + ' more foes arrive.', 'warn');
       S.arrived = 0;
     }
   }
@@ -1421,7 +1814,11 @@
     const st = faceState(m, h, v.id, f.key);
     const kind = v.kind === 'gear' ? 'Gear' : f.ethereal ? 'Ethereal' : 'Physical';
     const armed = isArmed(S.ui, { kind: 'face', card: v.id, face: f.key });
-    const state = armed ? 'Armed: click the land to play it.' : st.s === 'ok' ? 'Ready.' : st.why + '.' + (st.asAp ? ' Spare dice spent as AP would pay for it.' : '');
+    const state = armed
+      ? 'Armed: click the land to play it.'
+      : st.s === 'ok'
+        ? 'Ready.'
+        : st.why + '.' + (st.asAp ? ' Spare dice spent as AP would pay for it.' : '');
     return `<div class="lfh-tip-face"><p class="lfh-tip-h"><span class="lfh-kick">${kind}</span><b>${esc(f.n)}</b></p>
       <p class="lfh-tip-cost"><span class="lfh-cost">${pips(f.ap, f.el, f.elKey)}</span><span>${costWords(f.ap, f.el, f.elKey)} · cooldown ${plural(f.cd, 'beat')}${f.dur ? ', in effect ' + plural(f.dur, 'beat') + ' first' : ''}</span></p>
       <p>${esc(f.txt)}</p><p class="lfh-tip-state s-${armed ? 'ok' : st.s}">${esc(state)}</p></div>`;
@@ -1450,7 +1847,10 @@
     if (kind === 'card' && h && T.CARD[arg]) {
       const v = cardView(h, arg);
       const key9 = keyOrder(h).indexOf(arg) + 1;
-      const lv = v.kind === 'gear' ? 'Gear card: free or paid in Omni, never trained' : `${esc(v.clade || '')} · ${esc(v.elName || '')} · P ${v.p} of ${v.pCap} · E ${v.e} of ${v.eCap}`;
+      const lv =
+        v.kind === 'gear'
+          ? 'Gear card: free or paid in Omni, never trained'
+          : `${esc(v.clade || '')} · ${esc(v.elName || '')} · P ${v.p} of ${v.pCap} · E ${v.e} of ${v.eCap}`;
       return `<p class="lfh-tip-title">${key9 && key9 <= 9 ? kbd(String(key9)) : ''}<b>${esc(v.name)}</b></p><p class="lfh-tip-sub">${lv}</p>
         ${v.faces.map((f) => faceTip(m, h, v, f)).join('')}${gloss(v.faces.map((f) => f.txt).join(' '))}
         <p class="lfh-tip-sub">Either face sends the whole card away for its cooldown. ${v.kind === 'gear' ? '' : 'Press the key again, or F, to flip.'}</p>`;
@@ -1471,7 +1871,9 @@
       const [uid, k] = arg.split(':');
       const p = unitOf(m, +uid);
       const s = p ? statesOf(p).find((x) => x.k === k) : null;
-      return s ? `<p class="lfh-tip-title">${ic(s.icon)}<b>${esc(s.name)}${s.val != null ? ' ' + s.val : ''}</b></p><p>${esc(s.tip)}</p><p class="lfh-tip-sub">${lasts(s.t) || 'Lasts until it is broken or used.'}</p>` : '';
+      return s
+        ? `<p class="lfh-tip-title">${ic(s.icon)}<b>${esc(s.name)}${s.val != null ? ' ' + s.val : ''}</b></p><p>${esc(s.tip)}</p><p class="lfh-tip-sub">${lasts(s.t) || 'Lasts until it is broken or used.'}</p>`
+        : '';
     }
     if (kind === 'cast') {
       const c = castOf(arg);
@@ -1484,10 +1886,12 @@
     if (kind === 'vcard') {
       const v = vehicleOf(m, h);
       const c = v && vehicleDef(v).cards[+arg];
-      return c ? `<p class="lfh-tip-title"><b>${esc(c.n)}</b></p><p>${esc(tx(typeof c.txt === 'function' ? c.txt(0, 0) : c.txt || ''))}</p><p class="lfh-tip-sub">${costWords(c.ap || 0, 0)} · ${c.seat === 'driver' ? 'the driver only' : 'any seat'} · once a beat</p>${(() => {
+      return c
+        ? `<p class="lfh-tip-title"><b>${esc(c.n)}</b></p><p>${esc(tx(typeof c.txt === 'function' ? c.txt(0, 0) : c.txt || ''))}</p><p class="lfh-tip-sub">${costWords(c.ap || 0, 0)} · ${c.seat === 'driver' ? 'the driver only' : 'any seat'} · once a beat</p>${(() => {
             const why = vcardState(m, h, v, c, +arg);
             return `<p class="lfh-tip-state s-${why ? 'poor' : 'ok'}">${why ? esc(why) + '.' : 'Ready.'}</p>`;
-          })()}` : '';
+          })()}`
+        : '';
     }
     if (kind === 'track' && h) {
       const a = awayList(m, h).find((x) => x.card === arg);
@@ -1500,12 +1904,18 @@
       return `<p class="lfh-tip-title">${kbd('T')}<b>${EL_NAME[arg]} die for the next roll</b></p><p>${el ? `A d${d ? d.sides : 8}: four ${EL_NAME[el]}, one each of the other three and Omni, no AP.` : 'A d12: two of each symbol.'} Each beat rolls ${(T.RULES.ROLL || 4) - 1} plain dice and 1 element die of your choice. The choice stays until you change it.</p>`;
     }
     if (kind === 't') {
-      if (arg === 'bank') return `<p class="lfh-tip-title"><b>Banked dice</b></p><p>${h ? diceWords(h.held) : ''}.</p><p class="lfh-tip-sub">A hollow square is 1 action point. A symbol is an etherion: it pays for Ethereal faces and the Shaper. Omni pays for any etherion. Banked dice stay until spent; a spent die goes back to the pool. A die with a cut corner came from an element die.</p>`;
-      if (arg === 'minted') return `<p class="lfh-tip-title"><b>Minted dice</b></p><p>Made by a face for this beat only. They are spent first, never count toward the fifteen, and are gone at the downbeat.</p>`;
-      if (arg === 'ap') return `<p class="lfh-tip-title"><b>Action points</b></p><p>The sum of the AP faces you have banked and minted. Physical faces, basic actions, Dash, Interact and Rally spend them.</p>`;
-      if (arg === 'pool') return `<p class="lfh-tip-title"><b>The pool</b></p><p>Pool + banked = 15, always. Each beat rolls 4 dice from the pool. Hoard, and the next roll is smaller; an empty pool rolls nothing.</p>`;
-      if (arg === 'ride') return `<p class="lfh-tip-title">${ic('kw.mounted')}<b>Aboard a pocket vehicle</b></p><p>From a seat only Mounted faces and the vehicle’s own cards can be played. Blows on a rider land on the hull. Getting in or out costs 1 AP.</p>`;
-      if (arg === 'pause') return `<p class="lfh-tip-title">${kbd('Esc')}<b>Pause</b></p><p>Stops the beat. Resume, How to play, Settings, or leave the mission.</p>`;
+      if (arg === 'bank')
+        return `<p class="lfh-tip-title"><b>Banked dice</b></p><p>${h ? diceWords(h.held) : ''}.</p><p class="lfh-tip-sub">A hollow square is 1 action point. A symbol is an etherion: it pays for Ethereal faces and the Shaper. Omni pays for any etherion. Banked dice stay until spent; a spent die goes back to the pool. A die with a cut corner came from an element die.</p>`;
+      if (arg === 'minted')
+        return `<p class="lfh-tip-title"><b>Minted dice</b></p><p>Made by a face for this beat only. They are spent first, never count toward the fifteen, and are gone at the downbeat.</p>`;
+      if (arg === 'ap')
+        return `<p class="lfh-tip-title"><b>Action points</b></p><p>The sum of the AP faces you have banked and minted. Physical faces, basic actions, Dash, Interact and Rally spend them.</p>`;
+      if (arg === 'pool')
+        return `<p class="lfh-tip-title"><b>The pool</b></p><p>Pool + banked = 15, always. Each beat rolls 4 dice from the pool. Hoard, and the next roll is smaller; an empty pool rolls nothing.</p>`;
+      if (arg === 'ride')
+        return `<p class="lfh-tip-title">${ic('kw.mounted')}<b>Aboard a pocket vehicle</b></p><p>From a seat only Mounted faces and the vehicle’s own cards can be played. Blows on a rider land on the hull. Getting in or out costs 1 AP.</p>`;
+      if (arg === 'pause')
+        return `<p class="lfh-tip-title">${kbd('Esc')}<b>Pause</b></p><p>Stops the beat. Resume, How to play, Settings, or leave the mission.</p>`;
     }
     return '';
   }
@@ -1514,7 +1924,8 @@
     const html = tipHtml(key);
     if (!html) return hideTip();
     const tip = S.el.tip;
-    if (S.tip && S.tip.anchor !== anchor && S.tip.anchor.removeAttribute) S.tip.anchor.removeAttribute('aria-describedby');
+    if (S.tip && S.tip.anchor !== anchor && S.tip.anchor.removeAttribute)
+      S.tip.anchor.removeAttribute('aria-describedby');
     S.tip = { key, anchor, html };
     tip.innerHTML = html;
     tip.hidden = false;
@@ -1560,7 +1971,8 @@
       if (at && S.root.contains(at) && at.closest) again = at.closest('[data-tip]');
       if (!again || again.getAttribute('data-tip') !== S.tip.key) {
         const all = S.root.querySelectorAll('[data-tip]');
-        for (let i = 0; i < all.length && !again; i++) if (all[i].getAttribute('data-tip') === S.tip.key && all[i].matches(':hover')) again = all[i];
+        for (let i = 0; i < all.length && !again; i++)
+          if (all[i].getAttribute('data-tip') === S.tip.key && all[i].matches(':hover')) again = all[i];
       }
       if (!again) return hideTip();
       S.tip.anchor = again;
@@ -1577,11 +1989,41 @@
 
   /* ───────────────────────────── first-time hints, each once ───────────────────────────── */
   const HINTS = [
-    { id: 'beat', at: 'top', title: 'The beat', text: 'Pilots and foes share this bar. At the notch foes plant: their marks stop moving. At the end, the downbeat, every foe acts at once. Be elsewhere by then.', when: () => true },
-    { id: 'dice', at: 'bottom', title: 'The dice', text: 'Each beat rolls 4 of your 15 dice. A hollow square is 1 AP. A symbol is an etherion, for Ethereal faces and the Shaper. A spent die goes back to the pool.', when: (m, ui, h) => !!h && h.held.length > 0 },
-    { id: 'focus', at: 'top', title: 'Focus', text: 'Hold Q and the world slows while you read and aim. It costs nothing.', when: (m) => m.round >= 1 && ((m.lf && m.lf.bt) || 0) > 30 },
-    { id: 'shaper', at: 'bottom', title: 'The Shaper', text: 'Z, X, C and V reshape the land for 1 etherion; hold Shift for the second cast. A mound is cover. A trench is a delay. It never deals damage.', when: (m, ui, h) => !!h && ['M', 'C', 'S', 'T'].some((el) => canCast(h, el)) },
-    { id: 'flip', at: 'bottom', title: 'Two faces', text: 'Press the card’s key again, or F, to flip to its Ethereal face. Playing either face sends the whole card away for that face’s cooldown.', when: (m, ui) => !!(ui.armed && ui.armed.kind === 'face') },
+    {
+      id: 'beat',
+      at: 'top',
+      title: 'The beat',
+      text: 'Pilots and foes share this bar. At the notch foes plant: their marks stop moving. At the end, the downbeat, every foe acts at once. Be elsewhere by then.',
+      when: () => true,
+    },
+    {
+      id: 'dice',
+      at: 'bottom',
+      title: 'The dice',
+      text: 'Each beat rolls 4 of your 15 dice. A hollow square is 1 AP. A symbol is an etherion, for Ethereal faces and the Shaper. A spent die goes back to the pool.',
+      when: (m, ui, h) => !!h && h.held.length > 0,
+    },
+    {
+      id: 'focus',
+      at: 'top',
+      title: 'Focus',
+      text: 'Hold Q and the world slows while you read and aim. It costs nothing.',
+      when: (m) => m.round >= 1 && ((m.lf && m.lf.bt) || 0) > 30,
+    },
+    {
+      id: 'shaper',
+      at: 'bottom',
+      title: 'The Shaper',
+      text: 'Z, X, C and V reshape the land for 1 etherion; hold Shift for the second cast. A mound is cover. A trench is a delay. It never deals damage.',
+      when: (m, ui, h) => !!h && ['M', 'C', 'S', 'T'].some((el) => canCast(h, el)),
+    },
+    {
+      id: 'flip',
+      at: 'bottom',
+      title: 'Two faces',
+      text: 'Press the card’s key again, or F, to flip to its Ethereal face. Playing either face sends the whole card away for that face’s cooldown.',
+      when: (m, ui) => !!(ui.armed && ui.armed.kind === 'face'),
+    },
   ];
   function drawHints(m, ui, h) {
     const el = S.el.hint;
@@ -1659,13 +2101,25 @@
   }
   function modeOf() {
     const run = (LF.App && LF.App.run) || null;
-    return run && LF.Run && LF.Run.mode ? safe(() => LF.Run.mode(run)) : run && run.lf && run.lf.mode ? run.lf.mode : null;
+    return run && LF.Run && LF.Run.mode
+      ? safe(() => LF.Run.mode(run))
+      : run && run.lf && run.lf.mode
+        ? run.lf.mode
+        : null;
   }
   function pauseHtml(m) {
     const mode = modeOf();
     const proving = mode === 'proving' || !!(m.lf && m.lf.proving);
-    const out = proving ? 'Leave the Proving Ground' : mode === 'run' || mode === 'expedition' ? 'Save and leave' : 'Abandon the mission';
-    const leave = proving ? 'The Proving Ground keeps nothing: there is nothing to lose.' : mode === 'run' || mode === 'expedition' ? 'The expedition is saved as it stands. Continue, on the title screen, comes back to this beat.' : 'A skirmish is not saved: this mission is dropped.';
+    const out = proving
+      ? 'Leave the Proving Ground'
+      : mode === 'run' || mode === 'expedition'
+        ? 'Save and leave'
+        : 'Abandon the mission';
+    const leave = proving
+      ? 'The Proving Ground keeps nothing: there is nothing to lose.'
+      : mode === 'run' || mode === 'expedition'
+        ? 'The expedition is saved as it stands. Continue, on the title screen, comes back to this beat.'
+        : 'A skirmish is not saved: this mission is dropped.';
     if (S.confirm)
       return `<div class="lfh-dialog lfh-panel" role="dialog" aria-labelledby="lfh-dlg-t"><p class="lfh-kick">Paused</p><h2 id="lfh-dlg-t">${out}?</h2>
         <p>${leave}</p>
@@ -1680,8 +2134,19 @@
   function endHtml(m) {
     const won = !!m.won;
     const standing = (m.heroes || []).filter((h) => !h.downed).length;
-    const why = won ? tx((m.objective && m.objective.text) || '') : standing === 0 ? 'No pilot stands.' : m.clock && m.clock.value <= 0 ? 'The clock ran out: ' + tx(m.clock.label || '').toLowerCase() + ' 0.' : 'The mission is lost.';
-    const bonus = (m.bonus || []).map((b) => `<li class="is-${b.achieved ? 'met' : 'lost'}">${ic(b.achieved ? 'hud.met' : 'hud.lost')}<span><b>${b.achieved ? 'Met' : 'Not met'}:</b> ${esc(tx(b.text))}</span></li>`).join('');
+    const why = won
+      ? tx((m.objective && m.objective.text) || '')
+      : standing === 0
+        ? 'No pilot stands.'
+        : m.clock && m.clock.value <= 0
+          ? 'The clock ran out: ' + tx(m.clock.label || '').toLowerCase() + ' 0.'
+          : 'The mission is lost.';
+    const bonus = (m.bonus || [])
+      .map(
+        (b) =>
+          `<li class="is-${b.achieved ? 'met' : 'lost'}">${ic(b.achieved ? 'hud.met' : 'hud.lost')}<span><b>${b.achieved ? 'Met' : 'Not met'}:</b> ${esc(tx(b.text))}</span></li>`,
+      )
+      .join('');
     const met = (m.bonus || []).filter((b) => b.achieved).length;
     return `<div class="lfh-dialog lfh-panel lfh-end ${won ? 'is-won' : 'is-lost'}" role="dialog" aria-labelledby="lfh-dlg-t"><p class="lfh-kick">${esc(tx(m.title || ''))} · beat ${m.round}</p>
       <h2 id="lfh-dlg-t" class="lfh-banner">${won ? 'Mission complete' : 'Tumult keeps this one'}</h2>
@@ -1703,7 +2168,11 @@
     const arg = el.getAttribute('data-arg');
     if (el.getAttribute('aria-disabled') === 'true') {
       const why = el.querySelector('.lfh-why');
-      refuse((el.querySelector('b') ? el.querySelector('b').textContent + ': ' : '') + (why ? why.textContent : 'not now'));
+      refuse(
+        el.getAttribute('data-why') ||
+          (el.querySelector('b') ? el.querySelector('b').textContent + ': ' : '') +
+            (why ? why.textContent.trim().replace(/^./, (c) => c.toLowerCase()) : 'not now'),
+      );
       return;
     }
     if (LF.Audio && typeof LF.Audio.ui === 'function') safe(() => LF.Audio.ui('click'));
@@ -1843,7 +2312,13 @@
   function onKey(ev) {
     // only inside the HUD's own overlays: the pause menu, and an open tooltip on a focused control
     if (ev.key !== 'Escape') return;
-    if (S.tip && doc.activeElement && doc.activeElement !== doc.body && S.root.contains(doc.activeElement)) {
+    if (
+      S.tip &&
+      S.tip.anchor &&
+      doc.activeElement &&
+      doc.activeElement !== doc.body &&
+      S.tip.anchor.contains(doc.activeElement)
+    ) {
       // Escape shuts the words first; the next Escape is the game's
       ev.preventDefault();
       ev.stopPropagation();
@@ -1989,8 +2464,16 @@
   function warnings(m) {
     const lf = m.lf;
     if (!lf) return;
-    const keep = (g.TL && (g.TL.MAX_INTENTS || g.TL.DEEP_MAX)) || 256;
-    if (lf.casts && lf.casts.length > keep) sayOnce('forgot', 'The land has forgotten its oldest mark. It keeps the newest ' + keep + '; the rest heal.', 'warn');
+    const keep = (g.TL && g.TL.DEEP_MAX) || 256;
+    // the land keeps its newest marks; the set counts what it has let go
+    const rt = typeof LF.rt === 'function' ? safe(() => LF.rt(m)) : null;
+    const dropped = rt && rt.set && rt.set.dropped > 0;
+    if (dropped || (lf.casts && lf.casts.length > keep))
+      sayOnce(
+        'forgot',
+        'The land has forgotten its oldest mark. It keeps the newest ' + keep + '; the rest heal.',
+        'warn',
+      );
     if (LF.Hud.debug && lf.warn) lf.warn.forEach((w, i) => sayOnce('warn' + i, 'Sim: ' + w, 'dim'));
   }
 
@@ -2013,13 +2496,15 @@
       S.overAt = 0;
       S.endShown = false;
       S.names = {};
+      S.narrated = false;
       viewCache.clear();
     }
     S.m = m;
     S.ui = ui = ui || {};
     S.n++;
     const h = flownOf(m, ui);
-    if (typeof ui.basics === 'boolean' && ui.basics !== (S.open === 'basic') && !(ui.basics && S.open)) toggle('basic', ui.basics);
+    if (typeof ui.basics === 'boolean' && ui.basics !== (S.open === 'basic') && !(ui.basics && S.open))
+      toggle('basic', ui.basics);
     drawBeat(m, ui);
     if (S.n % 15 === 0) warnings(m);
     drawPanels(m, ui, h);
@@ -2040,7 +2525,15 @@
   }
   function perf(reset) {
     const a = S.cost.slice().sort((x, y) => x - y);
-    const out = a.length ? { frames: a.length, mean: a.reduce((s, v) => s + v, 0) / a.length, p50: a[(a.length * 0.5) | 0], p95: a[(a.length * 0.95) | 0], max: a[a.length - 1] } : { frames: 0, mean: 0, p50: 0, p95: 0, max: 0 };
+    const out = a.length
+      ? {
+          frames: a.length,
+          mean: a.reduce((s, v) => s + v, 0) / a.length,
+          p50: a[(a.length * 0.5) | 0],
+          p95: a[(a.length * 0.95) | 0],
+          max: a[a.length - 1],
+        }
+      : { frames: 0, mean: 0, p50: 0, p95: 0, max: 0 };
     if (reset) S.cost = [];
     return out;
   }

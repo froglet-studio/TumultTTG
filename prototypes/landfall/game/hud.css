@@ -34,7 +34,14 @@
   --banner: 'Cinzel', Georgia, 'Times New Roman', serif;
   --sans: 'Segoe UI', system-ui, Roboto, Helvetica, Arial, sans-serif;
   --cut: 8px;
-  --chamfer: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+  --chamfer: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
   /* the mission screen gives the HUD its box; anything the screen draws after it stays above it */
   position: absolute;
   inset: 0;
@@ -427,7 +434,9 @@
 }
 .lfh-top.is-last .lfh-bar-end {
   background: var(--foe);
-  box-shadow: 0 0 0 1px var(--ink-0), 0 0 10px 2px rgba(229, 106, 143, 0.9);
+  box-shadow:
+    0 0 0 1px var(--ink-0),
+    0 0 10px 2px rgba(229, 106, 143, 0.9);
 }
 .lfh-bar-words {
   position: relative;
@@ -586,7 +595,9 @@
   background: rgba(20, 35, 59, 0.94) !important;
 }
 .lfh-pilot.is-flown {
-  box-shadow: inset 0 0 0 1px var(--line-2), inset 4px 0 0 var(--glow);
+  box-shadow:
+    inset 0 0 0 1px var(--line-2),
+    inset 4px 0 0 var(--glow);
 }
 .lfh-pilot.is-down {
   box-shadow: inset 0 0 0 1px var(--bad);
@@ -719,6 +730,13 @@
 .lfh-term-lines .tone-warn {
   color: #ffdc94;
 }
+.lfh-term-lines .tone-foe {
+  color: #ffc9d8;
+}
+.lfh-term-x {
+  color: var(--gold);
+  font: 600 12px/1 var(--hd);
+}
 .lfh-term-lines li:last-child {
   color: #fff;
 }
@@ -744,11 +762,33 @@
   min-width: 0;
 }
 .lfh-dice-row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 4px 10px;
   min-width: 0;
+}
+.lfh-bankwrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 8px;
+  min-width: 0;
+}
+.lfh-pickrow {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+  min-width: 0;
+}
+/* a full bank: smaller tiles, so fifteen dice are two short rows */
+.lfh-dice-row.is-many .lfh-die {
+  width: 22px;
+  height: 22px;
+}
+.lfh-dice-row.is-many .lfh-die .lfh-i {
+  width: 14px;
+  height: 14px;
 }
 .lfh-ap,
 .lfh-pool {
@@ -857,11 +897,11 @@
 }
 .lfh-pick {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 4px;
-  flex: none;
-  margin-left: auto;
-  padding-left: 8px;
+  min-width: 0;
 }
 .lfh-pickb {
   padding: 4px 7px;
@@ -877,7 +917,8 @@
 }
 .lfh-tcols {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  /* six columns, as at the table, in two rows of three: wide enough for a card's whole name */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 3px;
   margin-top: 4px !important;
 }
@@ -913,8 +954,8 @@
 }
 .lfh-tpill > span {
   overflow: hidden;
-  overflow-wrap: anywhere;
-  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .lfh-tpill i {
   font-style: normal;
@@ -1249,9 +1290,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* the reason a face cannot be played is never cut short: it takes a second line when it needs one */
 .lfh-l3.lfh-why {
   color: #ffdc94;
   display: block;
+  white-space: normal;
 }
 .lfh-l3.lfh-why .lfh-i {
   margin-right: 3px;
@@ -1411,7 +1454,10 @@
   transform: translateX(-50%);
   font: 700 20px/1 var(--banner);
   color: #fff;
-  text-shadow: 0 0 3px #000, 0 1px 0 #000, 0 0 8px rgba(0, 0, 0, 0.9);
+  text-shadow:
+    0 0 3px #000,
+    0 1px 0 #000,
+    0 0 8px rgba(0, 0, 0, 0.9);
   white-space: nowrap;
 }
 .lfh-float.on-pilot > span {
@@ -1447,9 +1493,10 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  max-width: 220px;
+  z-index: 9;
+  max-width: 240px;
   padding: 4px 8px;
-  background: rgba(8, 16, 30, 0.92);
+  background: rgba(8, 16, 30, 0.95);
   box-shadow: inset 0 0 0 1px var(--lime-a);
   font-size: 12px;
   pointer-events: none;
@@ -1483,7 +1530,9 @@
   margin: 4px 8px;
   padding: 9px 12px 10px;
   background: rgba(8, 20, 30, 0.97);
-  box-shadow: inset 0 0 0 1px var(--glow), inset 4px 0 0 var(--glow);
+  box-shadow:
+    inset 0 0 0 1px var(--glow),
+    inset 4px 0 0 var(--glow);
   font-size: 13px;
   display: grid;
   gap: 5px;
@@ -1501,7 +1550,9 @@
   max-width: min(340px, calc(100% - 12px));
   padding: 9px 11px 10px;
   background: rgba(6, 12, 24, 0.98);
-  box-shadow: inset 0 0 0 1px var(--line-2), 0 6px 18px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    inset 0 0 0 1px var(--line-2),
+    0 6px 18px rgba(0, 0, 0, 0.5);
   font-size: 13px;
   pointer-events: none;
   display: grid;
@@ -1624,6 +1675,9 @@
 .lfh[data-w='narrow'] .lfh-wide-only {
   display: none;
 }
+.lfh[data-w='mid'] .lfh-sh {
+  grid-template-columns: repeat(2, auto);
+}
 .lfh[data-w='mid'] .lfh-chrome {
   grid-template-columns: minmax(200px, 250px) minmax(0, 1fr) minmax(200px, 270px);
 }
@@ -1677,6 +1731,10 @@
   flex: 1 1 0;
   padding: 5px 6px 6px 8px;
 }
+.lfh[data-w='narrow'] .lfh-pilot-top {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
 .lfh[data-w='narrow'] .lfh-pilot .lfh-tag:not(.lfh-tag-down),
 .lfh[data-w='narrow'] .lfh-pilot-ap {
   display: none;
@@ -1728,9 +1786,6 @@
   max-height: 41%;
   z-index: 8;
 }
-.lfh[data-w='narrow'] .lfh-tcols {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
 .lfh[data-w='narrow'] .lfh-sh {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -1771,10 +1826,14 @@
   }
   @keyframes lfh-beat {
     0% {
-      box-shadow: inset 0 0 0 1px #fff, 0 0 0 4px rgba(255, 255, 255, 0.5);
+      box-shadow:
+        inset 0 0 0 1px #fff,
+        0 0 0 4px rgba(255, 255, 255, 0.5);
     }
     100% {
-      box-shadow: inset 0 0 0 1px var(--line-2), 0 0 0 10px rgba(255, 255, 255, 0);
+      box-shadow:
+        inset 0 0 0 1px var(--line-2),
+        0 0 0 10px rgba(255, 255, 255, 0);
     }
   }
   @keyframes lfh-notch {

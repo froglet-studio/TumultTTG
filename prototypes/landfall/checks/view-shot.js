@@ -237,8 +237,9 @@ async function main() {
     const BIG = [960, 540];
     const page = await open(BIG);
     await start(page, 'swarm');
-    const mid = await freePoint(page, 0.5, 0.42);
-    const ahead = await freePoint(page, 0.6, 0.42);
+    // the HUD's labels follow the units, so a point is looked for again before each press
+    let mid = await freePoint(page, 0.5, 0.42);
+    let ahead = await freePoint(page, 0.6, 0.42);
     say(
       !!mid && !!ahead,
       `the HUD leaves land to click at ${BIG[0]} x ${BIG[1]} (${mid ? mid.x + ',' + mid.y : 'none'} and ${ahead ? ahead.x + ',' + ahead.y : 'none'})`,
@@ -261,6 +262,7 @@ async function main() {
     say(went > 0.004, `W walks the flown pilot (${(went * 100).toFixed(1)} m in ${at1.ticks} ticks)`);
 
     const c0 = await camOf(page);
+    mid = (await freePoint(page, 0.5, 0.42)) || mid;
     await page.mouse.move(mid.x, mid.y);
     await page.mouse.down({ button: 'right' });
     await page.mouse.move(mid.x + 120, mid.y - 20, { steps: 6 });
@@ -337,12 +339,14 @@ async function main() {
     await page.keyboard.press('KeyF');
     const flipped = await page.evaluate(() => LF.Mission.ui.armed && LF.Mission.ui.armed.face);
     info(`F ${flipped === 'E' ? 'flips to the Ethereal face' : 'does not flip (that face is not awakened)'}`);
+    mid = (await freePoint(page, 0.5, 0.42)) || mid;
     await page.mouse.click(mid.x, mid.y, { button: 'right' });
     const disarmed = await page.evaluate(() => LF.Mission.ui.armed === null);
     say(disarmed, 'a right click disarms');
 
     // nothing armed: a left click on the land is a basic Strike when a foe is in reach, and nothing otherwise
     const q0 = await page.evaluate(() => LF.Mission.m.lf.tick);
+    ahead = (await freePoint(page, 0.6, 0.42)) || ahead;
     await page.mouse.click(ahead.x, ahead.y);
     await settle(page, 300);
     const stillFlown = await page.evaluate(() => ({ armed: LF.Mission.ui.armed, tick: LF.Mission.m.lf.tick }));
@@ -354,6 +358,7 @@ async function main() {
     // the Shaper: Z arms Raise, a click casts it at the cursor
     const before = await page.evaluate(() => LF.Mission.m.lf.casts.length);
     await page.keyboard.press('KeyZ');
+    ahead = (await freePoint(page, 0.6, 0.42)) || ahead;
     await page.mouse.move(ahead.x, ahead.y);
     await settle(page, 400);
     const shape = await page.evaluate(() => {
@@ -368,6 +373,12 @@ async function main() {
       return { armed: M.ui.armed, can: LF.can ? LF.can(M.m, cmd) : null };
     });
     say(!!shape.armed && shape.armed.kind === 'shape' && shape.armed.cast === 'raise', 'Z arms the Mass cast, Raise');
+    // the aim's own tooltip sits beside the cursor: the press goes where the canvas is open
+    const castAt = await page.evaluate(
+      ([x, y]) => (document.elementFromPoint(x, y) || {}).id === 'lf-canvas',
+      [ahead.x, ahead.y],
+    );
+    if (!castAt) ahead = (await freePoint(page, 0.6, 0.42)) || ahead;
     await page.mouse.click(ahead.x, ahead.y);
     await settle(page, 1500);
     let after = await page.evaluate(() => LF.Mission.m.lf.casts.length);
@@ -417,7 +428,16 @@ async function main() {
     await start(page, 'swarm');
     await settle(page, 600);
     const dbg = await page.evaluate(() => (document.getElementById('lf-debug') || { textContent: '' }).textContent);
-    say(/frame [\d.]+ ms/.test(dbg) && /tick [\d.]+ ms/.test(dbg) && /scale [\d.]+/.test(dbg) && /prims \d+\/96/.test(dbg) && /decals \d+\/32/.test(dbg) && /casts \d+/.test(dbg) && /warn|no warnings/.test(dbg), '?debug=1 shows frame ms, tick ms, scale, primitives, decals, casts and the warnings: ' + dbg.split('\n')[0]);
+    say(
+      /frame [\d.]+ ms/.test(dbg) &&
+        /tick [\d.]+ ms/.test(dbg) &&
+        /scale [\d.]+/.test(dbg) &&
+        /prims \d+\/96/.test(dbg) &&
+        /decals \d+\/32/.test(dbg) &&
+        /casts \d+/.test(dbg) &&
+        /warn|no warnings/.test(dbg),
+      '?debug=1 shows frame ms, tick ms, scale, primitives, decals, casts and the warnings: ' + dbg.split('\n')[0],
+    );
     // the check ends the mission (the view never writes to it): the engine's own end check takes it from here
     await page.evaluate(() => {
       LF.Mission.m.won = true;
@@ -428,8 +448,15 @@ async function main() {
     await page.evaluate(() => LF.Mission.dev.hold(false));
     await page.click('[data-act="hud.done"], [data-act="mission.done"]');
     await page.waitForFunction(() => LF.App.screen !== 'mission', null, { timeout: 20000 });
-    const after = await page.evaluate(() => ({ screen: LF.App.screen, m: !!LF.Mission.m, root: !!document.getElementById('lf-mission-root') }));
-    say(after.screen !== 'mission' && !after.m && !after.root, `the end banner's button goes on through LF.App.missionDone (now on "${after.screen}", the mission layer is gone)`);
+    const after = await page.evaluate(() => ({
+      screen: LF.App.screen,
+      m: !!LF.Mission.m,
+      root: !!document.getElementById('lf-mission-root'),
+    }));
+    say(
+      after.screen !== 'mission' && !after.m && !after.root,
+      `the end banner's button goes on through LF.App.missionDone (now on "${after.screen}", the mission layer is gone)`,
+    );
     await page.close();
 
     const blind = await open(null, '', () => {
@@ -445,7 +472,10 @@ async function main() {
     await blind.click('[data-act="begin"]');
     await blind.waitForSelector('[data-act="mission.quit"]', { timeout: 20000 });
     const told = await blind.evaluate(() => document.getElementById('lf-mission-own').textContent);
-    say(/WebGL 2/.test(told), 'without WebGL 2 the mission screen says so: ' + told.replace(/\s+/g, ' ').trim().slice(0, 110));
+    say(
+      /WebGL 2/.test(told),
+      'without WebGL 2 the mission screen says so: ' + told.replace(/\s+/g, ' ').trim().slice(0, 110),
+    );
     await blind.screenshot({ path: path.join(SHOTS, 'view-no-webgl.png') });
     await blind.click('[data-act="mission.quit"]');
     await blind.waitForSelector('[data-act="skirmish"]', { timeout: 20000 });

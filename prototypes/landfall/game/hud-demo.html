@@ -39,7 +39,7 @@
   'use strict';
   const q = new URLSearchParams(location.search);
   const state = q.get('state') || 'fresh';
-  const arche = q.get('a') || (state === 'ride' ? 'crossing' : 'swarm');
+  const arche = q.get('a') || (state === 'ride' || state === 'prompt' ? 'crossing' : 'swarm');
   const tier = +(q.get('tier') || 2);
   const seed = +(q.get('seed') || 7);
   const SQUADS = { solo: ['cavitt'], duo: ['cavitt', 'ossa'], trio: ['cavitt', 'marish', 'ossa'] };
@@ -256,6 +256,14 @@
     ride() {
       if (!(m.vehicles || []).length) LF.Hud.say('This mission has no pocket vehicle: try ?a=crossing.', 'warn');
     },
+    prompt() {
+      // on foot beside a pocket vehicle: the prompt to board it
+      const v = (m.vehicles || [])[0];
+      if (!v) return;
+      if (v.driver === h0.uid) v.driver = null;
+      h0.ride = null;
+      moveTo(h0, v.lf.x + 0.03, v.lf.z - 0.012);
+    },
     paused() {
       ui.paused = true;
     },
@@ -462,7 +470,7 @@
        a       archetype: swarm vault hidden cascade salvage survey crossing elite boss   (default swarm; ride -> crossing)
        squad   solo | duo | trio | ids separated by commas (cavitt, marish, ossa, veil, mycel, kess)
        tier    1 to 3 (default 2)        seed  any number (default 7)
-       state   fresh armed poor away empty downed ride paused won lost planted basic hints states busy
+       state   fresh armed poor away empty downed ride prompt paused won lost planted basic hints states busy
        foes    make at least this many foes stand (busy -> 12)
        live    1: run the sim at its own rate        perf  1: time LF.Hud.frame (read window.__hud.perf())
        cam     fit: the whole site on screen         zoom  px per map unit when following the flown pilot

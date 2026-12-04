@@ -238,6 +238,9 @@ On the way it double-clicks every Set course (one stop chosen, nothing begun, no
 led to), checks the open dialog (the screen behind is inert, the keyboard starts on its title, Escape gives it
 back to the control that opened it), and at the haven checks that every control that is off says why, stages a
 hurt pilot to rest and repair, buys gear and reloads to see it kept.
+A last walk at 360 px runs with `localStorage` throwing (the title says storage is refused, and the expedition
+is still there after Save and leave) and then with three saves that cannot be played (not JSON, JSON that is not
+a run, a save from a newer game).
 It fails on any console error, page error, request outside the folder, HTTP error other than a script not
 written yet, sideways overflow, text under 12 px, a control that is not a button, a label that does not fit
 its button or breaks a word across lines, a notice lying over the lime button, a second lime button, or a word
