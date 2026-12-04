@@ -142,8 +142,19 @@
   function ramp(m) {
     const ob = m.objective;
     const site = m.lf.site;
-    const lines = (site.climbs || []).filter((c) => c.b === ob.node || c.a === ob.node);
-    for (const c of lines.slice(0, 1)) {
+    // the climb up to the ledge; if it starts on another height pad (a ledge on a ledge), the climb up to that
+    // one too, and so on down to the ground
+    const lines = [];
+    const seen = [ob.node];
+    for (let at = ob.node, k = 0; at != null && k < 4; k++) {
+      const c = (site.climbs || []).find((q) => (q.a === at || q.b === at) && !seen.includes(q.a === at ? q.b : q.a));
+      if (!c) break;
+      lines.push(c);
+      const next = c.a === at ? c.b : c.a;
+      seen.push(next);
+      at = site.pads[next] && site.pads[next].height ? next : null;
+    }
+    for (const c of lines) {
       const n = Math.max(2, Math.ceil(c.len / 0.012));
       for (let i = 0; i <= n; i++) {
         const t = i / n;

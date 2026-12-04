@@ -828,9 +828,15 @@ async function main() {
       !!a0.armed && a1.flown !== a0.flown && a1.armed === null,
       `Tab with a cast armed flies the next pilot with nothing armed (${a0.flown} to ${a1.flown})`,
     );
+    // with the autopilot on the page (lf-bot.js) the pilot left behind is its to fly (lf-main.js); without it, it stops
+    const bot = await page.evaluate(() => !!(window.LF && LF.Bot && typeof LF.Bot.cmds === 'function'));
     say(
-      got.cmds.some((c) => c.t === 'move' && c.uid === a0.flown && !c.x && !c.z) && !oldV[0] && !oldV[1],
-      'the pilot left behind is told to stop, and stops',
+      bot
+        ? got.cmds.some((c) => c.uid === a0.flown)
+        : got.cmds.some((c) => c.t === 'move' && c.uid === a0.flown && !c.x && !c.z) && !oldV[0] && !oldV[1],
+      bot
+        ? 'the pilot left behind is flown by the autopilot from the next tick'
+        : 'the pilot left behind is told to stop, and stops',
     );
     say(
       got.cmds.some((c) => c.t === 'move' && c.uid === a1.flown && (c.x || c.z)),
@@ -1148,6 +1154,11 @@ async function main() {
       await lone.waitForTimeout(300);
       const r0 = await rideOf();
       say(ready && r0.ride === vid, `E beside a pocket vehicle boards it (the ${r0.type || 'vehicle: not boarded'})`);
+      // the Proving Ground's foes fight for real: a hull they could wreck mid-drive would end the drive before its keys are judged
+      await lone.evaluate((vid) => {
+        const v = LF.Mission.m.vehicles.find((q) => q.uid === vid);
+        if (v) v.hull = 999;
+      }, vid);
       await lone.evaluate(() => (window.__log.cmds.length = window.__log.no.length = 0));
       // each way in turn, until one is open: the ground decides which
       let far = 0;
