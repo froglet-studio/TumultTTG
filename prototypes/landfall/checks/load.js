@@ -5,12 +5,15 @@
  *   const { T, TL, LF } = require('./load.js')();
  *
  *   1. game/tumult-engine.js     the rules engine (global T); built first if it is not there
- *   2. game/land.js              the land engine (global TL); until that file exists, the copy it is made from
+ *   2. game/land.js              the land engine (global TL)
  *   3. game/lf-*.js              the sim files of ARCHITECTURE.md, in order; one that is not written yet is skipped
  *
  * Every file is run with vm.runInThisContext, so all of them see one global, as scripts on a page do.
  * Options: { land: path } names another land engine file; { fresh: true } loads again over what is there;
  * { only: ['lf-site.js'] } loads just those sim files. The result also says what was loaded: `from`.
+ *
+ * The list is the one in ARCHITECTURE.md; LF.SIM_FILES in game/lf-core.js repeats it, and checks/core.check.js
+ * fails if the two ever differ.
  */
 const fs = require('fs');
 const path = require('path');
@@ -19,12 +22,10 @@ const { execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
 const GAME = path.join(ROOT, 'game');
-/* Where land.js is copied from, for as long as it has not been written. */
-const LAND_SOURCE =
-  '/tmp/claude-0/-home-user-TumultTTG/1f8fadec-a134-5f71-ae32-a3910dbe9eeb/scratchpad/landforge/core.js';
 const SIM_FILES = [
   'lf-core.js',
   'lf-site.js',
+  'lf-play.js',
   'lf-verbs.js',
   'lf-foes.js',
   'lf-objectives.js',
@@ -48,9 +49,8 @@ module.exports = function load(opts) {
   if (opts.fresh || !global.T || !global.T.missionSpec) run(engine);
   from.engine = engine;
 
-  const own = path.join(GAME, 'land.js');
-  const landFile = opts.land || (fs.existsSync(own) ? own : LAND_SOURCE);
-  if (!fs.existsSync(landFile)) throw new Error('no land engine: neither ' + own + ' nor ' + LAND_SOURCE + ' exists');
+  const landFile = opts.land || path.join(GAME, 'land.js');
+  if (!fs.existsSync(landFile)) throw new Error('no land engine: ' + landFile + ' does not exist');
   if (opts.fresh || !global.TL || !global.TL.makeWorld) run(landFile);
   from.land = landFile;
 

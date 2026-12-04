@@ -158,7 +158,7 @@
       ${b.scale.foeHp !== 100 ? `<p class="sub">Scaled for a squad of ${R().squad(app.run).length}: foe vitality at ${b.scale.foeHp}%.</p>` : ''}
     </section>`;
     const veh = b.vehicles
-      ? `<section class="panel"><h2>Vehicles</h2><ul class="plain">${b.vehicles.map((v) => `<li><b>${esc(v.pilot)}</b> brings a ${esc(v.name)}</li>`).join('')}</ul></section>`
+      ? `<section class="panel"><h2>Vehicles</h2><ul class="plain">${b.vehicles.map((v) => `<li><b>${esc(v.pilot)}</b> brings a ${esc(v.name)}${v.usable === false ? ' <span class="flag-inline">Nowhere on this site for it to stand: it is left behind.</span>' : ''}</li>`).join('')}</ul></section>`
       : b.park
         ? `<section class="panel"><h2>Vehicles</h2><p>Parked where you arrive, for anyone to board: ${b.park.map((v) => esc(v.name)).join(', ')}.</p></section>`
         : '';
@@ -510,7 +510,7 @@
         wide: true,
         kick: `${ex.patron} · ${ex.tideName} · ${ex.route === 'short' ? 'short route' : 'full route'}`,
         title: 'The Tide Map',
-        lede: `The route to ${esc(ex.threat)}. ${vertical ? 'The squad travels down the page.' : 'The squad travels left to right.'}`,
+        lede: `The route to ${esc(String(ex.threat).replace(/^The /, 'the '))}. ${vertical ? 'The squad travels down the page.' : 'The squad travels left to right.'}`,
         body: `${hint(app, 'Pick a bright stop to read what it holds, then set course. Nothing is chosen until you do.')}${flags}
           <div class="map-grid">
             <div><section class="panel map-panel"><h2 class="sr">Route</h2>${mapSvg(mp, ui.sel)}</section>${legend}</div>
@@ -789,6 +789,10 @@
       const hv = R().haven(run);
       if (!hv) return page({ title: 'No haven', body: '', foot: btn('Back', 'app.title') });
       const ps = R().squad(run);
+      const full = ps.filter((p) => p.gear.length >= p.gearSlots).map((p) => p.name);
+      const list = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0]);
+      const restWhy = hv.hurt ? '' : `Every pilot is at full vitality: there is nothing to ${hv.rested ? '' : 'rest or '}repair.`;
+      const repairWhy = !hv.hurt ? '' : hv.crystals < hv.repairCost ? `Repair costs ${hv.repairCost} omnicrystals; the squad has ${hv.crystals}.` : '';
       const shop = hv.gear.length
         ? hv.gear
             .map(
@@ -796,7 +800,8 @@
               <p>${esc(x.desc)}</p>${x.passive ? `<p><b>Always:</b> ${esc(x.passive)}</p>` : ''}
               <ul class="plain">${x.abilities.map((a) => `<li><b>${esc(a.n)}</b> (${esc(a.cost)}${a.cd ? ', cooldown ' + a.cd : ''}): ${esc(a.txt)}</li>`).join('')}</ul>
               ${x.note ? `<p class="sub">${esc(x.note)}</p>` : ''}
-              <div class="row card-acts">${ps.map((p) => btn('Buy for ' + esc(p.name), 'buy', p.i + ':' + x.id, 'btn-small', hv.crystals >= x.price && p.gear.length < p.gearSlots ? '' : ' disabled')).join('')}</div></article>`,
+              <div class="row card-acts">${ps.map((p) => btn('Buy for ' + esc(p.name), 'buy', p.i + ':' + x.id, 'btn-small', hv.crystals >= x.price && p.gear.length < p.gearSlots ? '' : ' disabled')).join('')}</div>
+              ${hv.crystals < x.price ? `<p class="sub why">Costs ${x.price} omnicrystals; the squad has ${hv.crystals}.</p>` : ''}${full.length ? `<p class="sub why">${esc(list(full))} already ${full.length > 1 ? 'carry' : 'carries'} ${ps[0].gearSlots} pieces: sell one on the Squad screen first.</p>` : ''}</article>`,
             )
             .join('')
         : '<p>Nothing left on the shelves.</p>';
@@ -808,7 +813,8 @@
         body: `<div class="map-grid">
           <div><section class="panel"><h2>Rest</h2>
             <p>${hv.rested ? 'The squad has rested here.' : 'Free, once: each pilot heals half of what it is missing, rounded up.'}</p>
-            <div class="row">${btn('Rest', 'rest', null, '', hv.rested ? ' disabled' : '')}${btn(`Repair to full for ${hv.repairCost} omnicrystals`, 'repair', null, '', hv.hurt && hv.crystals >= hv.repairCost ? '' : ' disabled')}</div></section>
+            <div class="row">${btn('Rest', 'rest', null, '', hv.rested || !hv.hurt ? ' disabled' : '')}${btn(`Repair to full for ${hv.repairCost} omnicrystals`, 'repair', null, '', hv.hurt && hv.crystals >= hv.repairCost ? '' : ' disabled')}</div>
+            ${restWhy || repairWhy ? `<p class="sub why">${restWhy || repairWhy}</p>` : ''}</section>
           <section class="panel"><h2>Gear</h2><p class="sub">Two pieces a pilot. ${crystalsTag(hv.crystals)} omnicrystals to spend.</p><div class="cards">${shop}</div></section></div>
           <div class="side">${squadPanel(app, true)}</div></div>`,
         foot: btn('Leave the haven', 'leave', null, 'btn-primary'),
@@ -927,7 +933,7 @@
             .join('')}</ol></section>
           <section class="panel"><h2>In all</h2><ul class="plain">
             <li>${plural(sm.missions, 'mission')} played, ${plural(sm.beats, 'beat')}</li><li>${plural(sm.kills, 'foe')} destroyed</li>
-            <li>${crystalsTag(sm.crystals)} omnicrystals in the purse</li><li>Lifeline: ${sm.lifelineUsed ? 'spent' : 'unspent'}</li></ul></section>
+            ${lone ? '<li>A skirmish keeps nothing: no purse, no Lifeline.</li>' : `<li>${crystalsTag(sm.crystals)} omnicrystals in the purse</li><li>Lifeline: ${sm.lifelineUsed ? 'spent' : 'unspent'}</li>`}</ul></section>
           <section class="panel"><h2>The squad</h2>${sm.pilots
             .map((p) => `<div class="mate"><h3>${esc(p.name)} <span class="sub">${esc(p.title)}</span></h3>${hpBar(p)}<p class="mate-line">${p.cards.length} cards, ${p.reserve.length} in reserve · dealt ${p.stats.dmgDealt}, took ${p.stats.dmgTaken}, ${plural(p.stats.kills, 'foe')} destroyed</p></div>`)
             .join('')}</section></div>`,

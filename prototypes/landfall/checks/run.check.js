@@ -94,9 +94,28 @@ function strings(x, at, out) {
   return out;
 }
 /* words of the turn game that must not reach a player */
-const TURN_WORDS = /\b(rounds?|hero(?:es)?|bloodlines?|species|nodes?)\b/i;
+const TURN_WORDS = /\b(rounds?|hero(?:es)?|bloodlines?|species|nodes?|hp|HP|UP)\b|◇/;
 function clean(view, what) {
   strings(view, what).forEach(([at, s]) => /\.(n|name|title)$/.test(at) || must(!TURN_WORDS.test(s), `${at} still speaks the turn game: "${s}"`));
+}
+/**
+ * Is a run driven by LF.Run the run the engine's own calls leave? Landfall's one key on the run (run.lf: the
+ * briefing, the path walked, the seat flown) is its own, so the engine's copy is given the same before the
+ * two are compared byte for byte.
+ */
+function sameAsEngine(twin, run) {
+  twin.lf = JSON.parse(J(run.lf));
+  if (!run.mission || !twin.mission || R.launchedWith !== 'LF.newMission') return R.serialize(twin) === R.serialize(run);
+  // a mission begun by LF.newMission stands on the land: the run around it, and what the mission is, must still
+  // be the engine's (the squad are the run's own pilots, so where they stand on the land is left out)
+  const bare = (x) => {
+    const o = JSON.parse(R.serialize(x));
+    o.heroes.forEach((h) => delete h.lf);
+    const m = o.mission;
+    o.mission = [m.archetype, m.tier, m.seed, m.round, m.enemies.map((e) => [e.type, e.hp, e.maxHp, e.pos]), (m.vehicles || []).map((v) => [v.type, v.owner]), m.bonus.map((b) => b.id), m.clock && m.clock.value];
+    return J(o);
+  };
+  return bare(twin) === bare(run);
 }
 /** Every way from a stop to the end of the route, as lists of stop kinds. */
 function waysFrom(mp, id) {
@@ -184,7 +203,7 @@ function play(opts, plan, save) {
       log.push(r.type);
       if (R.phase(run) === 'haven' || R.phase(run) === 'event' || R.phase(run) === 'garage') {
         T.chooseNode(twin, id);
-        must(R.serialize(twin) === R.serialize(run), 'choosing a ' + r.type + ' differs from T.chooseNode');
+        must(sameAsEngine(twin, run), 'choosing a ' + r.type + ' differs from T.chooseNode');
       } else {
         must(R.phase(run) === 'briefing', 'a mission stop does not wait at its briefing');
         play.twin = twin;
@@ -231,10 +250,10 @@ function play(opts, plan, save) {
         );
         eq(R.briefing(run).vehicles.map((v) => v.id), seen.vehicles, 'the briefing still lists them once begun');
       }
-      if (play.twin && R.launchedWith === 'T.startMission') {
+      if (play.twin) {
         // the engine's own launch of the same stop, on the copy taken before it was chosen
         T.chooseNode(play.twin, play.twinId);
-        must(R.serialize(play.twin) === R.serialize(run), 'choose + beginMission differs from T.chooseNode’s own launch');
+        must(sameAsEngine(play.twin, run), 'choose + beginMission differs from T.chooseNode’s own launch');
       }
       play.twin = null;
       must(!R.finish(run).ok, 'a mission in play could be walked away from');
@@ -321,10 +340,18 @@ function play(opts, plan, save) {
       clean(hv, 'haven');
       must(!('pet' in hv), 'the haven offers a pet');
       const hp = run.heroes.map((h) => h.hp);
-      must(R.rest(run).ok, 'the rest was refused');
-      must(run.heroes.every((h, i) => h.hp === Math.min(h.maxHp, hp[i] + Math.ceil((h.maxHp - hp[i]) / 2))), 'the rest healed the wrong amount');
-      must(!R.rest(run).ok, 'the squad rested twice');
-      seen.rested++;
+      eq(hv.hurt, run.heroes.some((h) => h.hp < h.maxHp), 'the haven knows whether anyone is hurt');
+      if (hv.hurt) {
+        must(R.rest(run).ok, 'the rest was refused');
+        must(run.heroes.every((h, i) => h.hp === Math.min(h.maxHp, hp[i] + Math.ceil((h.maxHp - hp[i]) / 2))), 'the rest healed the wrong amount');
+        must(!R.rest(run).ok, 'the squad rested twice');
+        seen.rested++;
+      } else {
+        // nobody is hurt: neither the free rest nor the paid repair is spent on nothing
+        const purse = R.crystals(run);
+        must(!R.rest(run).ok && !R.haven(run).rested, 'a squad at full vitality used up its rest');
+        must(!R.repair(run).ok && R.crystals(run) === purse, 'a squad at full vitality paid for a repair');
+      }
       const item = hv.gear.find((x) => x.price <= R.crystals(run));
       if (item) {
         const before = R.crystals(run);
@@ -725,6 +752,384 @@ check('LF.Run.text: beats, pilots, and lines phrased for the squad that flies', 
   eq(t('Push an adjacent foe 1 node.'), 'Push an adjacent foe 1 space.', 'space');
   eq(t(null), '', 'nothing');
   return '18 lines';
+});
+
+
+/* ───────────────────────── the reviewer's checks ───────────────────────── */
+/** Walk a run on with the plainest choices until `stop(run)` is true or it ends. */
+function walk(run, stop, result) {
+  let guard = 0;
+  while (R.phase(run) !== 'summary' && !stop(run) && guard++ < 120) {
+    const ph = R.phase(run);
+    if (ph === 'map') R.choose(run, typeof stop.pick === 'function' ? stop.pick(run) : run.available[0]);
+    else if (ph === 'garage') R.setOut(run);
+    else if (ph === 'briefing') R.beginMission(run);
+    else if (ph === 'mission') (R.fake(run, result || 'won-all'), R.endMission(run, run.mission));
+    else if (ph === 'reward') (run.heroes.forEach((h, i) => R.skipTrait(run, i)), R.finish(run));
+    else if (ph === 'haven') R.finish(run);
+    else if (ph === 'event') {
+      const ev = R.event(run);
+      R.resolveEvent(run, ev.options[ev.options.length - 1].i); // the last option of every event is free
+      if (!R.event(run).canLeave) R.eventPass(run);
+      R.finish(run);
+    }
+  }
+  return run;
+}
+check('an Elite the run owes rewrites the stop exactly as T.chooseNode does (30 seeds, every opening stop)', () => {
+  let n = 0;
+  sealed(() => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const run = R.start({ squad: 'playnow', seed });
+      run.nextElite = true;
+      const base = R.serialize(run);
+      run.available.forEach((id) => {
+        const a = R.deserialize(base);
+        const b = R.deserialize(base);
+        const pv = R.preview(a, id);
+        eq([pv.type, pv.becameElite, R.map(a).rows.flat().find((x) => x.id === id).type], ['elite', true, 'elite'], 'the preview and the map show the Elite before it is chosen');
+        eq(R.choose(a, id).type, 'elite', 'the stop chosen is an Elite');
+        must(a.map.all[id].type === 'elite' && a.nextElite === false, 'the stop was not rewritten, or the Elite is still owed');
+        const back = reload(a);
+        eq([R.phase(back), R.briefing(back).type], ['briefing', 'elite'], 'the briefing after a reload');
+        R.beginMission(back);
+        T.chooseNode(b, id);
+        must(sameAsEngine(b, back), `seed ${seed} stop ${id}: the Elite launched differs from the engine’s`);
+        n++;
+      });
+      // the Crossing is not one of the stops an Elite stands in for: the flag waits
+      const c = R.deserialize(base);
+      const cross = Object.values(c.map.all).find((x) => x.type === 'crossing');
+      c.available = [cross.id];
+      eq(R.choose(c, cross.id).type, 'crossing', 'a Crossing stays a Crossing');
+      must(c.nextElite === true, 'the Crossing used up the Elite');
+    }
+  });
+  return n + ' stops';
+});
+check('a loss moves the loot stream, and the run is the engine’s own after it (wipe, clock, hp 0 without the flag)', () => {
+  sealed(() => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const run = R.start({ squad: seed % 2 ? 'playnow' : ['cavitt', 'ossa', 'veil'], seed });
+      const id = run.available[seed % 3];
+      const twin = R.deserialize(R.serialize(run));
+      R.choose(run, id);
+      R.beginMission(run);
+      T.chooseNode(twin, id);
+      const loot = run.rngs.loot;
+      const kind = seed % 3 === 0 ? 'wiped' : 'lost-clock';
+      [run, twin].forEach((x) => R.fake(x, kind));
+      const next = R.endMission(run, run.mission);
+      const m = twin.mission;
+      Object.assign(m, { lost: true, over: true, phase: 'over' });
+      m.bonus.forEach((b) => (b.achieved = false));
+      T.missionRewards(twin, m);
+      T.applyMissionResult(twin);
+      must(sameAsEngine(twin, run), `seed ${seed}: a ${kind} through LF.Run differs from the engine’s`);
+      must(run.rngs.loot !== loot, 'a loss did not draw its trait offers');
+      eq(next, kind === 'wiped' ? 'summary' : 'reward', kind);
+      eq(run.lifeline, kind === 'wiped' ? 1 : 0, 'the Lifeline after a ' + kind);
+    }
+    // a pilot at 0 with `downed` not set is down: three of those are a wipe, one of three is a Lifeline loss
+    [3, 1].forEach((down) => {
+      const run = R.start({ squad: ['cavitt', 'ossa', 'veil'], seed: 5 });
+      R.choose(run, run.available[0]);
+      const m = R.beginMission(run);
+      m.won = false;
+      m.heroes.slice(0, down).forEach((h) => ((h.hp = 0), (h.downed = false)));
+      eq(R.endMission(run, m), down === 3 ? 'summary' : 'reward', down + ' of three at 0');
+      eq([!!run.stats.wiped, run.lifeline], down === 3 ? [true, 1] : [false, 0], 'wipe and Lifeline');
+      if (down === 1) eq(run.heroes.map((h) => [h.hp, h.downed]), run.heroes.map((h) => [Math.max(6, Math.floor(h.maxHp / 2)), false]), 'the Lifeline stands everyone up at half');
+    });
+  });
+  return '12 losses compared';
+});
+check('a shortcut’s jumped row is neither a line of the summary nor a done stop on the map', () => {
+  let n = 0;
+  sealed(() => {
+    for (let seed = 1; seed <= 12; seed++) {
+      let run = R.start({ squad: 'playnow', seed, route: seed % 2 ? 'full' : 'short' });
+      walk(run, (r) => R.phase(r) === 'reward');
+      run.heroes.forEach((h, i) => R.skipTrait(run, i));
+      run.skipNext = true; // the Stranded Guide's shortcut
+      const jumped = run.map.all[run.nodeId].next.slice();
+      R.finish(run);
+      run = reload(run);
+      const mp = R.map(run);
+      jumped.forEach((id) => {
+        const v = mp.rows.flat().find((x) => x.id === id);
+        must(run.map.all[id].done && !v.done && v.skipped && !v.open, 'a jumped stop reads as played');
+      });
+      must(run.available.every((id) => run.map.all[id].row === run.map.all[jumped[0]].row + 1), 'the squad did not land two rows on');
+      walk(run, () => false, 'won-none');
+      const sm = R.summary(run);
+      const played = sm.stops.filter((x) => x.mission);
+      eq(played.map((x) => [x.type, x.title]), run.history.map((h) => [h.archetype, h.title]), `seed ${seed}: each mission line is its own stop`);
+      eq(sm.stops.length, run.map.rows.length - 1, 'one line a row walked, none for the row jumped');
+      must(new Set(sm.stops.map((x) => x.row)).size === sm.stops.length, 'two lines for one row');
+      n++;
+    }
+  });
+  return n + ' runs';
+});
+check('the driver refuses what the engine would let through', () => {
+  sealed(() => {
+    const run = R.start({ squad: 'playnow', seed: 3 });
+    const h = run.heroes[0];
+    h.upUnspent = 3;
+    const stranger = T.CARDS.find((c) => !T.holds(h, c.id)).id;
+    const before = J(h.up);
+    must(!R.upgrade(run, 0, stranger, 'P').ok && !R.upgrade(run, 0, 'no-such-card', 'E').ok, 'a point was put on a card the pilot does not hold');
+    must(!R.upgrade(run, 5, h.cards[0], 'P').ok && !R.upgrade(run, -1, h.cards[0], 'P').ok, 'a point was spent for a pilot who is not there');
+    eq([J(h.up), h.upUnspent], [before, 3], 'nothing was spent');
+    must(R.upgrade(run, 0, h.cards[0], 'P').ok && h.upUnspent === 2, 'a real point was refused');
+    must(!R.setFlown(run, 2) && R.setFlown(run, 1) && R.flown(run) === 1, 'the seat flown');
+    // the reward
+    walk(run, (r) => R.phase(r) === 'reward');
+    const purse = R.crystals(run);
+    must(!R.skipTrait(run, 7).ok && !R.takeTrait(run, 7, 'x').ok && R.crystals(run) === purse, 'a pilot who is not there passed on an offer for 2 omnicrystals');
+    eq(run.lastReward.picked.length, 2, 'the reward grew a seat');
+    must(!R.finish(run).ok, 'the reward was left unsettled');
+    // the haven
+    const atHaven = (r) => R.phase(r) === 'haven';
+    const towardHaven = (from, r) => r.map.all[from].type === 'haven' || r.map.all[from].next.some((x) => towardHaven(x, r));
+    atHaven.pick = (r) => r.available.find((x) => towardHaven(x, r));
+    const hv = walk(R.start({ squad: 'playnow', seed: 3 }), atHaven);
+    eq(R.phase(hv), 'haven', 'seed 3 reaches a haven');
+    hv.heroes.forEach((x) => (x.hp = x.maxHp));
+    hv.purses = [40];
+    must(!R.repair(hv).ok && !R.rest(hv).ok && R.crystals(hv) === 40 && !hv.haven.healed, 'a squad at full vitality paid for a repair or used its rest');
+    hv.heroes[1].hp = 5;
+    must(R.repair(hv).ok && R.crystals(hv) === 37 && hv.heroes[1].hp === hv.heroes[1].maxHp, 'the repair');
+    const shelf = R.haven(hv).gear.map((x) => x.id);
+    must(!R.buyGear(hv, 4, shelf[0]).ok, 'gear was bought for a pilot who is not there');
+    hv.purses = [0];
+    const poor = R.buyGear(hv, 0, shelf[0]);
+    must(!poor.ok && /omnicrystals/.test(poor.why) && hv.heroes[0].gear.length === 0, 'gear was bought with an empty purse');
+    hv.purses = [40];
+    must(R.buyGear(hv, 0, shelf[0]).ok && R.buyGear(hv, 0, shelf[1]).ok, 'two pieces of gear');
+    const third = R.buyGear(hv, 0, shelf[2]);
+    must(!third.ok && /2 pieces/.test(third.why), 'a third piece of gear was carried');
+    const back = reload(hv);
+    eq([R.phase(back), R.haven(back).gear.length, R.pilot(back, 0).gear.length], ['haven', 1, 2], 'the haven after a reload');
+    must(!R.sellGear(back, 0, 5).ok && !R.sellGear(back, 9, 0).ok && R.sellGear(back, 0, 0).ok, 'selling gear');
+    // an event's offer cannot be handed to nobody
+    const ev = R.start({ squad: 'playnow', seed: 3 });
+    ev.map.all[ev.available[0]].type = 'event';
+    R.choose(ev, ev.available[0]);
+    ev.event.def = T.EVENTS.find((e) => e.id === 'bloom');
+    must(R.resolveEvent(ev, 1).ok, 'the bloom');
+    const offer = R.event(ev).followup.offer;
+    must(!R.eventTake(ev, 9, offer[0].card.id).ok && !R.finish(ev).ok, 'a trait was given to a pilot who is not there, or the offer was left open');
+    must(!R.finish(R.start({ squad: 'playnow', seed: 3 })).ok, 'the route was "left"');
+  });
+  return 'points, offers, the haven, events';
+});
+check('every option of every event, for squads of 1 and 3 and either seat: what it costs one pilot costs the pilot flown, by name', () => {
+  let n = 0;
+  sealed(() => {
+    [['cavitt'], ['cavitt', 'ossa', 'veil']].forEach((squad) => {
+      T.EVENTS.forEach((def) => {
+        def.options.forEach((o, oi) => {
+          [0, squad.length - 1].forEach((seat) => {
+            let run = R.start({ squad, seed: 9 });
+            run.map.all[run.available[0]].type = 'event';
+            R.choose(run, run.available[0]);
+            run.event.def = def;
+            run.purses = [20];
+            run.heroes.forEach((h) => (h.hp = 20));
+            R.setFlown(run, seat);
+            clean(R.event(run), 'event ' + def.id);
+            must(R.resolveEvent(run, oi).ok, def.id + ': the option was refused');
+            run = reload(run); // a reload between the choice and its follow-up
+            const v = R.event(run);
+            clean(v, 'event result ' + def.id);
+            const fx = o.fx || {};
+            const one = !!(fx.damageOne || fx.respec || fx.tradeCard);
+            if (fx.damageOne) eq(run.heroes.map((h) => h.hp < 20), run.heroes.map((h, i) => i === seat), def.id + ': who was hurt');
+            if (one) must(v.result.includes(run.heroes[seat].name) && !/\b(one|your) pilot\b/i.test(v.result), `${def.id}: the result does not name the pilot: ${v.result}`);
+            const fu = v.followup;
+            if (fu && fu.kind === 'tradeCard') eq(fu.pilot.i, seat, def.id + ': who trades');
+            if (fu && fu.kind === 'respec') must(run.heroes[seat].upUnspent >= 6 && run.heroes.every((h, i) => i === seat || h.upUnspent === 0), def.id + ': whose points came back');
+            if (fu && !fu.done) {
+              must(!R.finish(run).ok, def.id + ': left with the follow-up open');
+              if (fu.kind === 'cardPick') {
+                const take = fu.offer.find((x) => x.takers.length);
+                must(take ? R.eventTake(run, take.takers[0].i, take.card.id).ok : R.eventPass(run).ok, def.id + ': the offer');
+              } else if (!R.eventTrade(run, fu.cards[0].id).ok) R.eventPass(run);
+              run = reload(run);
+            }
+            must(R.event(run).canLeave && R.finish(run).ok && R.phase(run) === 'map', def.id + ': the event cannot be left');
+            n++;
+          });
+        });
+      });
+    });
+  });
+  return n + ' choices';
+});
+check('a Crossing that had to be made is played: garage, picks kept across reloads, a big-map mission (40 seeds, both routes)', () => {
+  let n = 0;
+  sealed(() => {
+    ['full', 'short'].forEach((route) => {
+      for (let seed = 1; seed <= 40; seed++) {
+        let run = R.start({ squad: 'playnow', seed, route });
+        const rows = J(run.map.rows);
+        const links = J(Object.values(run.map.all).map((x) => x.next));
+        Object.values(run.map.all).forEach((x) => x.type === 'crossing' && (x.type = 'hidden'));
+        const id = R.ensureCrossing(run);
+        const made = run.map.all[id];
+        must(id != null && made.type === 'crossing' && made.row > 0 && made.row < run.map.rows.length - 1, 'no Crossing made in the middle rows');
+        eq([J(run.map.rows), J(Object.values(run.map.all).map((x) => x.next))], [rows, links], 'the rows and links of the map are as they were');
+        eq(Object.values(run.map.all).filter((x) => x.type === 'crossing').length, 1, 'one Crossing');
+        // walk to it
+        const leadsTo = (from) => from === id || run.map.all[from].next.some(leadsTo);
+        const there = (r) => r.nodeId === id;
+        there.pick = (r) => r.available.find(leadsTo);
+        walk(run, there);
+        eq([run.nodeId, R.phase(run)], [id, 'garage'], `seed ${seed} ${route}: the Crossing made opens its garage`);
+        run = reload(run);
+        must(R.garage(run).vehicles.some((v) => v.usable) && R.pickVehicle(run, 0, 'runner').ok, 'the garage');
+        R.setOut(reload(run));
+        R.setOut(run);
+        run = reload(run);
+        eq([R.phase(run), R.briefing(run).vehicles[0].id, R.briefing(run).place.big], ['briefing', 'runner', true], 'the briefing after a reload');
+        const m = R.beginMission(run);
+        must(m.archetype === 'crossing' && m.vehicles[0].type === 'runner' && !run.garage, 'the mission is not the Crossing picked for');
+        run = reload(run);
+        eq([R.phase(run), R.briefing(run).vehicles[0].id], ['mission', 'runner'], 'the mission after a reload');
+        n++;
+      }
+    });
+  });
+  return n + ' maps';
+});
+check('a save that parses but is not a run is refused, and every real save is taken', () => {
+  const good = R.serialize(R.start({ squad: ['cavitt', 'ossa'], seed: 5 }));
+  must(R.phase(R.deserialize(good)) === 'map', 'a fresh save does not load');
+  const bad = [
+    ['an empty object', () => ({})],
+    ['a version and a phase alone', () => ({ v: T.SAVE_VERSION, phase: 'map' })],
+    ['no pilots', (r) => ((r.heroes = []), r)],
+    ['six pilots', (r) => ((r.heroes = r.heroes.concat(r.heroes, r.heroes)), r)],
+    ['a card the engine does not know', (r) => ((r.heroes[0].cards[0] = 'no_such_card'), r)],
+    ['no map', (r) => (delete r.map, r)],
+    ['a stop that is not on the map', (r) => ((r.nodeId = 9999), r)],
+    ['a phase the game does not have', (r) => ((r.phase = 'shop'), r)],
+    ['a reward phase with no reward', (r) => ((r.phase = 'reward'), r)],
+    ['a haven phase with no haven', (r) => ((r.phase = 'haven'), r)],
+    ['an event phase with no event', (r) => ((r.phase = 'event'), r)],
+    ['a mission phase with no mission', (r) => ((r.phase = 'mission'), r)],
+    ['a garage phase with no garage', (r) => ((r.phase = 'garage'), r)],
+    ['a draft that never set out', (r) => ((r.phase = 'draft'), r)],
+  ];
+  bad.forEach(([what, make]) => {
+    let threw = '';
+    try {
+      R.deserialize(JSON.stringify(make(JSON.parse(good))));
+    } catch (e) {
+      threw = String(e.message);
+    }
+    must(/not a run that can be played/.test(threw), `${what} was taken as a run${threw ? ' (' + threw + ')' : ''}`);
+  });
+  ['null', '[]', '"run"', '12', '{'].forEach((json) => {
+    let threw = false;
+    try {
+      R.deserialize(json);
+    } catch (e) {
+      threw = true;
+    }
+    must(threw, 'a save of ' + json + ' was taken as a run');
+  });
+  // a save from a later version of the game is refused too, and marked: the page must not throw it away
+  let newer = null;
+  try {
+    R.deserialize(J(Object.assign(JSON.parse(good), { v: T.SAVE_VERSION + 1 })));
+  } catch (e) {
+    newer = e;
+  }
+  must(newer && newer.newer === true, 'a save from a newer game is not told apart from a broken one');
+  let broken = null;
+  try {
+    R.deserialize('{');
+  } catch (e) {
+    broken = e;
+  }
+  must(broken && !broken.newer, 'a broken save is taken for a newer one');
+  return bad.length + 5 + ' broken saves, 1 newer';
+});
+check('skirmish scaling by squad: foe vitality 60 / 100 / 150% (the Heart 45 / 100 / 170%), level -1 / 0 / +1, for either kit', () => {
+  const want = { 1: [60, 45, -1], 2: [100, 100, 0], 3: [150, 170, 1] };
+  let n = 0;
+  sealed(() => {
+    ['tier', 'start'].forEach((kit) =>
+      R.ARCHETYPES.forEach((a) =>
+        [1, 2, 3].forEach((tier) =>
+          [['cavitt'], ['cavitt', 'ossa'], ['cavitt', 'ossa', 'veil']].forEach((sq) => {
+            const s = R.skirmish(a, tier, sq, 77, { kit });
+            const b = R.briefing(s.run);
+            const w = want[sq.length];
+            eq([b.scale.foeHp, b.scale.foeLv], [a === 'boss' ? w[1] : w[0], w[2]], `${a} t${tier} x${sq.length}, kit ${kit}`);
+            const m = R.beginMission(s.run);
+            eq(m.foeHp || 100, b.scale.foeHp, 'the mission carries the scale');
+            if (kit === 'start') must(m.heroes.every((h) => h.cards.length === 6 && !h.gear.length), 'the starting kit grew');
+            n++;
+          }),
+        ),
+      ),
+    );
+  });
+  return n + ' specs';
+});
+check('LF.Run.text: around is not a beat, a hyphenated turn is not one, hp is vitality, the board is the site, an enemy is a foe', () => {
+  const t = R.text;
+  eq(t('It can turn its head almost all the way round.'), 'It can turn its head almost all the way around.', 'all the way round');
+  eq(t('Grab it anywhere and it turns round inside its skin.'), 'Grab it anywhere and it turns around inside its skin.', 'turns round');
+  eq(t("{A} leaves a silver trail round {B}'s bedroll."), "{A} leaves a silver trail around {B}'s bedroll.", 'a trail round');
+  eq(t('{A} darts round {B} and back.'), '{A} darts around {B} and back.', 'darts round');
+  eq(t('As round 2 begins, your track slides 1 extra column: what you played in round 1 comes home sooner.'), 'As beat 2 begins, your track slides 1 extra column: what you played in beat 1 comes home sooner.', 'a numbered round');
+  eq(t('foes ending the round there are Weakened 1'), 'foes ending the beat there are Weakened 1', 'the round');
+  eq(t('Hold a turn-and-bite ready: Thorns'), 'Hold a turn-and-bite ready: Thorns', 'turn-and-bite');
+  eq(t('{A} sips at something sweet and offers {B} a turn.'), '{A} sips at something sweet and offers {B} a turn.', 'a turn at the cup');
+  eq(t('your next hit this turn deals +1'), 'your next hit this beat deals +1', 'this turn');
+  eq(t('destroy an adjacent foe with 3 or fewer hp and salvage 1 ◇.'), 'destroy an adjacent foe with 3 or fewer vitality and salvage 1 omnicrystal.', 'hp');
+  eq(t('if that leaves it at 6 HP or less, bite again for 2.'), 'if that leaves it at 6 vitality or less, bite again for 2.', 'HP');
+  eq(t('The Heart, reassured, grows (+10 hp).'), 'The Heart, reassured, grows (+10 vitality).', '+10 hp');
+  eq(t('Reveal the whole board for 2 rounds and pinpoint the hidden objective.'), 'Reveal the whole site for 2 beats and pinpoint the hidden objective.', 'the whole board');
+  eq(t('Channel the valve three times (Interact ×3) before the flood takes the board'), 'Channel the valve three times (Interact ×3) before the flood takes the site', 'the board');
+  eq(t('Respec a hero', 1), 'Take back your pilot’s upgrade points', 'respec, solo');
+  eq(t('Respec a hero', 3), 'Take back one pilot’s upgrade points', 'respec, trio');
+  eq(t('Party strikes +1 for 2 turns; foes adjacent to you are Weakened 1.'), 'The squad strikes +1 for 2 beats; foes adjacent to you are Weakened 1.', 'a sentence that begins with the party');
+  eq(t('Wait it out inside: nothing can target you through the next enemy phase; heal 3.'), 'Wait it out inside: nothing can target you through the next downbeat; heal 3.', 'the enemy phase');
+  eq(t('Melee 2 and Anchor the foe for 1 rounds (it cannot move).'), 'Melee 2 and Anchor the foe for 1 beat (it cannot move).', 'one beat');
+  eq(t('Blur 1 nodes through foes and Shield 2.'), 'Blur 1 space through foes and Shield 2.', 'one space');
+  eq(t('Leave time: Haste: your track slides 1 extra columns.'), 'Leave time: Haste: your track slides 1 extra column.', 'one column');
+  eq(t('Hidden for 11 rounds, Weakened 1 for 2 rounds'), 'Hidden for 11 beats, Weakened 1 for 2 beats', 'eleven is not one');
+  eq(t('all heroes mint 1 AP at the start of their turns for 2 rounds'), 'all pilots mint 1 AP at the start of each beat for 2 beats', 'their turns');
+  // every card face at every level, every flavour line, every gear, vehicle, event and voice line
+  const all = [];
+  T.CARDS.forEach((c) => {
+    all.push(c.flavor);
+    ['P', 'E'].forEach((k) => {
+      for (let p = 0; p <= 3; p++) for (let e = 0; e <= 3; e++) all.push(typeof c[k].txt === 'function' ? c[k].txt(p, e) : c[k].txt);
+    });
+  });
+  T.GEAR.forEach((x) => all.push(x.desc, x.passive && x.passive.txt, ...(x.abilities || []).map((ab) => (typeof ab.txt === 'function' ? ab.txt(0, 0) : ab.txt))));
+  T.VEHICLES.forEach((v) => all.push(v.blurb, ...v.cards.map((c) => c.txt)));
+  Object.values(T.TERMINAL_LOG).flat().forEach((x) => all.push(x));
+  Object.values(T.VOICES).forEach((v) => Object.values(v).flat().forEach((x) => all.push(x)));
+  Object.values(T.MISSIONS).forEach((x) => all.push(x.blurb));
+  let n = 0;
+  all.filter(Boolean).forEach((src) => {
+    [1, 2, 3].forEach((k) => {
+      const out = t(src, k);
+      n++;
+      must(!/\b(rounds?|hero(es)?|bloodlines?|species|nodes?|hp|HP|UP)\b|◇/.test(out) && !/\b(enem(y|ies)|party)\b/i.test(out), 'still the turn game: ' + out);
+      must(!/(^|[^\d.])1 (extra )?(beats|spaces|columns)\b/.test(out), 'one of a thing, in the plural: ' + out);
+      must(!/\b(way|turns?|trail|tail|head) beat\b|\bbeat-and-/.test(out), 'a round that was not a count of time became a beat: ' + out);
+    });
+  });
+  return `23 lines, ${n} engine strings`;
 });
 
 console.log(`\n${checks - failed} of ${checks} checks passed, ${asserts} assertions`);

@@ -41,7 +41,7 @@
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const same = (from, to) => (from.charAt(0) === from.charAt(0).toUpperCase() ? cap(to) : to);
   /* words after which "round" is a count of time, not "around" */
-  const COUNTED = /^(this|every|each|the|a|per|next|last|one|that|of|at|in|same|whole|first|second|\d+)$/i;
+  const COUNTED = /^(this|every|each|the|a|per|next|last|one|that|of|at|in|as|same|whole|first|second|\d+)$/i;
 
   /**
    * An engine string in Landfall's words. `who` is the run, a squad size, or nothing (a pair).
@@ -61,6 +61,7 @@
     s = s.replace(/, both come away sharper \(\+2 UP each\)/g, n === 1 ? ' and comes away sharper (+2 UP)' : n === 2 ? ', both come away sharper (+2 UP each)' : ', all ' + many + ' come away sharper (+2 UP each)');
     s = s.replace(/\bTwo pilots can split up, and foes here\b/g, n === 1 ? 'Foes here' : cap(many) + ' pilots can split up, and foes here');
     s = s.replace(/\bEach player has brought a vehicle\b/g, n === 1 ? 'Your pilot has brought a vehicle' : 'Each pilot has brought a vehicle');
+    s = s.replace(/\bRespec a hero\b/g, n === 1 ? 'Take back your pilot’s upgrade points' : 'Take back one pilot’s upgrade points');
     if (n === 1) {
       s = s.replace(/\bOne hero\b/g, 'Your pilot').replace(/\bone hero\b/g, 'your pilot').replace(/\bA hero could\b/g, 'Your pilot could');
     }
@@ -71,14 +72,16 @@
     // the tabletop's shorthand for omnicrystals and upgrade points, spelled out
     s = s.replace(/\b1 ◇/g, '1 omnicrystal').replace(/(\d) ?◇/g, '$1 omnicrystals').replace(/◇/g, 'omnicrystals');
     s = s.replace(/\bEvery UP returns\b/g, 'Every upgrade point returns');
+    s = s.replace(/\b(?:hp|HP)\b/g, 'vitality');
+    // the board is a site on the land
+    s = s.replace(/\b(the|whole) board\b/g, '$1 site');
     s = s.replace(/\b1 UP\b/g, '1 upgrade point').replace(/(\d) UP\b/g, '$1 upgrade points');
 
-    // "round" meaning around, or circular: not a count of time
-    s = s.replace(/\b(walk(?:ed|s|ing)?|go(?:es|ing)?|went|ring|swing(?:s|ing)?|com(?:e|es|ing)|look(?:s|ed|ing)?) round\b/gi, '$1 around');
-    s = s.replace(/\b(\w+)(\s+)round(\s+)(a|an|the|by|it|them|its|their|your)\b/gi, (all, prev, a, b, next) =>
-      COUNTED.test(prev) ? all : prev + a + 'around' + b + next,
-    );
+    // "round" meaning circular or around, not a count of time: a round is a beat only after a word that counts
+    // one ("this round", "each round", "at round end", "3 rounds"); "all the way round" and "a trail round" are not
     s = s.replace(/\b(a|the) round (threshing|floor|table|hill|pool|tower|stone|hut|pit)\b/gi, '$1 circular $2');
+    s = s.replace(/\b(way|head|tail|trail) round\b/gi, '$1 around');
+    s = s.replace(/([A-Za-z0-9’']+)(\s+)round\b(?!-)/g, (all, prev, sp) => (COUNTED.test(prev) ? all : prev + sp + 'around'));
     // a round is a beat
     s = s.replace(/\bROUNDS\b/g, 'BEATS').replace(/\bROUND\b/g, 'BEAT');
     s = s.replace(/\b([Rr])ounds\b/g, (all, r) => same(r, 'beats'));
@@ -87,18 +90,25 @@
     s = s.replace(/\buntil your next turn\b/gi, (all) => same(all, 'until the next beat'));
     s = s.replace(/\bas your turn begins\b/gi, (all) => same(all, 'as each beat begins'));
     s = s.replace(/\byour next turn\b/gi, (all) => same(all, 'the next beat'));
-    s = s.replace(/\b(this|next|each|every|their|per|a|its)(\s+)turn\b/gi, '$1$2beat');
+    s = s.replace(/\b(this|next|each|every|their|per|its)(\s+)turn\b(?!-)/gi, '$1$2beat');
     s = s.replace(/\b(\d+|two|three|four|their)(\s+)turns\b/gi, '$1$2beats');
     // pilots, squads, clades, spaces
     s = s.replace(/\b([Hh])eroes\b/g, (all, h) => same(h, 'pilots'));
     s = s.replace(/\b([Hh])ero\b/g, (all, h) => same(h, 'pilot'));
-    s = s.replace(/\b(the|all|your|whole) party\b/gi, '$1 squad').replace(/\bparty (strikes?|members?)\b/gi, 'squad $1');
+    s = s.replace(/\b(the|all|your|whole) party\b/gi, '$1 squad');
+    s = s.replace(/\bParty strikes\b/g, 'The squad strikes').replace(/\bparty (strikes?|members?)\b/g, 'squad $1');
+    // the foes act at the downbeat; a foe is never an "enemy"
+    s = s.replace(/\bthrough the next enemy phase\b/g, 'through the next downbeat').replace(/\benemy phase\b/g, 'downbeat');
+    s = s.replace(/\b([Ee])nemies\b/g, (all, c) => same(c, 'foes')).replace(/\b([Ee])nemy\b/g, (all, c) => same(c, 'foe'));
+    s = s.replace(/\bat the start of their beats\b/g, 'at the start of each beat');
     s = s.replace(/\b([Bb])loodlines\b/g, (all, b) => same(b, 'clades'));
     s = s.replace(/\b([Bb])loodline\b/g, (all, b) => same(b, 'clade'));
     s = s.replace(/\btheir species\b/g, 'their clades').replace(/\bspecies\b/g, 'clade');
     s = s.replace(/\bheight nodes\b/g, 'high ground');
     s = s.replace(/\b([Nn])odes\b/g, (all, c) => same(c, 'spaces'));
     s = s.replace(/\b([Nn])ode\b(?! of the Heart)/g, (all, c) => same(c, 'space'));
+    // one of a thing is one
+    s = s.replace(/(^|[^\d.])1 (extra )?(beat|space|column)s\b/g, '$11 $2$3');
     return s;
   }
 
@@ -135,7 +145,8 @@
     if (!out.length) throw new Error('LF.Run: a squad needs 1 to 3 of the pre-made pilots: ' + T.PREBUILTS.map((p) => p.id).join(', '));
     return out.slice(0, 3);
   }
-  const lf = (run) => run.lf || (run.lf = { v: 1, mode: 'run', flown: 0, brief: null, path: [] });
+  const newLf = (modeName, brief, path) => ({ v: 1, mode: modeName, flown: 0, brief: brief || null, path: path || [], evWho: null });
+  const lf = (run) => run.lf || (run.lf = newLf('run'));
   /** The stops the squad has chosen, in order. A save from before the list was kept has none: every done stop then. */
   function pathOf(run) {
     const l = run.lf;
@@ -174,7 +185,7 @@
     const T = E();
     const run = draft(opts.seed, opts.squad, opts.tide, opts.route);
     T.startMap(run);
-    run.lf = { v: 1, mode: 'run', flown: 0, brief: null, path: [] };
+    run.lf = newLf('run');
     ensureCrossing(run);
     return run;
   }
@@ -314,7 +325,12 @@
       vehicles: null,
       scale: { foeHp: spec.foeHp || 100, foeLv: spec.foeLv || 0 },
     };
-    if (spec.vehicles) v.vehicles = spec.vehicles.map((id, i) => ({ pilot: run.heroes[i] ? run.heroes[i].name : '', id, name: T.VEHICLE_BY[id].name }));
+    if (spec.vehicles) {
+      // a vehicle with none of its own ground on this site is left behind (a Diver where there is no water)
+      const kinds = {};
+      Object.keys(spec.board.nodes).forEach((id) => (kinds[spec.board.nodes[id].terrain || 'open'] = true));
+      v.vehicles = spec.vehicles.map((id, i) => ({ pilot: run.heroes[i] ? run.heroes[i].name : '', id, name: T.VEHICLE_BY[id].name, usable: T.VEHICLE_BY[id].ground.some((k) => kinds[k]) }));
+    }
     if (spec.park) v.park = spec.park.map((id) => ({ id, name: T.VEHICLE_BY[id].name }));
     return Object.assign(v, extra || {});
   }
@@ -514,7 +530,7 @@
       // what the mission holds now, where it differs from the spec it was made from
       v.title = m.title || v.title;
       if (m.vehicles && m.vehicles.length && !spec.park)
-        v.vehicles = m.vehicles.filter((x) => x.owner != null).map((x) => ({ pilot: run.heroes[x.owner] ? run.heroes[x.owner].name : '', id: x.type, name: T.VEHICLE_BY[x.type].name }));
+        v.vehicles = m.vehicles.filter((x) => x.owner != null).map((x) => ({ pilot: run.heroes[x.owner] ? run.heroes[x.owner].name : '', id: x.type, name: T.VEHICLE_BY[x.type].name, usable: true }));
       return v;
     }
     const p = pendingSpec(run);
@@ -589,6 +605,10 @@
       // the Heart's "every pilot standing" is true for a squad of any size (the engine tests for exactly two)
       if (b.id === 'both') b.achieved = m.heroes.every((h) => !h.downed && h.hp > 0);
       b.achieved = !!m.won && !!b.achieved;
+    });
+    // the land the squad stood on is gone with the mission: where each pilot stood is not part of the run
+    run.heroes.forEach((h) => {
+      delete h.lf;
     });
     if (mode(run) === 'proving') {
       // the Proving Ground pays nothing and records nothing
@@ -896,6 +916,9 @@
     const n = run.heroes.length;
     const fl = flown(run);
     const fu = ev.followup;
+    // what the choice did to "one pilot" it did to the pilot who took it: the result says who
+    const who = run.lf && run.lf.evWho != null ? run.heroes[run.lf.evWho] : null;
+    const named = (s) => (who ? s.replace(/\b(?:one|your) pilot\b/gi, who.name) : s);
     let follow = null;
     if (fu) {
       follow = { kind: fu.kind, done: !!fu.done || fu.kind === 'respec' };
@@ -925,7 +948,7 @@
         return { i, label: text(o.label, n), cost, can: crystals(run) >= cost, onePilot: !!(o.fx && (o.fx.damageOne || o.fx.respec || o.fx.tradeCard)) };
       }),
       resolved: !!ev.resolved,
-      result: ev.resolved ? text(ev.result, n) : '',
+      result: ev.resolved ? named(text(ev.result, n)) : '',
       followup: follow,
       canLeave: !!ev.resolved && (!follow || follow.done),
     };
@@ -935,9 +958,13 @@
     const T = E();
     if (phase(run) !== 'event') return { ok: false, why: 'There is no event here.' };
     if (run.event.resolved) return { ok: false, why: 'The choice is made.' };
-    if (!run.event.def.options[optIdx]) return { ok: false, why: 'No such choice.' };
-    const r = T.resolveEvent(run, +optIdx, flown(run));
-    return r.ok ? { ok: true } : { ok: false, why: 'Not enough omnicrystals.' };
+    const opt = run.event.def.options[optIdx];
+    if (!opt) return { ok: false, why: 'No such choice.' };
+    const fl = flown(run);
+    const r = T.resolveEvent(run, +optIdx, fl);
+    if (!r.ok) return { ok: false, why: 'Not enough omnicrystals.' };
+    lf(run).evWho = opt.fx && (opt.fx.damageOne || opt.fx.respec || opt.fx.tradeCard) ? fl : null;
+    return { ok: true };
   }
   const followOf = (run, kind) => (phase(run) === 'event' && run.event.followup && run.event.followup.kind === kind && !run.event.followup.done ? run.event.followup : null);
   /** An event's offered trait, taken by pilot i. */
@@ -1064,9 +1091,48 @@
   const serialize = (run) => E().serializeRun(run);
   /** Read a save back. The mission, if one is in play, is run.mission; LF.attach(run.mission) rebuilds its land. */
   function deserialize(json) {
-    const run = E().deserializeRun(json);
-    lf(run);
+    let run;
+    try {
+      run = E().deserializeRun(json);
+    } catch (err) {
+      // the engine's own refusal (a newer save), or a parse that left nothing its migrations could read
+      const why = String((err && err.message) || err);
+      const e = new Error('LF.Run.deserialize: this save is not a run that can be played (' + why + ')');
+      e.newer = /newer version/.test(why); // a later game wrote it: it is not broken, and must not be thrown away
+      throw e;
+    }
+    const why = notARun(run);
+    if (why) throw new Error('LF.Run.deserialize: this save is not a run that can be played (' + why + ')');
+    const l = lf(run);
+    if (!Array.isArray(l.path)) l.path = pathOf(Object.assign({}, run, { lf: null }));
+    if (l.evWho === undefined) l.evWho = null;
+    if (!pilotAt(run, l.flown | 0)) l.flown = 0;
+    if (l.brief && !(l.brief.type === 'proving' || E().MISSIONS[l.brief.type])) l.brief = null;
     return run;
+  }
+  /** Why a parsed save cannot be played, or '' when it can. The engine only parses: it does not look. */
+  function notARun(run) {
+    const T = E();
+    const arr = Array.isArray;
+    if (!run || typeof run !== 'object') return 'nothing in it';
+    if (!['map', 'garage', 'mission', 'reward', 'haven', 'event', 'summary'].includes(run.phase)) return 'no phase this game has';
+    if (run.phase === 'mission' && !run.mission) return 'no mission';
+    if (run.phase === 'garage' && !run.garage) return 'no garage';
+    if (!arr(run.heroes) || run.heroes.length < 1 || run.heroes.length > 5) return 'no squad';
+    if (!run.heroes.every((h) => h && arr(h.cards) && h.up && typeof h.up === 'object' && h.maxHp > 0 && arr(h.species) && arr(h.gear) && h.stats)) return 'a pilot is incomplete';
+    if (!run.heroes.every((h) => h.cards.concat(h.reserve || []).every((id) => T.CARD[id]))) return 'a card this game does not have';
+    if (!run.map || !arr(run.map.rows) || !run.map.rows.length || !run.map.all) return 'no map';
+    if (!run.map.rows.every((row) => arr(row) && row.every((id) => run.map.all[id] && arr(run.map.all[id].next)))) return 'a broken map';
+    if (!arr(run.purses) || !run.purses.length || !arr(run.available) || !arr(run.history) || !run.stats || !run.party || !arr(run.party.owner)) return 'no purse, route or record';
+    if (!run.available.every((id) => run.map.all[id])) return 'a stop that is not on the map';
+    if (run.nodeId != null && !run.map.all[run.nodeId]) return 'a stop that is not on the map';
+    if (!T.TIDES[run.tide] || !T.LENGTHS[run.length]) return 'no wind or route length';
+    if (run.phase === 'reward' && !(run.lastReward && arr(run.lastReward.offers) && arr(run.lastReward.picked))) return 'no reward';
+    if (run.phase === 'haven' && !(run.haven && arr(run.haven.gear))) return 'no haven';
+    if (run.phase === 'event' && !(run.event && run.event.def && arr(run.event.def.options))) return 'no event';
+    if (run.garage && !arr(run.garage.picks)) return 'no garage';
+    if (run.mission && !(arr(run.mission.enemies) && arr(run.mission.bonus) && arr(run.mission.purses) && run.mission.stats)) return 'a broken mission';
+    return '';
   }
 
   /* ───────────────────────────── one mission on its own ───────────────────────────── */
@@ -1084,7 +1150,7 @@
     node.tier = tier;
     run.nodeId = run.map.current = node.id;
     run.available = [];
-    run.lf = { v: 1, mode: modeName, flown: 0, brief: { type, tier }, path: [node.id] };
+    run.lf = newLf(modeName, { type, tier }, [node.id]);
     return run;
   }
   /**

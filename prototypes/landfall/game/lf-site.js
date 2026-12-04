@@ -55,7 +55,7 @@
     GAP_FLOOR: 0.75, // of r: half-width of a trench floor (0.6 SPACE across)
     GAP_TOP: 1.06, // of r: half-width at the lip
     GAP_LEN: 0.55, // of r: half-length of a lone gap's trench
-    FLOOD_BASE: 0.05, // level of a flood's source pads, lowered if the board needs the room
+    FLOOD_BASE: 0.05, // level of a flood's d 0 (a pad wet from the start), lowered if the board needs the room
     FLOOD_TOP: 0.215, // no planned height above this
     RISE_FROM: 0.055, // outside the board the land of a flood site starts to rise this far out ...
     RISE_SLOPE: 0.3, // ... at this slope ...
@@ -73,7 +73,11 @@
     BACK_FROM: 0.01, // outside the fence the backdrop relief fades in from here ...
     BACK_FULL: 0.11, // ... to here
     SLOT: 3.2, // in PILOT_R: distance between two units set down on one pad
-    RAMP_RUN: 0.9, // in SPACE: longest ground run of a recorded ramp line
+    RAMP_RUN: 0.9, // in SPACE: how far past the cliff's foot a recorded ramp line starts, if no pad is nearer
+    RAMP_MIN: 0.5, // in SPACE: a ramp line shorter than this is too steep to be the first choice
+    RAMP_TURN: Math.PI / 12, // radians: the step a ramp line is turned by when the straight way is not clear
+    RAMP_CLEAR: 0.25, // of r: a ramp line keeps this far off the foot of any other plateau
+    RAMP_IN: 0.01, // a ramp line starts this far inside the fence
     Y_MIN: 0.0005,
     Y_MAX: 0.2495,
   };
@@ -313,7 +317,7 @@
   function author(site) {
     land();
     const nat = natural(site.seed);
-    const L = layout(site);
+    const L = layoutOf(site); // worked out afresh: the land must follow the site as it is now
     const LEDGE = K('LEDGE_H');
     const FS = K('FLOOD_STEP');
     const flood = isFlood(site);
@@ -322,7 +326,11 @@
     const W0 = site.water0;
     const fence = site.fence;
     const H = new Float32Array(N2);
-    if (!L.ground.length) return new Float32Array(nat.H0);
+    if (!L.ground.length) {
+      // nothing to lay: the natural land, held inside the range every other site keeps
+      for (let i = 0; i < N2; i++) H[i] = clamp(nat.H0[i], TUNE.Y_MIN, TUNE.Y_MAX);
+      return H;
+    }
 
     // 1. each cell takes the level of its nearest ground pad; a blur turns the cells' steps into slopes
     const V = new Float32Array(N2);
@@ -456,7 +464,7 @@
   /* ───────────── building a site from a spec ───────────── */
   const idsOf = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]);
 
-  /** Flood sources and each ground node's walk distance from the nearest one (null where the flood cannot walk). */
+  /** Flood sources and the flood step that takes each ground node (none where the flood cannot walk). */
   function floodPlan(spec, nodes, byId, adj) {
     const hs = spec.hazardSpread;
     const walk = (n) => n && !n.height;
@@ -487,18 +495,21 @@
       if (best) src = [best.id];
     }
     src.sort((a, b) => a - b);
+    // d is the flood step that takes a node. A source that is a hazard node stands in the water from the
+    // start (0), as it hurts from the start at the table. A source that is not one (the origin of a flood yet
+    // to come, as under the Heart) is dry until the first step (1). Each walk edge from there is one more.
     const d = {};
-    let q = src.slice();
-    for (const id of q) d[id] = 0;
-    while (q.length) {
-      const next = [];
-      for (const id of q)
-        for (const o of adj[id] || [])
-          if (d[o] == null && walk(byId[o])) {
-            d[o] = d[id] + 1;
-            next.push(o);
+    for (const id of src) d[id] = byId[id].hazard ? 0 : 1;
+    for (let moved = true; moved; ) {
+      moved = false;
+      for (const n of nodes) {
+        if (d[n.id] == null) continue;
+        for (const o of adj[n.id] || [])
+          if (walk(byId[o]) && (d[o] == null || d[o] > d[n.id] + 1)) {
+            d[o] = d[n.id] + 1;
+            moved = true;
           }
-      q = next;
+      }
     }
     let dMax = 0;
     for (const k of Object.keys(d)) if (d[k] > dMax) dMax = d[k];
@@ -521,6 +532,8 @@
     const byId = {};
     for (const n of nodes) byId[n.id] = n;
     const warn = [];
+    // T.missionSpec returns the seed beside the spec, not in it: without one every mission would get one land
+    if (spec.seed == null && opts.seed == null) warn.push('no seed given: the land is that of seed 1');
 
     // 1. pads: node (x, y) -> map (x, z); columns run west to east
     let x0 = Infinity;
@@ -606,7 +619,7 @@
     let flood = { step: 0, on: false, max: 0, base: 0, sources: [] };
 
     if (spec.hazardSpread && ground.length) {
-      // 2a. a flood: levels step up with the walk distance from the nearest source
+      // 2a. a flood: levels step up with d, the flood step that takes each pad
       const fp = floodPlan(spec, nodes, byId, adj);
       const need = (fp.dMax + 1 + 0.3) * FS + LEDGE + (high.length ? 0 : -LEDGE);
       let base = Math.min(TUNE.FLOOD_BASE, TUNE.FLOOD_TOP - need);
@@ -794,19 +807,67 @@
     const TL = land();
     const groundY = (x, z) => r6(TL.bilinear(H0, x, z));
 
-    // 3b. for each climb, the line a raised ramp would follow, from the ground up to the plateau's edge
+    // 3b. for each climb, the line a raised ramp would follow: from the ground up to the rim of the flat top.
+    //     Straight at the ground pad if that way is clear, else turned a step at a time to either side until
+    //     the line and the walk to its foot keep off every other plateau, out of trenches and pools, and in
+    //     the fence. It ends on the first ground pad it comes to, so it never buries a pad beyond its foot.
+    const footOf = (p) => TUNE.FOOT * p.r;
+    const roomTo = (v, u, lo, hi) => (u > 0 ? (hi - v) / u : u < 0 ? (lo - v) / u : Infinity);
     for (const [a, b] of climbPairs) {
       const pa = pads[a];
       const pb = pads[b];
-      const L = dist(pa, pb) || 1e-6;
-      const ux = (pa.x - pb.x) / L;
-      const uz = (pa.z - pb.z) / L;
-      const lip = TUNE.TOP * pb.r * 0.9; // just inside the flat top
-      const run = Math.min(L - lip, TUNE.FOOT * pb.r - lip + TUNE.RAMP_RUN * SPACE);
-      const from = { x: r6(pb.x + ux * (lip + run)), z: r6(pb.z + uz * (lip + run)) };
+      const th0 = Math.atan2(pa.z - pb.z, pa.x - pb.x);
+      const rim = TUNE.TOP * pb.r;
+      const turns = Math.floor(Math.PI / TUNE.RAMP_TURN);
+      let line = null;
+      let straight = null;
+      for (let k = 0; k <= 2 * turns && !line; k++) {
+        const th = th0 + ((k + 1) >> 1) * (k & 1 ? 1 : -1) * TUNE.RAMP_TURN;
+        const ux = Math.cos(th);
+        const uz = Math.sin(th);
+        let end = footOf(pb) + TUNE.RAMP_RUN * SPACE; // measured from the plateau's centre
+        for (const q of ground) {
+          const t = (q.x - pb.x) * ux + (q.z - pb.z) * uz;
+          if (t > rim && t < end && Math.abs((q.x - pb.x) * uz - (q.z - pb.z) * ux) < q.r) end = t;
+        }
+        end = Math.max(
+          rim,
+          Math.min(
+            end,
+            roomTo(pb.x, ux, fence.x0, fence.x1) - TUNE.RAMP_IN,
+            roomTo(pb.z, uz, fence.z0, fence.z1) - TUNE.RAMP_IN,
+          ),
+        );
+        const fx = pb.x + ux * end;
+        const fz = pb.z + uz * end;
+        const tx = pb.x + ux * rim;
+        const tz = pb.z + uz * rim;
+        let ok = end - rim >= TUNE.RAMP_MIN * SPACE;
+        for (const o of high) {
+          if (o === pb) continue;
+          if (distSeg(o.x, o.z, tx, tz, fx, fz) < footOf(o) + TUNE.RAMP_CLEAR * o.r) ok = false; // the ramp
+          if (distSeg(o.x, o.z, pa.x, pa.z, fx, fz) < footOf(o)) ok = false; // the walk to its foot
+        }
+        if (distSeg(pb.x, pb.z, pa.x, pa.z, fx, fz) < footOf(pb) - 1e-9) ok = false; // nor round its own cliff
+        const holed = (kind) => (kind === 'water' || kind === 'gap') && kind !== pa.kind;
+        for (let i = 0; i <= 8 && ok; i++) {
+          const f = i / 8;
+          if (holed(S.kindAt(site, tx + (fx - tx) * f, tz + (fz - tz) * f))) ok = false; // the ramp
+          if (holed(S.kindAt(site, pa.x + (fx - pa.x) * f, pa.z + (fz - pa.z) * f))) ok = false; // the walk
+        }
+        const cand = { fx, fz, tx, tz, len: end - rim };
+        if (k === 0) straight = cand;
+        if (ok) line = cand;
+      }
+      if (!line) {
+        line = straight;
+        warn.push('no clear line for a ramp from ' + pa.label + ' up to ' + pb.label + ': it runs straight at the pad');
+      }
+      const from = { x: r6(line.fx), z: r6(line.fz) };
       from.y = groundY(from.x, from.z);
-      const to = { x: r6(pb.x + ux * lip), z: r6(pb.z + uz * lip), y: pb.y };
-      site.climbs.push({ a, b, from, to, len: r6(run), rise: r6(to.y - from.y) });
+      const to = { x: r6(line.tx), z: r6(line.tz), y: pb.y };
+      const len = Math.max(line.len, 1e-6);
+      site.climbs.push({ a, b, from, to, len: r6(len), rise: r6(to.y - from.y), grade: r6((to.y - from.y) / len) });
     }
 
     // 5. scour: hazard nodes that are not a flood's sources, and any the spec lists itself
@@ -896,8 +957,12 @@
   S.padOf = function (site, nodeId) {
     return site.pads[nodeId] || null;
   };
+  /** The pad a point belongs to: a height pad on it (inside its radius), else the nearest ground pad. */
   S.nearestPad = function (site, x, z) {
-    const n = nearestOf(layout(site).pads, x, z);
+    const L = layout(site);
+    // at the foot of a cliff a body stands on the ground, however near the plateau's middle is
+    for (const p of L.high) if (Math.hypot(p.x - x, p.z - z) <= p.r) return p.id;
+    const n = nearestOf(L.ground.length ? L.ground : L.pads, x, z);
     return n ? n.pad.id : null;
   };
   /** The ground a vehicle meets at a point, as authored: 'open' | 'rough' | 'water' | 'gap'. The flood is not ground. */
@@ -982,16 +1047,21 @@
     site.waterY = r6(site.water0 + f.step * K('FLOOD_STEP'));
     return true;
   };
-  /** A scour disc added in play (a foe that fouls the ground): on a node, or at a point with its ground height. */
+  /**
+   * A scour disc added in play (a foe that fouls the ground): on a node, or at a point { x, z }. Its height is
+   * the one given, else the pad's level on a node and the ground as authored at a point. Null for anything else.
+   */
   S.addScour = function (site, at, y) {
-    const p = typeof at === 'object' ? at : site.pads[at];
-    if (!p) return null;
+    const onNode = !(at && typeof at === 'object');
+    const p = onNode ? site.pads[at] : at;
+    if (!p || typeof p.x !== 'number' || typeof p.z !== 'number' || !isFinite(p.x) || !isFinite(p.z)) return null;
+    const given = typeof y === 'number' && isFinite(y);
     const disc = {
       x: p.x,
       z: p.z,
       r: K('SCOUR_R'),
-      y: typeof y === 'number' ? y : p.y,
-      node: typeof at === 'object' ? null : p.id,
+      y: given ? y : onNode ? p.y : r6(land().bilinear(authored(site), p.x, p.z)),
+      node: onNode ? p.id : null,
     };
     site.scour.push(disc);
     return disc;

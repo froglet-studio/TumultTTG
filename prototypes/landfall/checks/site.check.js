@@ -4,15 +4,19 @@
  * The site generator (game/lf-site.js) against its contract: docs/DESIGN.md section 3, docs/ARCHITECTURE.md
  * (m.lf.site) and docs/site.md.
  *
- *   node checks/site.check.js             all 18 samples at their own seed and 5 more, then every atlas page
- *   node checks/site.check.js --quick     the samples at their own seed and 1 more; no engine-made specs
- *   node checks/site.check.js cascade     only the samples whose name holds the word
+ *   node checks/site.check.js             all 18 samples at their own seed and 5 more, every atlas page, then
+ *                                         40 seeded specs for each archetype
+ *   node checks/site.check.js --quick     the samples at their own seed and 1 more, 8 seeded specs an archetype;
+ *                                         no atlas sweep
+ *   node checks/site.check.js cascade     only the samples and archetypes whose name holds the word
  *
  * One line per assertion: how many cases it held for and the worst number seen, or the cases it failed for.
  * Lines that start "info" report a number without judging it. Exits 1 if any assertion failed.
  */
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
+const { spawnSync } = require('child_process');
 const load = require('./load.js');
 
 const args = process.argv.slice(2);
@@ -28,6 +32,8 @@ const K = Object.assign(
     PILOT_R: 0.006,
     SLOPE_FREE: 0.35,
     SLOPE_MAX: 1.4,
+    CLIMB: 0.2,
+    JOG: 0.04,
     LEDGE_H: 0.035,
     FLOOD_STEP: 0.012,
     SCOUR_R: 0.036,
@@ -113,8 +119,294 @@ function disc(H, x, z, r) {
   return out;
 }
 const walkable = (p) => !p.height && (p.kind === 'open' || p.kind === 'rough');
+function distSeg(px, pz, ax, az, bx, bz) {
+  const vx = bx - ax;
+  const vz = bz - az;
+  const l2 = vx * vx + vz * vz;
+  const t = l2 > 0 ? Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / l2)) : 0;
+  return Math.hypot(px - ax - vx * t, pz - az - vz * t);
+}
 
-/** The flood's sources and distances worked out here, from the spec alone, as the task words them. */
+/* ───────────── a second look, written without reading how the land is made ─────────────
+   A walker with ARCHITECTURE's slope tax, the walk graph on the real ground, the ramp lines raised, and the
+   Crossing's ground kinds. Run on every site of this check, the 40 seeded specs an archetype included. */
+const STRIDE = K.JOG / 30; // what a jogging pilot covers in one tick
+/** The share of full speed on a slope (rise over run): all of it up to SLOPE_FREE, falling to CLIMB at SLOPE_MAX. */
+const pace = (sl) =>
+  sl <= K.SLOPE_FREE
+    ? 1
+    : sl >= K.SLOPE_MAX
+      ? K.CLIMB
+      : 1 - ((1 - K.CLIMB) * (sl - K.SLOPE_FREE)) / (K.SLOPE_MAX - K.SLOPE_FREE);
+/** A walker along a line of length L over heights hAt(f), f in 0..1: its time over its flat time, and the worst slope. */
+function walker(L, hAt) {
+  const n = Math.max(1, Math.ceil(L / STRIDE));
+  let cost = 0;
+  let worst = 0;
+  let prev = hAt(0);
+  for (let i = 1; i <= n; i++) {
+    const h = hAt(i / n);
+    const sl = Math.abs(h - prev) / (L / n);
+    if (sl > worst) worst = sl;
+    cost += 1 / pace(sl);
+    prev = h;
+  }
+  return { cost: cost / n, worst };
+}
+const along = (H, ax, az, bx, bz) => (f) => TL.bilinear(H, ax + (bx - ax) * f, az + (bz - az) * f);
+const ON_FOOT = ['lever', 'valve', 'cache', 'crate', 'dock', 'mark', 'beacon'];
+
+function probe(tag, spec, site, H, type) {
+  const P = site.pads;
+  const pads = padsOf(site);
+  const flood = site.flood.max > 0;
+
+  // 1. a walker along every walk edge, and which edges a pilot can use at flood step 0
+  const foot = {};
+  for (const [a, b] of site.edges) {
+    const pa = P[a];
+    const pb = P[b];
+    if (!walkable(pa) || !walkable(pb)) continue;
+    const where = tag + ' ' + pa.label + '-' + pb.label;
+    const L = Math.hypot(pa.x - pb.x, pa.z - pb.z);
+    const w = walker(L, along(H, pa.x, pa.z, pb.x, pb.z));
+    check(
+      pa.kind === 'open' && pb.kind === 'open'
+        ? 'walker: a walk edge between two open pads costs at most 2.5 times its flat time'
+        : 'walker: a walk edge with a rough end costs at most 2.5 times its flat time',
+      w.cost <= 2.5,
+      where,
+      w.cost,
+    );
+    check(
+      "walker: no walk edge between two walkable pads asks for a climb (slope under SLOPE_MAX at a pilot's stride)",
+      w.worst < K.SLOPE_MAX,
+      where,
+      w.worst,
+    );
+    const n = Math.max(1, Math.ceil(L / 0.0025));
+    let deep = 0;
+    let hole = false;
+    for (let i = 0; i <= n; i++) {
+      const x = pa.x + ((pb.x - pa.x) * i) / n;
+      const z = pa.z + ((pb.z - pa.z) * i) / n;
+      deep = Math.max(deep, site.water0 - TL.bilinear(H, x, z));
+      const kind = Site.kindAt(site, x, z);
+      if (kind === 'water' || kind === 'gap') hole = true;
+    }
+    check(
+      'on foot: a walk edge between two walkable pads runs through no pool or trench (kindAt) and no water over 0.5 m deep at step 0',
+      !hole && deep <= 0.005,
+      where,
+      deep,
+    );
+    if (!hole && deep <= 0.005 && w.worst < K.SLOPE_MAX) {
+      (foot[a] = foot[a] || []).push(b);
+      (foot[b] = foot[b] || []).push(a);
+    }
+  }
+
+  // 2. reach on foot from the first start
+  const starts = (spec.starts || []).filter((id) => P[id]);
+  const seen = new Set();
+  if (starts.length) {
+    const lost = [];
+    if (walkable(P[starts[0]])) seen.add(starts[0]);
+    const q = [...seen];
+    while (q.length) {
+      const id = q.pop();
+      for (const o of foot[id] || [])
+        if (!seen.has(o)) {
+          seen.add(o);
+          q.push(o);
+        }
+    }
+    for (const id of starts) if (!seen.has(id)) lost.push('start ' + P[id].label);
+    for (let i = 0; i < 5; i++) {
+      const at = Site.startPos(site, spec, i);
+      if (site.water0 - TL.bilinear(H, at.x, at.z) > 0.005) lost.push('pilot ' + i + ' is set down in deep water');
+    }
+    for (const q2 of site.props)
+      if (ON_FOOT.includes(q2.kind) && !seen.has(q2.node)) lost.push(q2.id + ' on ' + P[q2.node].label);
+    check(
+      'on foot: every start and every lever, valve, cache, crate, dock, mark and beacon is reached from a start by walk edges at flood step 0',
+      !lost.length,
+      tag,
+      null,
+      lost.join(', '),
+    );
+  }
+
+  // 3. the ramp lines, raised: the land with the straight line from `from` up to `to` laid on it
+  const ramps = {};
+  for (const c of site.climbs) {
+    const hp = P[c.b];
+    const lp = P[c.a];
+    const where = tag + ' ' + lp.label + ' up to ' + hp.label;
+    const L = Math.hypot(c.to.x - c.from.x, c.to.z - c.from.z);
+    const ground = along(H, c.from.x, c.from.z, c.to.x, c.to.z);
+    const raised = (f) => Math.max(ground(f), c.from.y + (c.to.y - c.from.y) * f);
+    const w = walker(L, raised);
+    // the line ends at the top's height on the rim of the flat top; the grid rounds a cliff's edge, so the
+    // ground under that very point may lie a step (STEP_UP, 0.4 m) low; half a cell further in it is the top
+    const inX = c.to.x + ((c.to.x - c.from.x) / L) * (0.5 / N);
+    const inZ = c.to.z + ((c.to.z - c.from.z) / L) * (0.5 / N);
+    const meets =
+      Math.hypot(c.to.x - hp.x, c.to.z - hp.z) <= 0.78 * hp.r + 2e-6 &&
+      c.to.y === hp.y &&
+      Math.abs(raised(1) - hp.y) <= 1e-6 &&
+      Math.abs(TL.bilinear(H, inX, inZ) - hp.y) <= 0.003 &&
+      (flood || hp.y - TL.bilinear(H, c.to.x, c.to.z) <= 0.004);
+    let clear =
+      Site.inFence(site, c.from.x, c.from.z) && Math.abs(TL.bilinear(H, c.from.x, c.from.z) - c.from.y) <= 0.002;
+    let why = clear ? '' : 'its foot is outside the fence or off the ground';
+    for (const o of pads)
+      if (o.height && o !== hp) {
+        if (distSeg(o.x, o.z, c.from.x, c.from.z, c.to.x, c.to.z) < 1.22 * o.r) {
+          clear = false;
+          why = 'the line crosses plateau ' + o.label;
+        }
+        if (distSeg(o.x, o.z, lp.x, lp.z, c.from.x, c.from.z) < 1.22 * o.r) {
+          clear = false;
+          why = 'the walk to its foot crosses plateau ' + o.label;
+        }
+      }
+    for (let i = 0; i <= 16; i++) {
+      const kind = Site.kindAt(
+        site,
+        c.from.x + ((c.to.x - c.from.x) * i) / 16,
+        c.from.z + ((c.to.z - c.from.z) * i) / 16,
+      );
+      if ((kind === 'water' || kind === 'gap') && kind !== lp.kind) {
+        clear = false;
+        why = 'the line runs through a ' + (kind === 'gap' ? 'trench' : 'pool');
+      }
+    }
+    const legL = Math.hypot(lp.x - c.from.x, lp.z - c.from.z);
+    const leg = legL > 1e-6 ? walker(legL, along(H, lp.x, lp.z, c.from.x, c.from.z)) : { cost: 1, worst: 0 };
+    const up = meets && w.worst < K.SLOPE_MAX && w.cost <= 2.5;
+    const way = clear && leg.worst < K.SLOPE_MAX;
+    ramps[c.a + '>' + c.b] = up && way;
+    check(
+      'ramp: a recorded line ends on the flat top of its plateau, keeps off every other plateau, pool and trench, and starts on the ground in the fence',
+      meets && clear,
+      where,
+      null,
+      meets ? why : 'it does not meet the top',
+    );
+    if (!flood) {
+      check(
+        'ramp: raised on a site without a flood, the line is walked up to the top (slope under SLOPE_MAX all the way, at most 2.5 times its flat time)',
+        up,
+        where,
+        w.worst,
+        'worst slope ' + num(w.worst) + ', cost ' + num(w.cost),
+      );
+      check(
+        "ramp: the straight walk from its ground pad to the line's foot asks for no climb (slope under SLOPE_MAX)",
+        leg.worst < K.SLOPE_MAX,
+        where,
+        leg.worst,
+      );
+    } else
+      info(
+        'info: flood site, grade of a recorded ramp line (rise over run; no mission raises one there)',
+        c.grade,
+        where,
+      );
+  }
+
+  // 4. the Vault: its prop on the ledge, and the lever's ramp up to it
+  if (spec.objective && spec.objective.kind === 'vault') {
+    const v = site.props.find((q) => q.kind === 'vault');
+    const lever = site.props.find((q) => q.kind === 'lever');
+    const ledge = v ? P[v.node] : null;
+    const lines = ledge ? site.climbs.filter((c) => c.b === ledge.id) : [];
+    const want = (spec.board.climb || []).filter((e) => ledge && e.includes(ledge.id)).length;
+    check(
+      'vault: the vault prop stands on a height pad at the height of its top, and the lever on a pad reached on foot',
+      !!ledge &&
+        ledge.height &&
+        v.node === spec.objective.node &&
+        v.y === ledge.y &&
+        Math.abs(TL.bilinear(H, v.x, v.z) - ledge.y) <= 0.002 &&
+        !!lever &&
+        lever.node === spec.objective.leverNode &&
+        seen.has(lever.node),
+      tag,
+    );
+    check(
+      'vault: every climb edge of the ledge has a ramp line that, raised, is walked from its ground pad up to the ledge top',
+      lines.length >= 1 && lines.length === want && lines.every((c) => ramps[c.a + '>' + c.b]),
+      tag,
+      null,
+      lines
+        .filter((c) => !ramps[c.a + '>' + c.b])
+        .map((c) => P[c.a].label + ' up to ' + P[c.b].label)
+        .join(', '),
+    );
+  }
+
+  // 5. the Crossing: posts on foot, and the page's water and gaps on the land
+  if (type === 'crossing') {
+    const posts = site.props.filter((q) => q.kind === 'mark');
+    const lost = posts.filter((q) => !seen.has(q.node)).map((q) => P[q.node].label);
+    check(
+      'crossing: every post is reached on foot from a start without entering a water or gap pad',
+      posts.length > 0 && !lost.length,
+      tag,
+      null,
+      posts.length ? lost.join(', ') : 'no posts',
+    );
+    const nodes = Object.keys(spec.board.nodes).map((k) => spec.board.nodes[k]);
+    const ids = (kind) =>
+      JSON.stringify(
+        nodes
+          .filter((n) => !n.height && n.terrain === kind)
+          .map((n) => n.id)
+          .sort((a, b) => a - b),
+      );
+    const laid = (kind) => JSON.stringify(pads.filter((p) => p.kind === kind).map((p) => p.id));
+    let ok = true;
+    let why = '';
+    for (const kind of ['water', 'gap', 'rough'])
+      if (ids(kind) !== laid(kind)) {
+        ok = false;
+        why = kind + ' pads ' + laid(kind) + ', the spec has ' + ids(kind);
+      }
+    for (const p of pads) {
+      if (
+        p.kind === 'water' &&
+        !(Math.max(...disc(H, p.x, p.z, 0.6 * p.r)) < site.water0 - 0.01 && Site.kindAt(site, p.x, p.z) === 'water')
+      ) {
+        ok = false;
+        why = p.label + ' is not a pool over 1 m deep';
+      }
+      if (p.kind === 'gap' && !(TL.bilinear(H, p.x, p.z) < p.rimY - 0.05 && Site.kindAt(site, p.x, p.z) === 'gap')) {
+        ok = false;
+        why = p.label + ' is not a trench over 5 m deep';
+      }
+    }
+    const page = spec.page && T.PAGE_BY ? T.PAGE_BY[spec.page] : null;
+    if (page && page.ground === 'sea' && !pads.some((p) => p.kind === 'water')) {
+      ok = false;
+      why = 'a sea page without a water pad';
+    }
+    if (page && page.ground === 'land' && !pads.some((p) => p.kind === 'gap')) {
+      ok = false;
+      why = 'the land page without a gap';
+    }
+    check(
+      "crossing: the spec's water, gap and rough nodes are pools, trenches and rough pads on the land; the sea page has a pool, the land page a trench",
+      ok,
+      tag,
+      null,
+      why,
+    );
+  }
+}
+
+/** The flood's sources and the step that takes each node, worked out here from the spec alone. */
 function floodByHand(spec) {
   const nodes = Object.keys(spec.board.nodes)
     .map((k) => spec.board.nodes[k])
@@ -141,7 +433,7 @@ function floodByHand(spec) {
     src = [best.id];
   }
   const d = {};
-  src.forEach((id) => (d[id] = 0));
+  src.forEach((id) => (d[id] = by[id].hazard ? 0 : 1)); // a source that is no hazard is dry until the first step
   let grew = true;
   while (grew) {
     grew = false;
@@ -397,7 +689,7 @@ function checkSite(tag, spec, seed, opts) {
         ok = false;
         continue;
       }
-      const onTop = Math.hypot(c.to.x - hp.x, c.to.z - hp.z) <= 0.78 * hp.r && c.to.y === hp.y;
+      const onTop = Math.hypot(c.to.x - hp.x, c.to.z - hp.z) <= 0.78 * hp.r + 2e-6 && c.to.y === hp.y;
       const g = TL.bilinear(H, c.from.x, c.from.z);
       worst = Math.max(worst, Math.abs(g - c.from.y));
       const toward = Math.hypot(c.from.x - lp.x, c.from.z - lp.z) < Math.hypot(hp.x - lp.x, hp.z - lp.z);
@@ -407,7 +699,8 @@ function checkSite(tag, spec, seed, opts) {
         !toward ||
         !Site.inFence(site, c.from.x, c.from.z) ||
         !(c.rise > 0) ||
-        !(c.len > 0)
+        !(c.len > 0) ||
+        Math.abs(c.grade - c.rise / c.len) > 1e-4
       )
         ok = false;
     }
@@ -430,7 +723,7 @@ function checkSite(tag, spec, seed, opts) {
       JSON.stringify(site.flood.sources) + ' not ' + JSON.stringify(hand.src),
     );
     check(
-      'flood: every ground pad records d, its walk distance from the nearest source',
+      'flood: every ground pad records d, the step that takes it: walk edges from the nearest source, and one more if that source is no hazard node',
       pads.every((p) => (p.height ? p.d === undefined : p.d === (hand.d[p.id] != null ? hand.d[p.id] : hand.max + 2))),
       tag,
     );
@@ -440,7 +733,7 @@ function checkSite(tag, spec, seed, opts) {
       tag,
     );
     check(
-      'flood: the water starts 0.3 of a step over the sources, and the flood has max d + 1 steps',
+      'flood: the water starts 0.3 of a step over the level of d 0, and the flood has max d + 1 steps',
       Math.abs(site.water0 - (site.flood.base + 0.3 * K.FLOOD_STEP)) < 2e-6 &&
         site.waterY === site.water0 &&
         site.flood.step === 0 &&
@@ -861,6 +1154,55 @@ function checkSite(tag, spec, seed, opts) {
       if (Site.kindAt(site, p.x, p.z) !== p.kind) ok = false;
     }
     check('padOf, nearestPad and kindAt answer for every pad centre', ok && Site.padOf(site, -99) === null, tag);
+    for (const p of pads.filter((q) => q.height)) {
+      // on the top a body is on the height pad; at the foot of the cliff (1.3 radii out) it is on the ground
+      let onTop = true;
+      let below = true;
+      for (let j = 0; j < 16; j++) {
+        const a = (j / 16) * Math.PI * 2;
+        if (Site.nearestPad(site, p.x + Math.cos(a) * 0.75 * p.r, p.z + Math.sin(a) * 0.75 * p.r) !== p.id)
+          onTop = false;
+        const id = Site.nearestPad(site, p.x + Math.cos(a) * 1.3 * p.r, p.z + Math.sin(a) * 1.3 * p.r);
+        if (
+          site.pads[id].height &&
+          !pads.some((q) => q.height && q !== p && Math.hypot(q.x - p.x, q.z - p.z) < 2.3 * p.r)
+        )
+          below = false;
+      }
+      check(
+        'nearestPad: a height pad on its top, a ground pad at the foot of its cliff',
+        onTop && below,
+        tag + ' ' + p.label,
+      );
+    }
+    {
+      // a scour disc added in play is plain data wherever it is put, and lies on the ground it is put on
+      const live = clone(site);
+      const f = live.fence;
+      const px = f.x0 + (f.x1 - f.x0) * 0.37;
+      const pz = f.z0 + (f.z1 - f.z0) * 0.61;
+      const at = Site.addScour(live, { x: px, z: pz });
+      const on = Site.addScour(live, pads[0].id);
+      const set = Site.addScour(live, { x: px, z: pz }, 0.1);
+      const none = [Site.addScour(live, -99), Site.addScour(live, null), Site.addScour(live, { x: 'a', z: 0.5 })];
+      const why =
+        plain(live.scour, 'scour') ||
+        (live.scour.length !== site.scour.length + 3 ? 'three discs asked for, ' + live.scour.length + ' kept' : '') ||
+        (!at || at.node !== null || Math.abs(at.y - TL.bilinear(H, px, pz)) > 1e-6
+          ? 'a point: not on its ground'
+          : '') ||
+        (!on || on.node !== pads[0].id || on.y !== pads[0].y ? 'a node: not at its pad' : '') ||
+        (!set || set.y !== 0.1 ? 'a given height is not kept' : '') ||
+        (none.some((d) => d !== null) ? 'a place that is no place gave a disc' : '') ||
+        (JSON.stringify(clone(live.scour)) !== JSON.stringify(live.scour) ? 'not the same after JSON' : '');
+      check(
+        'addScour: a disc on a node or at a point is plain data on its ground; no place, no disc',
+        !why,
+        tag,
+        null,
+        why,
+      );
+    }
     if (pads.some((p) => p.kind === 'water' || p.kind === 'gap')) {
       // kindAt against the real land, on a grid inside the fence
       let water = 0;
@@ -913,6 +1255,47 @@ function checkSite(tag, spec, seed, opts) {
         );
     }
   }
+  probe(tag, spec, site, H, opts.type);
+  if (spec.hazardSpread) {
+    // at step 0 the water stands on the hazard nodes and nowhere else: a flood yet to come has drowned nothing
+    const wetNow = pads
+      .filter((p) => !p.height && Math.max(...disc(H, p.x, p.z, 0.6 * p.r)) < site.water0)
+      .map((p) => p.id);
+    const hazards = nodes.filter((n) => n.hazard && !n.height).map((n) => n.id);
+    check(
+      'flood: at step 0 the pads under water are the hazard nodes and no others',
+      JSON.stringify(wetNow) === JSON.stringify(hazards),
+      tag,
+      null,
+      JSON.stringify(wetNow) + ' not ' + JSON.stringify(hazards),
+    );
+  }
+  {
+    // stray water inside the fence at the start: none where no hazard node stands in it, none on a dry site
+    let under = 0;
+    let least = Infinity;
+    for (let iy = 0; iy < N; iy++)
+      for (let ix = 0; ix < N; ix++) {
+        if (!Site.inFence(site, ix / N, iy / N)) continue;
+        const h = H[iy * N + ix];
+        if (h < site.water0) under++;
+        if (h - site.water0 < least) least = h - site.water0;
+      }
+    if (flood && !pads.some((p) => p.d === 0))
+      check(
+        'flood: with no hazard node, no ground inside the fence is under water before the first step',
+        under === 0,
+        tag,
+        under,
+      );
+    if (!flood && !pads.some((p) => p.kind === 'water'))
+      check(
+        'no flood: no ground inside the fence lies under the water plane (1 m or more clear)',
+        least >= 0.01,
+        tag,
+        -least,
+      );
+  }
   return { site, world };
 }
 
@@ -950,7 +1333,7 @@ for (const f of files) {
   let first = null;
   for (const seed of [j.seed].concat(EXTRA_SEEDS)) {
     // the five extra seeds are the same for every sample: their natural land is made once and kept
-    const r = checkSite(name + ' seed ' + seed, j.spec, seed, { keepNatural: seed !== j.seed });
+    const r = checkSite(name + ' seed ' + seed, j.spec, seed, { keepNatural: seed !== j.seed, type: j.archetype });
     sites++;
     if (!r) continue;
     if (!first) first = r;
@@ -999,14 +1382,14 @@ if (!QUICK && !WORDS.length) {
   for (const [type, pageId, tier] of cases) {
     const run = T.newRun(1000 + n);
     const made = T.missionSpec(run, type, tier, pageId, null);
-    checkSite('engine ' + type + ' on ' + pageId + ' tier ' + tier, made.spec, made.seed);
+    checkSite('engine ' + type + ' on ' + pageId + ' tier ' + tier, made.spec, made.seed, { type });
     n++;
   }
   // boards without a page: the engine's own grids
   for (const type of small) {
     const spec = T.MISSIONS[type].gen(T.makeRng(500 + n), 2, T.TIDES.rising, null);
     spec.place = { gravity: 'normal', g: 1, weather: 'wind', wind: -1 };
-    checkSite('engine ' + type + ' on a grid', spec, 500 + n);
+    checkSite('engine ' + type + ' on a grid', spec, 500 + n, { type });
     n++;
   }
   // boards nobody has drawn yet: they must build, stay plain data and keep the land in range
@@ -1094,6 +1477,300 @@ if (!QUICK && !WORDS.length) {
     check('an odd board still builds: plain data, H0 in range, walkable pads flood in order', ok, name, null, why);
   }
   sites += n + odd.length;
+}
+
+/* ───────────── boards nobody would draw: made at random, they must still build ───────────── */
+if (!WORDS.length) {
+  let state = 99;
+  const next = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const pick = (a) => a[Math.floor(next() * a.length)];
+  const count = QUICK ? 40 : 200;
+  const title = count + ' random boards: ';
+  for (let it = 0; it < count; it++) {
+    const cols = 1 + Math.floor(next() * 7);
+    const rows = 1 + Math.floor(next() * 4);
+    const gap = pick([1, 1.2, 1.3, 0.75]);
+    const nodes = {};
+    const at = {};
+    let id = 1;
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++) {
+        const n = {
+          id,
+          x: c * gap + (next() - 0.5) * 0.2,
+          y: r * gap + (next() - 0.5) * 0.2,
+          zones: ['A'],
+          height: next() < 0.08,
+          spawn: next() < 0.1,
+          hazard: next() < 0.1,
+          objective:
+            next() < 0.2
+              ? { kind: pick(['mark', 'crate', 'dock', 'cache', 'lever', 'valve', 'beacon', 'vault']), el: 'M' }
+              : null,
+          start: false,
+          label: 'N' + id,
+        };
+        if (next() < 0.15) n.terrain = pick(['rough', 'water', 'gap', 'mud']);
+        nodes[id] = n;
+        at[c + ',' + r] = id++;
+      }
+    const edges = [];
+    const climb = [];
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++) {
+        const a = at[c + ',' + r];
+        if (c + 1 < cols && next() < 0.8) edges.push([a, at[c + 1 + ',' + r]]);
+        if (r + 1 < rows && next() < 0.8) edges.push([a, at[c + ',' + (r + 1)]]);
+        if (c + 1 < cols && r + 1 < rows && next() < 0.15) edges.push([a, at[c + 1 + ',' + (r + 1)]]);
+      }
+    for (let e = Math.floor(next() * 3); e > 0; e--) {
+      const c = Math.floor(next() * cols);
+      nodes[id] = {
+        id,
+        x: c * gap + next() - 0.5,
+        y: -0.9 - (next() < 0.3 ? 0.8 : 0),
+        zones: ['D'],
+        height: true,
+        spawn: false,
+        hazard: next() < 0.2,
+        objective: null,
+        start: false,
+        label: 'X' + id,
+      };
+      climb.push([at[c + ',0'], id]);
+      if (cols > 1 && next() < 0.5) climb.push([at[((c + 1) % cols) + ',0'], id]);
+      id++;
+    }
+    const ids = Object.keys(nodes).map(Number);
+    const spec = {
+      board: { nodes, edges, climb },
+      objective: {
+        kind: pick(['kill', 'hold', 'vault', 'find', 'salvage', 'valve', 'survey']),
+        node: pick(ids),
+        leverNode: pick(ids),
+        candidates: [pick(ids), pick(ids)],
+        real: pick(ids),
+        docks: [pick(ids)],
+      },
+    };
+    if (next() < 0.9) spec.starts = [pick(ids), pick(ids)];
+    if (next() < 0.5)
+      spec.place = {
+        gravity: pick(['light', 'normal', 'heavy']),
+        g: next() * 6,
+        weather: pick(['calm', 'wind', 'fog']),
+        wind: pick([-1, 0, 1]),
+      };
+    if (next() < 0.5) {
+      spec.hazardSpread = { dormant: next() < 0.3, delayed: 1 };
+      if (next() < 0.5) spec.hazardSpread.origin = pick(ids);
+    }
+    if (next() < 0.3) spec.spawns = [{ nodes: [pick(ids), 9999], every: 1 }];
+    const tag = 'random board ' + it + ' (' + cols + ' by ' + rows + ')';
+    const before = JSON.stringify(spec);
+    let why = '';
+    try {
+      const site = Site.build(spec, { seed: 1 + (it % 8) }); // eight lands, so the natural land is made once each
+      const json = JSON.stringify(site);
+      const w = Site.world(site);
+      let lo = Infinity;
+      let hi = -Infinity;
+      let nan = 0;
+      for (const v of w.H0) {
+        if (v !== v) nan++;
+        if (v < lo) lo = v;
+        if (v > hi) hi = v;
+      }
+      const bad = plain(site, 'site');
+      if (JSON.stringify(spec) !== before) why = 'the spec was changed';
+      else if (bad) why = bad;
+      else if (JSON.stringify(JSON.parse(json)) !== json) why = 'the site is not stable through JSON';
+      else if (nan || lo < 0 || hi > 0.25) why = 'H0 from ' + lo + ' to ' + hi + ', ' + nan + ' NaN';
+      for (const p of padsOf(site))
+        if (!(p.y >= 0 && p.y <= 0.25 && p.x - p.r >= 0 && p.x + p.r <= 1 && p.z - p.r >= 0 && p.z + p.r <= 1))
+          why = 'pad ' + p.label + ' is off the map or out of range';
+      for (const c of site.climbs)
+        if (!(c.len > 0) || !Site.inFence(site, c.from.x, c.from.z))
+          why = 'a ramp line has no length or starts outside the fence';
+      for (let i = 0; i < 5; i++) {
+        const p = Site.startPos(site, spec, i);
+        if (!p || !Site.inFence(site, p.x, p.z)) why = 'pilot ' + i + ' has no place inside the fence';
+      }
+      for (let i = 0; i < 20; i++) {
+        const x = next();
+        const z = next();
+        if (
+          !['open', 'rough', 'water', 'gap'].includes(Site.kindAt(site, x, z)) ||
+          !site.pads[Site.nearestPad(site, x, z)]
+        )
+          why = 'kindAt or nearestPad has no answer at ' + x + ', ' + z;
+      }
+      const live = JSON.parse(json);
+      let steps = 0;
+      while (Site.floodStep(live) && steps < 200) steps++;
+      if (steps !== site.flood.max) why = 'floodStep took ' + steps + ' steps, flood.max is ' + site.flood.max;
+      Site.forget(true);
+      if (!why && !sameGrid(w.H0, Site.heights(JSON.parse(json)))) why = 'H0 differs after JSON';
+    } catch (e) {
+      why = e.stack.split('\n').slice(0, 2).join(' ');
+    }
+    check(
+      title + 'each builds, stays plain data, keeps its land in range and its queries answered, and survives JSON',
+      !why,
+      tag,
+      null,
+      why,
+    );
+    sites++;
+  }
+}
+
+/* ───────────── seeded specs for each archetype, started cold and timed ───────────── */
+const digest = (world) => {
+  const h = crypto.createHash('sha256');
+  const bytes = (a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
+  h.update(bytes(world.H0));
+  for (const b of world.bands) h.update(bytes(b));
+  return h.digest('hex');
+};
+const kept = []; // a few sites for the fresh process below
+{
+  // the check's own generator of seeds: the same cases on every run
+  let state = 20261204;
+  const next = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const per = QUICK ? 8 : 40;
+  const title = per + ' seeds an archetype: ';
+  for (const type of Object.keys(T.MISSIONS)) {
+    if (WORDS.length && !WORDS.some((w) => type.includes(w))) continue;
+    const big = !!T.MISSIONS[type].big;
+    const pages = (big ? T.BIG_ATLAS : T.ATLAS).map((p) => p.id);
+    for (let i = 0; i < per; i++) {
+      const seed = Math.floor(next() * 4294967296) >>> 0;
+      const tier = 1 + Math.floor(next() * 3);
+      const pageId = big || next() < 0.7 ? pages[Math.floor(next() * pages.length)] : null;
+      const tide = next() < 0.5 ? 'rising' : 'flood';
+      const tag = type + ' on ' + (pageId || 'a grid') + ' tier ' + tier + ' seed ' + seed;
+      const spec = pageId
+        ? T.missionSpec(T.newRun(seed), type, tier, pageId, null).spec
+        : T.MISSIONS[type].gen(T.makeRng(seed), tier, T.TIDES[tide], null);
+      Site.forget(); // cold: the natural land of the seed is made again
+      const at = process.hrtime.bigint();
+      let site = null;
+      let world = null;
+      let threw = '';
+      try {
+        site = Site.build(spec, { seed });
+        world = Site.world(site);
+      } catch (e) {
+        threw = e.stack.split('\n').slice(0, 2).join(' ');
+      }
+      const ms = Number(process.hrtime.bigint() - at) / 1e6;
+      sites++;
+      check(title + 'build and world do not throw', !threw, tag, null, threw);
+      if (threw) continue;
+      check(title + 'build and world together take under 1.5 s, started cold (worst is in ms)', ms < 1500, tag, ms);
+      let nan = 0;
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (const v of world.H0) {
+        if (v !== v) nan++;
+        if (v < lo) lo = v;
+        if (v > hi) hi = v;
+      }
+      for (const b of world.bands) for (const v of b) if (v !== v) nan++;
+      check(
+        title + 'H0 and the bands hold no NaN, and H0 lies within 0..0.25',
+        nan === 0 && lo >= 0 && hi <= 0.25,
+        tag,
+        hi,
+        nan + ' NaN, ' + lo + ' to ' + hi,
+      );
+      const bad = plain(site, 'site');
+      check(
+        title + 'the site is plain data and every pad lies on the map, inside the fence, at a height within 0..0.25',
+        !bad &&
+          padsOf(site).every(
+            (p) =>
+              p.x - p.r >= 0 &&
+              p.x + p.r <= 1 &&
+              p.z - p.r >= 0 &&
+              p.z + p.r <= 1 &&
+              p.y >= 0 &&
+              p.y <= 0.25 &&
+              Site.inFence(site, p.x, p.z),
+          ),
+        tag,
+        null,
+        bad,
+      );
+      check(title + 'no warning from the generator', site.warn.length === 0, tag, null, site.warn.join('; '));
+      const want = digest(world);
+      Site.forget(true);
+      check(
+        title + 'world() of the site after JSON gives the same H0 and bands, bit for bit',
+        digest(Site.world(JSON.parse(JSON.stringify(site)))) === want,
+        tag,
+      );
+      probe(tag, spec, site, world.H0, type);
+      if (i < 2) kept.push({ tag, site: JSON.stringify(site), want, spec, seed });
+    }
+  }
+}
+
+/* ───────────── a fresh process with the land engine and lf-site.js alone ───────────── */
+if (kept.length) {
+  const child = `
+    const fs = require('fs'), vm = require('vm'), crypto = require('crypto');
+    for (const f of ${JSON.stringify([from.land, path.join(load.ROOT, 'game', 'lf-site.js')])})
+      vm.runInThisContext(fs.readFileSync(f, 'utf8'), { filename: f });
+    const input = JSON.parse(fs.readFileSync(0, 'utf8'));
+    const bytes = (a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
+    const out = input.sites.map((json) => {
+      const w = LF.Site.world(JSON.parse(json));
+      const h = crypto.createHash('sha256');
+      h.update(bytes(w.H0));
+      for (const b of w.bands) h.update(bytes(b));
+      return h.digest('hex');
+    });
+    const built = JSON.stringify(LF.Site.build(input.spec, { seed: input.seed }));
+    console.log(JSON.stringify({ T: typeof T, out, built }));
+  `;
+  // a spec on a land page builds the same site without the rules engine, but for the page's name
+  const land = kept.find((k) => k.spec.page && T.PAGE_BY[k.spec.page].ground === 'land') || kept[0];
+  const r = spawnSync(process.execPath, ['-e', child], {
+    input: JSON.stringify({ sites: kept.map((k) => k.site), spec: land.spec, seed: land.seed }),
+    encoding: 'utf8',
+    maxBuffer: 1 << 26,
+  });
+  let got = null;
+  try {
+    got = JSON.parse(r.stdout);
+  } catch (e) {
+    got = null;
+  }
+  check(
+    'a fresh process loads the land engine and lf-site.js alone (no rules engine)',
+    !!got && got.T === 'undefined',
+    'child process',
+    null,
+    String(r.stderr || '').split('\n')[0],
+  );
+  if (got) {
+    kept.forEach((k, i) =>
+      check(
+        'in that process, world() of a site saved as JSON gives the same H0 and bands, bit for bit',
+        got.out[i] === k.want,
+        k.tag,
+      ),
+    );
+    const mine = JSON.parse(land.site);
+    mine.pageName = null;
+    check(
+      "in that process, build() of a land page's spec gives the same site (but for the page's name)",
+      got.built === JSON.stringify(mine),
+      land.tag,
+    );
+  }
 }
 
 /* ───────────── the report ───────────── */

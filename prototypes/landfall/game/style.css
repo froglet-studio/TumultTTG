@@ -228,6 +228,17 @@ li.met b:first-child {
   padding: 6px 10px;
   background: rgba(224, 168, 58, 0.08);
 }
+.flag-inline {
+  display: block;
+  margin-top: 2px;
+  color: var(--warn);
+  font-size: 13px;
+}
+/* why a control beside it is switched off */
+.sub.why {
+  color: var(--warn);
+  margin: 8px 0 0;
+}
 .hint {
   border-left: 3px solid var(--glow);
   padding: 6px 10px;
@@ -1044,6 +1055,21 @@ dl.keys dd {
   box-shadow: inset 0 0 0 1px var(--warn);
   padding: 10px 14px;
   font-size: 14px;
+}
+.lf-notice > span {
+  min-width: 0;
+}
+.lf-notice > .btn {
+  flex: none;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+/* on a narrow screen the foot holds two rows of buttons: the notice goes to the top, clear of them */
+@media (max-width: 620px) {
+  .lf-notice {
+    bottom: auto;
+    top: 8px;
+  }
 }
 .lf-veil {
   position: fixed;

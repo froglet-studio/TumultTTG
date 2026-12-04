@@ -105,11 +105,32 @@ function auditInPage() {
   const dlg = document.querySelectorAll('#lf-ui .lf-dialog .btn-primary').length;
   if (dlg > 1) out.problems.push(dlg + ' lime buttons in one dialog');
   if (!document.querySelector('#lf-ui h1')) out.problems.push('no heading');
-  // a button's label must fit inside it
+  // a button's label must fit inside it, and no word of it may break across lines
   document.querySelectorAll('#lf-ui .btn').forEach((el) => {
     if (hidden(el)) return;
     if (el.scrollWidth > el.clientWidth + 2) out.problems.push('a label does not fit its button: "' + el.textContent.trim().slice(0, 40) + '"');
+    const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let t;
+    while ((t = tw.nextNode())) {
+      if (!t.nodeValue.trim() || /\s/.test(t.nodeValue.trim())) continue;
+      const range = document.createRange();
+      range.selectNodeContents(t);
+      const tops = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top / 4)));
+      if (tops.size > 1) out.problems.push('a one-word label is broken across lines: "' + t.nodeValue.trim() + '"');
+    }
   });
+  // the notice must not sit on the lime button
+  const note = document.querySelector('#lf-ui .lf-notice');
+  const lime = document.querySelector('#lf-ui main .btn-primary');
+  if (note && lime) {
+    const a = note.getBoundingClientRect();
+    const b = lime.getBoundingClientRect();
+    if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) out.problems.push('the notice covers the lime button');
+  }
+  // the turn game's words, and values that were never filled in, must not reach the page
+  const said = document.getElementById('lf-ui').innerText.replace('one round of the tabletop game', '');
+  const word = said.match(/\b(rounds?|hero(es)?|bloodlines?|species|nodes?|enem(y|ies)|undefined|NaN)\b|\bhp\b|◇|\[object/i);
+  if (word) out.problems.push('a word that should not reach the player: "' + said.slice(Math.max(0, word.index - 40), word.index + 30).replace(/\n/g, ' / ') + '"');
   return out;
 }
 
@@ -337,16 +358,33 @@ async function walk(browser, base, sizeName) {
           await act('playnow');
           await look('dialog-replace');
           if (!(await page.locator('#lf-ui .lf-dialog').count())) fail('Play now over a save did not ask first');
+          // a dialog is modal: the screen behind is inert, focus starts on the title (not on a button), Tab never reaches the screen behind
+          const dlg = await page.evaluate(() => {
+            const main = document.querySelector('#lf-ui > main');
+            const a = document.activeElement;
+            return { inert: !!(main && main.inert), on: a ? a.id || a.tagName : '', button: !!(a && a.tagName === 'BUTTON') };
+          });
+          if (!dlg.inert) fail('the screen behind an open dialog can still be used');
+          if (dlg.button || dlg.on !== 'lf-dialog-title') fail('an open dialog puts the keyboard on ' + dlg.on + ', not on its title');
+          for (let i = 0; i < 6; i++) {
+            await page.keyboard.press('Tab');
+            // past the last button the keyboard may go to the browser's own bar, as with any modal dialog; never to the page behind
+            if (await page.evaluate(() => !!document.activeElement.closest('#lf-ui > main'))) fail('Tab reached the screen behind the open dialog');
+          }
           await page.keyboard.press('Escape');
           if (await page.locator('#lf-ui .lf-dialog').count()) fail('Escape did not close the dialog');
+          if ((await page.evaluate(() => document.activeElement.getAttribute('data-act'))) !== 'playnow') fail('closing the dialog did not give the keyboard back to the control that opened it');
           await page.reload();
           await page.waitForSelector('#lf-ui main');
           await act('continue');
           await expect('map');
           await act('sel', String(plan.id));
         }
-        await act('course');
+        // a double click is one click: the second must not press whatever the first put under the pointer
+        await page.locator(sel('course')).first().dblclick({ delay: 40 });
         await notice(false);
+        const after = await screen();
+        if (after === 'mission' || after === 'map') fail('a double click on Set course left the ' + after + ' screen showing');
         stops++;
         if (want.indexOf(plan.type) >= 0 && met.indexOf(plan.type) < 0) met.push(plan.type);
         continue;
@@ -410,11 +448,60 @@ async function walk(browser, base, sizeName) {
         continue;
       }
       if (s === 'haven') {
+        // every control that is off says why beside it
+        const said = async () => {
+          const mute = await page.evaluate(() => {
+            const out = [];
+            document.querySelectorAll('#lf-ui main .panel, #lf-ui main .card').forEach((box) => {
+              const off = [...box.querySelectorAll(':scope > .row > .btn[disabled], :scope > .card-acts > .btn[disabled]')].filter((b) => b.getAttribute('data-act') !== 'rest' || !/has rested/.test(box.textContent));
+              if (off.length && !box.querySelector(':scope > .why')) out.push(off[0].textContent.trim());
+            });
+            return out;
+          });
+          mute.forEach((label) => fail(`the haven does not say why "${label}" is off`));
+        };
+        await said();
+        if (await has('rest')) fail('Rest is offered while every pilot is at full vitality');
+        if (await page.evaluate(() => String(window.getSelection()).length > 0)) fail('a double click on a control selected text on the screen it led to');
         await look('haven');
+        // a hurt squad (staged: the stand-in mission never hurts anyone): rest heals half of what is missing,
+        // repair fills the rest for 3 omnicrystals
+        const hurt = await page.evaluate(() => {
+          const run = LF.App.run;
+          run.heroes[0].hp = 5;
+          LF.App.render();
+          return { max: run.heroes[0].maxHp, crystals: LF.Run.crystals(run) };
+        });
+        await look('haven-hurt');
         await act('rest');
-        if (await has('buy')) await act('buy');
         await notice(false);
+        const rested = await page.evaluate(() => LF.App.run.heroes[0].hp);
+        if (rested !== 5 + Math.ceil((hurt.max - 5) / 2)) fail(`Rest took vitality from 5 to ${rested} of ${hurt.max}`);
+        if (await has('rest')) fail('Rest is offered a second time');
+        if (hurt.crystals >= 3) {
+          await act('repair');
+          await notice(false);
+          const fixed = await page.evaluate(() => ({ hp: LF.App.run.heroes[0].hp, crystals: LF.Run.crystals(LF.App.run) }));
+          if (fixed.hp !== hurt.max || fixed.crystals !== hurt.crystals - 3) fail(`Repair left vitality ${fixed.hp} of ${hurt.max} and ${fixed.crystals} omnicrystals of ${hurt.crystals}`);
+        }
+        let bought = null;
+        if (await has('buy')) {
+          await act('buy');
+          bought = await page.evaluate(() => LF.App.run.heroes.map((h) => h.gear.length));
+        }
+        await notice(false);
+        await said();
         await look('haven-after');
+        if (bought) {
+          // what was bought is kept at once: a reload in the middle of the haven, and Continue
+          await page.reload();
+          await page.waitForSelector('#lf-ui main');
+          await act('continue');
+          await expect('haven');
+          const kept = await page.evaluate(() => LF.App.run.heroes.map((h) => h.gear.length));
+          if (kept.join() !== bought.join()) fail('gear bought at a haven was lost by a reload: ' + bought + ' became ' + kept);
+          if (await has('rest')) fail('a reload gave the haven its rest back');
+        }
         await act('leave');
         continue;
       }

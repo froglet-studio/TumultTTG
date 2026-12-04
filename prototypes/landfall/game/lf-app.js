@@ -34,16 +34,19 @@
   /* ───────────────────────────── storage that may be refused ───────────────────────────── */
   const SAVE_KEY = 'tumult_landfall_v1';
   const PREFS_KEY = 'tumult_landfall_v1_prefs';
+  /* What this page last wrote, or removed (null), under each key. It is read before the browser's storage, so
+     a write the browser refused (storage switched off, or full with an older save still in it) is still what
+     the page reads back for as long as it stays open. */
   const memory = {};
   const store = {
     ok: true,
     get(key) {
+      if (key in memory) return memory[key];
       try {
-        const v = g.localStorage.getItem(key);
-        return v == null ? (key in memory ? memory[key] : null) : v;
+        return g.localStorage.getItem(key);
       } catch (e) {
         store.ok = false;
-        return key in memory ? memory[key] : null;
+        return null;
       }
     },
     set(key, value) {
@@ -57,7 +60,7 @@
       }
     },
     remove(key) {
-      delete memory[key];
+      memory[key] = null;
       try {
         g.localStorage.removeItem(key);
       } catch (e) {
@@ -117,6 +120,9 @@
     run: null, // the run on the table: an expedition, a skirmish or the Proving Ground
     m: null, // its mission, while one is played
     overlay: null, // { title, html, acts: { name: fn } }
+    overlayFrom: null, // the control that opened it
+    lastClick: '', // the screen and control of the last pointer click (see onClick)
+    onControl: false, // the pointer's current run of clicks began on a control (see onDown)
     notice: '', // one line said to the player after an action ("Not enough omnicrystals.")
     prefs: readPrefs(),
     esc,
@@ -166,6 +172,11 @@
       try {
         return LF.Run.deserialize(json);
       } catch (e) {
+        if (e && e.newer) {
+          // not broken: a later version of the game wrote it. It is left alone; a new expedition asks before replacing it
+          App.notice = 'The saved expedition was written by a newer version of the game. This page cannot open it and has left it as it is.';
+          return null;
+        }
         App.clearSave(); // a save that cannot be read would only fail again
         App.notice = 'The saved expedition could not be read and was cleared.';
         return null;
@@ -222,7 +233,17 @@
       if (!run) return App.go('title');
       App.run = run;
       App.m = run.mission || null;
-      App.go(App.screenOf(run), { resumed: true });
+      try {
+        App.go(App.screenOf(run), { resumed: true });
+      } catch (e) {
+        // a save that reads but cannot be shown would fail the same way every time: put it away and say so
+        App.run = null;
+        App.m = null;
+        App.clearSave();
+        App.go('title');
+        App.notice = 'The saved expedition could not be opened and was cleared.';
+        App.render();
+      }
     },
     /** From the briefing: make the mission and hand over to the mission screen. */
     startMission() {
@@ -258,25 +279,38 @@
     },
     /** Open a small dialog over the screen. acts: { name: fn(app, arg) }; Escape or "app.close" shuts it. */
     open(overlay) {
+      // remember the control that asked, so the keyboard goes back to it when the dialog shuts
+      const at = g.document.activeElement;
+      App.overlayFrom = at && at.getAttribute && at.getAttribute('data-act') ? [at.getAttribute('data-act'), at.getAttribute('data-arg')] : null;
       App.overlay = overlay;
       App.render(true);
     },
     close() {
       App.overlay = null;
-      App.render();
+      App.render(false, App.overlayFrom);
+      App.overlayFrom = null;
     },
 
     /* ── drawing ── */
-    render(moveFocus) {
+    render(moveFocus, focusKey) {
       const root = App.root;
       if (!root) return;
       const def = screenDef(App.screen);
       // keep the keyboard where it was: the same control, found again after the redraw
       const doc = g.document;
       const at = doc.activeElement && doc.activeElement.getAttribute ? doc.activeElement : null;
-      const key = at && at.getAttribute('data-act') ? [at.getAttribute('data-act'), at.getAttribute('data-arg')] : null;
+      const key = focusKey || (at && at.getAttribute('data-act') ? [at.getAttribute('data-act'), at.getAttribute('data-arg')] : null);
       const scrollY = g.scrollY || 0;
-      const body = def && def.html ? def.html(App) : '';
+      let body = '';
+      try {
+        body = def && def.html ? def.html(App) : '';
+      } catch (e) {
+        // a screen that cannot be drawn must not leave a dead page: say so, and offer the way out
+        if (g.console && g.console.error) g.console.error(e);
+        body = `<main class="lf-screen"><header class="lf-head"><p class="kick">Something went wrong</p>
+          <h1 data-focus tabindex="-1">This screen could not be drawn</h1><p class="lede">${esc((e && e.message) || e)}</p></header>
+          <footer class="lf-foot"><div class="row"><button class="btn btn-primary" data-act="app.title">Back to the title</button></div></footer></main>`;
+      }
       const canvasScreen = !!(def && def.canvas);
       doc.body.classList.toggle('lf-playing', canvasScreen);
       root.setAttribute('data-screen', App.screen || '');
@@ -290,7 +324,13 @@
       root.innerHTML = html;
       if (def && def.after) def.after(App, root);
       let target = null;
-      if (App.overlay) target = root.querySelector('.lf-dialog [data-act]') || root.querySelector('#lf-dialog-title');
+      if (App.overlay) {
+        // the screen behind a dialog is out of reach of Tab and the pointer until the dialog is answered, and
+        // focus starts on the dialog's question, not on a button: a held Enter must not answer it unread
+        const behind = root.querySelector('main');
+        if (behind) behind.setAttribute('inert', '');
+        target = root.querySelector('#lf-dialog-title');
+      }
       else if (moveFocus) {
         target = root.querySelector('[data-focus]');
         g.scrollTo(0, 0);
@@ -322,8 +362,14 @@
         if (k === 'resume') return App.resume();
         if (k === 'overlay' && App.overlay && App.overlay.acts && App.overlay.acts[arg]) {
           const fn = App.overlay.acts[arg];
+          const from = App.overlayFrom;
           App.overlay = null;
-          return fn(App);
+          App.overlayFrom = null;
+          const before = App.screen;
+          const r = fn(App);
+          // an answer that stays on the screen puts the keyboard back on the control that asked
+          if (App.screen === before && !App.overlay) App.render(false, from);
+          return r;
         }
         return undefined;
       }
@@ -334,6 +380,9 @@
       const r = def.act(App, name, arg, el);
       // a refused action says why, in one line
       if (r && r.ok === false && r.why) App.notice = r.why;
+      // what was done is kept at once (a trait taken, gear bought, a point spent, an event's choice): a page
+      // closed or reloaded on any screen comes back to exactly what the player last saw
+      else if (App.run && App.screen === before) App.save();
       if (App.screen === before && r !== false) App.render();
       return r;
     },
@@ -343,7 +392,26 @@
       if (!el || el === g.document || !el.getAttribute) return;
       if (el.disabled || el.getAttribute('aria-disabled') === 'true') return;
       ev.preventDefault();
-      App.act(el.getAttribute('data-act'), el.getAttribute('data-arg'), el);
+      const name = el.getAttribute('data-act');
+      const arg = el.getAttribute('data-arg');
+      // The second click of a double click lands on whatever the first one put under the pointer: the next
+      // screen's button, or the next pilot's offer. It counts only when it is the same control on the same
+      // screen as the click before it (P +1 pressed twice is two points; "Set course" pressed twice is not
+      // "Set course" and then "Begin mission"). A click from the keyboard has detail 0 and always counts.
+      // The key holds the screen the click was made on, so a control of the same name on the screen it led to
+      // is another control; a click that is dropped is not remembered, so a third click is dropped too.
+      const key = (App.overlay ? 'overlay' : App.screen) + '|' + name + '|' + arg;
+      if (ev.detail > 1 && App.lastClick !== key) return;
+      App.lastClick = key;
+      App.onControl = true;
+      App.act(name, arg, el);
+    },
+    /* The second press of a double click that began on a control must not select a word of the screen the
+       first press led to. A double click on plain text still selects it. */
+    onDown(ev) {
+      const def = screenDef(App.screen);
+      if (!(ev.detail > 1)) App.onControl = false;
+      else if (App.onControl && !(def && def.canvas)) ev.preventDefault(); // a mission's pointer is its own
     },
     onKey(ev) {
       if (ev.key !== 'Escape') return;
@@ -373,6 +441,7 @@
       }
       if (!App.booted) {
         doc.addEventListener('click', App.onClick);
+        doc.addEventListener('mousedown', App.onDown);
         doc.addEventListener('keydown', App.onKey);
         let timer = null;
         g.addEventListener('resize', () => {

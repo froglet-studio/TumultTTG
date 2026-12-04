@@ -1,7 +1,7 @@
 # Landfall: the run driver, the app shell and the screens
 
 What is built in `game/lf-run.js`, `game/lf-app.js`, `game/lf-screens.js`, `game/index.html` and
-`game/style.css`, and what the mission screen has to call. Checked by `checks/run.check.js` (Node, 15 checks) and
+`game/style.css`, and what the mission screen has to call. Checked by `checks/run.check.js` (Node, 24 checks) and
 `checks/screens-shot.js` (a real browser, four window sizes, pictures in `checks/shots/screens-*.png`).
 
 ## 1. The screens
@@ -18,7 +18,7 @@ What is built in `game/lf-run.js`, `game/lf-app.js`, `game/lf-screens.js`, `game
 | `mission` | **another file's.** A stand-in is registered when none is (section 4) | `LF.App.missionDone(m)` |
 | `reward` | points, omnicrystals, beats, bonus goals met or not, one trait offer a pilot (take, swap in when the kit is full, or pass for 2 omnicrystals); or the Lifeline | Onward -> `map` or `summary` |
 | `pilots` | per pilot: vitality, points to spend, P +1 / E +1 / Awaken on every card, reserve swaps, dice, gear (sell), instincts, which pilot you fly | Done -> back where the run stands |
-| `haven` | rest (once), repair (3 omnicrystals), gear to buy for a named pilot | Leave the haven -> `map` |
+| `haven` | rest (once), repair (3 omnicrystals), gear to buy for a named pilot; a control that is off says why beside it (nobody hurt, too few omnicrystals, a pilot already carrying 2 pieces) | Leave the haven -> `map` |
 | `event` | the text, the options and their costs, who takes it (the pilot you fly), the result and any follow-up (take a trait, trade a trait, respec) | Walk on -> `map` |
 | `summary` | won or lost and why, every stop with its result, totals, the squad | Back to the title |
 | `settings` | tempo 4/6/8 s, Focus slow or pause, render quality, volume, hints, clear the save | Done (Escape) |
@@ -52,8 +52,10 @@ LF.App.missionDone(m)            the mission is over: LF.Run.endMission, save or
 LF.App.quitMission()             leave a mission for the title (an expedition stays saved, mission and all)
 LF.App.open({ title, html, acts }) / LF.App.close()     a small dialog; Escape closes it
 LF.App.hasSave() / save() / load() / clearSave() / clearRun() / newSeed()
-LF.App.notice                    one line shown after a refused action, with a Dismiss button
-LF.App.store                     { ok, get, set, remove }: localStorage behind try/catch, memory when refused
+LF.App.notice                    one line shown after a refused action, with a Dismiss button (at the top of a
+                                 narrow window, clear of the foot's buttons)
+LF.App.store                     { ok, get, set, remove }: localStorage behind try/catch; what was written this
+                                 visit is read back from memory first, so a refused write never yields an older save
 ```
 
 A screen is `{ enter(app, params), html(app) -> string, act(app, name, arg, el), leave(app) }`, plus optional
@@ -61,6 +63,22 @@ A screen is `{ enter(app, params), html(app) -> string, act(app, name, arg, el),
 when the window changes size) and `canvas: true` (the screen draws on the canvas: `body` gets the class
 `lf-playing`, the dark backdrop is hidden, and Escape is left to the screen). `act` returning
 `{ ok: false, why }` shows `why` as a notice; returning `false` skips the redraw.
+
+What the shell guarantees, whatever the screen does:
+
+- **Every step is kept.** `advance` saves, and so does any action that is not refused and stays on the same
+  screen (a trait taken, a point spent, gear bought, an event choice, the pilot flown): a reload and Continue
+  comes back to exactly that.
+- **A double click is one click.** The second click of a double click (`event.detail > 1`) is dropped unless it
+  lands on the same control of the same screen, so it can repeat "P +1" but cannot press whatever the first
+  click put under the pointer.
+- **A dialog is modal.** While one is open the screen behind is `inert`, focus goes to the dialog's title (not
+  to a button, so Enter cannot confirm by accident), and closing it returns focus to the control that opened it.
+- **A save that cannot be played is cleared, not shown.** `resume` clears the save and returns to the title with
+  a notice when `LF.Run.deserialize` refuses it or its screen throws; a screen whose `html` throws is replaced by
+  a plain "This screen could not be drawn" page with a way back to the title. The one save that is refused and
+  kept is one a newer version of the game wrote (the error carries `newer: true`): the notice says so, and a new
+  expedition still asks before replacing it.
 
 Acts the shell answers on any screen: `app.title`, `app.back` (to `params.back`, else the title), `app.go`
 (arg: a screen), `app.close`, `app.notice`, `app.resume`, `app.overlay` (arg: a key of the open dialog's `acts`).
@@ -78,8 +96,9 @@ Two page options for checks and bug reports: `index.html?seed=24` plays that see
 ## 3. `LF.Run` (lf-run.js)
 
 DOM-free, deterministic, no clock; loads in Node through `checks/load.js`. No screen calls a `T.*` run function.
-Landfall's own state on a run is `run.lf = { v: 1, mode: 'run'|'skirmish'|'proving', flown, brief }`, plain
-data that `T.serializeRun` carries.
+Landfall's own state on a run is `run.lf = { v: 1, mode: 'run'|'skirmish'|'proving', flown, brief, path,
+evWho }`, plain data that `T.serializeRun` carries: `path` is the stops the squad chose, in order, and `evWho`
+the seat an event's cost fell on.
 
 ```
 start({ squad: [ids] | 'playnow', seed, route: 'full'|'short', tide: 'rising'|'flood' }) -> run
@@ -119,10 +138,21 @@ Things worth knowing:
   whatever the squad's size, overriding what the mission reported for that one bonus.
 - **A Crossing on every map**: `start` calls `ensureCrossing`, which turns one ordinary middle-row mission into a
   Crossing when the generator made none (none of 120 maps needed it; the check breaks one on purpose).
-- **Events** cost the pilot the player flies (`flown`, seat 0 unless changed on the squad or event screen).
+- **Events** cost the pilot the player flies (`flown`, seat 0 unless changed on the squad or event screen), and
+  the result names that pilot where the engine's line says "one pilot".
+- **A shortcut's jumped row is not a stop.** The engine marks every stop of a jumped row done; `map` shows them
+  as `skipped`, not `done`, and `summary` lists only the stops of `run.lf.path`.
+- **What the driver refuses though the engine would allow it**: a point on a card the pilot does not hold or on
+  a gear card, a pilot or offer index that does not exist, Rest or Repair when every pilot is at full vitality
+  (the engine would still take the 3 omnicrystals), and a save that parses but is not a run (`deserialize`
+  throws "this save is not a run that can be played").
+- **A vehicle with no ground of its own on the site** is left behind by the engine; the garage and the briefing
+  say so (`vehicles[i].usable === false`).
 - **Pets** are not fielded: the haven view leaves the adoption out.
-- `text` turns round into beat, hero into pilot, party into squad, node into space, the tabletop's crystal and
-  point shorthand into words, and lines written for a pair into lines for the squad that flies.
+- `text` turns round into beat (but "all the way round" into "around"), a pilot's turn into the beat, hero into
+  pilot, party into squad, enemy into foe and "the next enemy phase" into "the next downbeat", node into space,
+  hp into vitality, the board into the site, the tabletop's crystal and point shorthand into words, "1 beats"
+  into "1 beat", and lines written for a pair into lines for the squad that flies.
 
 ## 4. What the mission screen must do
 
@@ -171,7 +201,7 @@ is paid, the summary says so) or `LF.App.quitMission()`.
 
 `index.html` holds `canvas#lf-canvas` (fixed, behind everything), `div#lf-backdrop` (the calm dark sea shown
 when no mission is drawn) and `div#lf-ui`. It loads, in order: `tumult-engine.js`, `tumult-ui-data.js`,
-`land.js`, `render.js`, the sim files (`lf-core`, `lf-site`, `lf-verbs`, `lf-foes`, `lf-objectives`,
+`land.js`, `render.js`, the sim files (`lf-core`, `lf-site`, `lf-play`, `lf-verbs`, `lf-foes`, `lf-objectives`,
 `lf-vehicles`, `lf-shaper`, `lf-bot`, `lf-run`), `lf-view.js`, `lf-hud.js`, `lf-input.js`, `lf-audio.js`,
 `lf-main.js`, `lf-screens.js`, `lf-app.js`, then calls `LF.App.boot()`. A file that is missing is skipped. With
 no engine bundle the page says how to build it.
@@ -194,12 +224,21 @@ node prototypes/landfall/checks/screens-shot.js wide   one size: wide 1366x768 |
 `run.check.js`: three whole expeditions (solo on the Short route, the Play now pair, a trio in a Gale), a wipe,
 a loss at the Heart, the Lifeline, a reachable Crossing on 120 maps, garage picks reaching the mission, 81
 skirmishes, the Proving Ground's spec, a save and reload at every step ending in the same bytes, and no
-"round" left in 69,000 strings.
+"round" left in 69,000 strings. Then the reviewer's checks: an owed Elite rewrites the stop exactly as
+`T.chooseNode` does, a loss draws loot as the engine does (wipe, clock, vitality 0 without the flag), a
+shortcut's jumped row, what the driver refuses, every option of every event for squads of 1 and 3 from either
+seat, a made Crossing played across reloads, skirmish scaling for 1, 2 and 3 pilots, broken saves refused, and
+`text` over every card face at every level.
 
 `screens-shot.js` walks title, How to play, Settings, a Crossing skirmish through its garage, the Proving
 Ground, Choose squad, the expedition briefing, then a whole expedition by clicking (map, briefing, stand-in
 mission, reward with traits taken and passed, points spent, a reserve swap, a haven, an event, the garage, the
 summary), Save and leave and Continue across a reload, and a second expedition lost to the Lifeline and a wipe.
+On the way it double-clicks every Set course (one stop chosen, nothing begun, no word selected on the screen it
+led to), checks the open dialog (the screen behind is inert, the keyboard starts on its title, Escape gives it
+back to the control that opened it), and at the haven checks that every control that is off says why, stages a
+hurt pilot to rest and repair, buys gear and reloads to see it kept.
 It fails on any console error, page error, request outside the folder, HTTP error other than a script not
 written yet, sideways overflow, text under 12 px, a control that is not a button, a label that does not fit
-its button, or a second lime button.
+its button or breaks a word across lines, a notice lying over the lime button, a second lime button, or a word
+of the turn game (round, hero, species, bloodline, node, enemy, hp) or an unfilled value on the page.
