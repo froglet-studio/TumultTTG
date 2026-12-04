@@ -313,8 +313,8 @@
       fx: { t: 'pulse', uid: src.uid, x: src.lf.x, z: src.lf.z, r: (ctx.mag(fx.radius) + 0.5) * K.SPACE },
     });
     const ob = m.objective;
-    if (fx.hintObjective && ob && ob.kind === 'find' && !ob.found && ob.lf && ob.lf.real) {
-      const p = m.lf.site.props.find((q) => q.id === ob.lf.real);
+    if (fx.hintObjective && ob && ob.kind === 'find' && !ob.found) {
+      const p = m.lf.site.props.find((q) => q.kind === 'cache' && q.state.real);
       if (p)
         T().say(
           m,

@@ -13,11 +13,13 @@ seconds with `--quick`). "The check" below says what it runs and how to narrow i
 |---|---|
 | `game/lf-core.js` | the mission: siting, the tick, the beat, bodies on the land, the doors to damage and to the land, commands |
 | `game/lf-play.js` | playing a trait face, a basic action, a gear ability or a vehicle card: `LF.aim`, `LF.Play` |
-| `game/lf-verbs.js` | **starter**: four verbs (`strike`, `shield`, `move`, `force`) |
-| `game/lf-foes.js` | **starter**: two policies (`rush`, `shooter`), the catch-all `'*'`, and `LF.Foes.hit` |
-| `game/lf-objectives.js` | **starter**: three objectives (`hold`, `kill`, `free`) |
+| `game/lf-verbs.js` | every verb the cards, gear, basics and vehicle cards use (39); who it reaches is the land's, what it does the engine's |
+| `game/lf-foes.js` | every role of the bestiary (13 policies), the catch-all `'*'`, hybrid cards (`LF.Foes.hybrid`) and `LF.Foes.hit` |
+| `game/lf-objectives.js` | every objective kind (`hold`, `kill`, `vault`, `find`, `valve`, `salvage`, `survey`) and `free` |
 | `checks/load.js` | loads the engine, the land and the sim files into Node, in page order |
 | `checks/core.check.js` | the check of all of the above |
+| `checks/verbs.check.js` | every face of every card played on the land (STRICT) |
+| `checks/foes.check.js` | every role, with and without its hybrid card, for six beats |
 | `checks/all.js` | runs every `*.check.js` in turn |
 
 In Node:
@@ -38,7 +40,7 @@ const events = LF.step(m, [{ t: 'move', uid: m.heroes[0].uid, x: 1, z: 0 }]);
    rebuilt from `m.lf.site` and `m.lf.casts`. A copy is cheap: about 0.1 ms for the JSON and 0.2 ms for
    `LF.attach` (2 ms with 340 casts in the log), because copies of a mission share the land's world.
 3. **No DOM, no `Math.random`, no clock.** Chance is the engine's own streams, drawn by the engine's own code
-   (the dice, the wave draws). Nothing in the core or the starters draws a number of its own.
+   (the dice, the wave draws). Nothing in the core, the verbs, the foes or the objectives draws a number of its own.
 
 ## Constants
 
@@ -391,7 +393,7 @@ Flows resolved: `self`, `party`, `foe_adj_all`, `foe_zone_all`, `ally`, `ally_ad
 
 ## Writing a verb
 
-A verb is one effect of a recipe, carried out on the land. The whole of `shield`, from the starter:
+A verb is one effect of a recipe, carried out on the land. The whole of `shield`:
 
 ```js
 LF.verb('shield', (ctx, fx) => {
@@ -449,8 +451,8 @@ LF.policy('name', {
 });
 ```
 
-The smallest real one is the heart of `rush`, from the starter (the helpers `nearest`, `intent`, `targetOf` and
-`abilityKey` are a few lines each, at the top of `lf-foes.js`):
+The smallest real one is the heart of `rush` as first written (today every role shares one steer, plant and
+resolve, by the kind of its ability, and differs only in `choose`):
 
 ```js
 choose(m, e) {
@@ -502,13 +504,13 @@ target, and handles an ambush from hiding.)
   means). `T.enemyAbility(e, I.key)` is `null` then: test it, as `rush` does.
 - Order between foes is `m.enemies` order; ties between targets break by uid. If a policy needs chance, draw from
   `T.stream(m.rngs, 'lf-foes')`.
-- `LF.policy('*', def)` is what a foe does when its own policy is not written: the starter makes it a rusher with
+- `LF.policy('*', def)` is what a foe does when its own policy is not written: it plays as a rusher with
   the foe's first damaging ability. The missing policy is still named once in `m.lf.warn`.
 
 ## Writing an objective
 
 An objective is what the mission asks, on the land. Its state is the engine's own `m.objective`; add to it what
-the land needs, as plain data. The whole of `kill`, from the starter:
+the land needs, as plain data. The whole of `kill`:
 
 ```js
 LF.objective('kill', {
@@ -570,21 +572,16 @@ when its card resolves (`intent.hy`).
 
 ## What is not built
 
-The starters are starters. `m.lf.warn` names what a mission asked for and did not find; from the check's runs:
+The verbs, policies and objectives are all written (2026-12-04). `m.lf.warn` still names anything a mission
+asks for and does not find. Known gaps:
 
-- **verbs**: the scripted pair's kit asks for `weaken`, `empower`, `stripShield`, `blink` and `execute` (the
-  soak's five notes); `mark` is asked for by the play section and, with `hidden`, by the vehicle cards. Every
-  other verb in `docs/samples/verbs-needed.md` but `strike`, `shield`, `move` and `force` is missing too. In
-  `strike`: `stripShield`, `revealTarget` and a striking form's own push. In `move`: `trample`, `carryAlly`,
-  `exact`.
-- **policies** (every sample, 400 idle ticks each): `kiter`, `brute`, `binder`, `lurker`, `guardian`, `bulwark`,
-  `heart`, `spawner` (each behaves as a rusher meanwhile).
-- **objectives** (the same runs): `valve`, `survey`, `find`, `salvage`, `vault` (the mission runs, and cannot be
-  won).
-- `lf-vehicles.js`, `lf-shaper.js` and `lf-bot.js` were being written while the core was under review.
-  `checks/load.js` loads whichever of them exist (`from.sim`; `from.skipped` names the rest), so the core's
-  check, its fuzz included, runs with them in place; a command whose file is missing is refused with
-  `'not built'`.
+- **verbs**: `strike` does not yet do `revealTarget` or a striking form's own push; `move` does not yet do
+  `trample` or `exact`. `decoy` places a decoy body; foes go for it as at the table.
+- **foes**: one telegraphed move per foe per beat, as ruled. A hybrid face's riders are the engine's
+  (`T.foeAbility`): push, pull, Anchored, Weak, heal. The Spawner's brood comes at the beat start (the core).
+- **objectives**: the Vault's lever raises a real ramp along the site's recorded climb line (Raise casts), so it
+  heals like any other mark once 256 newer ones have been cast. A dropped crate lies where its carrier fell (its
+  prop's `x, z, y` change: the one place a prop moves).
 
 ## The check
 

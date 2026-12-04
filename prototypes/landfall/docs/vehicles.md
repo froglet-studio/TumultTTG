@@ -222,8 +222,8 @@ Not exercised, because the other half is not built yet (the check prints the lis
   driving breaks a driver's Hidden as a move does at the table).
 - **Mounted faces**: of the faces in the two kits used, only Hurl is made wholly of verbs that are built; it is
   the one played. The others are shown to pass the Mounted test and stop only at `no target`.
-- **Foes** are the starter policies: the bite on a hull is a rusher's. A shooter's shot and an area attack on a
-  full vehicle were not tried.
+- **Foes**: the bite on a hull is a rusher's own (the check sets its hybrid card aside). A shooter's shot and an
+  area attack on a full vehicle were not tried.
 - **The autopilot** (`lf-bot.js`) does not exist: nothing drives a vehicle by itself. `LF.Vehicles.probe`,
   `.info` and `.exitSpot` are there for it.
 - **Gear** from a seat: none of the pilots used carries gear in these missions, so that refusal is the play
