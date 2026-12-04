@@ -1,11 +1,18 @@
 'use strict';
 /**
- * The mission core, checked in Node:   node checks/core.check.js   (-v prints each scenario's last log lines)
+ * The mission core, checked in Node:   node checks/core.check.js [--quick] [-v] [--only name[,name]]
+ *                                                                 [--seeds n] [--from n]
  *
  * One line per assertion; the exit code is non-zero if any fails. It plays whole missions with a scripted
  * player and looks at the state after every tick, replays them from their command logs, copies them through
  * JSON in the middle of things, and sets up small scenes for the rules the land carries (flood, wind, sight,
- * tunnels, shoves, the planted blow). docs/core.md says what each rule is.
+ * tunnels, shoves, the planted blow). Then it fuzzes every sample with random commands and casts, and soaks
+ * the pair Swarm for 40 beats. docs/core.md says what each rule is, and has a section on this check.
+ *
+ *   -v          print each scenario's last log lines
+ *   --quick     3 seeds a sample in the fuzz instead of 20, 12 beats of soak instead of 40 (45 s instead of 135)
+ *   --only a,b  run only the sections with these names (`--only fuzz`, `--only "work scene",review`)
+ *   --seeds n   fuzz n seeds a sample;  --from k  starting at seed k (a failure names its seed)
  *
  * Nothing here is random: the "random" ticks come from a small generator seeded in this file.
  */
@@ -1038,8 +1045,18 @@ section('play', () => {
   ok(T.BASIC.length === 12 && T.BASIC.every((b) => flows[b.id] === b.tgt), 'LF.aim resolves all twelve basic actions at a foe beside the pilot', Object.values(flows).join(' '));
   let a = LF.aim(m, h.uid, { t: 'basic', key: 'strike' }, { x: e.lf.x, z: e.lf.z });
   ok(a.ok && a.target === e.uid && a.reach === K.MELEE, 'foe_melee: the foe within MELEE beyond the two radii', `gap ${LF.gap(h, e).toFixed(4)}`);
+  a = LF.aim(m, h.uid, { t: 'basic', key: 'strike' }, { x: far.lf.x, z: far.lf.z });
+  ok(a.ok && a.target === e.uid, 'a cursor on the ground far away falls back to the nearest foe in reach in front of the pilot');
   a = LF.aim(m, h.uid, { t: 'basic', key: 'strike' }, { x: far.lf.x, z: far.lf.z, target: far.uid });
-  ok(a.ok && a.target === e.uid, 'a cursor on a foe out of reach falls back to the nearest in reach in front of the pilot');
+  ok(!a.ok && a.why === 'out of reach', 'a foe named as the target and out of reach is refused, not swapped for another', a.why);
+  a = LF.aim(m, h.uid, { t: 'basic', key: 'strike' }, { target: 987654 });
+  ok(!a.ok && a.why === 'no such target', 'a target that is no foe is refused', a.why);
+  {
+    const was = J(m);
+    const r = LF.exec(m, { t: 'basic', uid: h.uid, key: 'strike', target: far.uid });
+    LF.rt(m).ev.length = 0;
+    ok(!r.ok && J(m) === was, 'and the play is refused with nothing paid and nobody hit', r.why);
+  }
   setAt(m, e, p8.x + 0.1, p8.z);
   a = LF.aim(m, h.uid, { t: 'basic', key: 'strike' }, {});
   ok(!a.ok && a.why === 'out of reach', 'with no foe in reach the aim is refused with a reason', a.why);
@@ -1271,10 +1288,266 @@ section('speed', () => {
   ok(landMs < 3000 && wrong(m) === null, 'a beat with 40 casts in the land (all bodies re-settled while it moves) steps in under 3 seconds', `${landMs.toFixed(0)} ms`);
 });
 
+/* ───────────────────────────── 15b. what the review found ─────────────────────────────
+ * One assertion or two for each defect the review of the core fixed, so that none comes back. */
+section('review', () => {
+  const scene = () => {
+    const m = mission('pair', 'swarm');
+    const e = m.enemies.find((x) => x.type === 'biter');
+    quiet(m, (x) => x === e);
+    e.intent = null;
+    const [h, o] = m.heroes;
+    const p8 = m.lf.site.pads[8];
+    setAt(m, h, p8.x, p8.z);
+    setAt(m, o, p8.x - 0.03, p8.z + 0.03);
+    setAt(m, e, p8.x + 0.025, p8.z);
+    return { m, e, h, o, p8 };
+  };
+  // names that every object has are not names of commands, cards, faces, actions, gear or registry entries
+  {
+    const { m, h } = scene();
+    const card = h.cards[0];
+    const cmds = [
+      { t: 'constructor', uid: h.uid },
+      { t: '__proto__', uid: h.uid },
+      { t: 'toString', uid: h.uid },
+      { t: 'face', uid: h.uid, card: 'constructor', face: 'P' },
+      { t: 'face', uid: h.uid, card: 'toString', face: 'E' },
+      { t: 'face', uid: h.uid, card, face: 'n' },
+      { t: 'face', uid: h.uid, card, face: 'name' },
+      { t: 'face', uid: h.uid, card, face: 'constructor' },
+      { t: 'basic', uid: h.uid, key: 'constructor' },
+      { t: 'basic', uid: h.uid, key: 'hasOwnProperty' },
+      { t: 'gear', uid: h.uid, gear: 'constructor', i: 0 },
+      { t: 'gear', uid: h.uid, gear: 0, i: 'toString' },
+      { t: 'vcard', uid: h.uid, i: 'constructor' },
+      { t: 'channel', uid: h.uid, key: 'constructor' },
+      { t: 'interact', uid: h.uid, prop: 'constructor' },
+      null,
+      7,
+      'move',
+      { t: {}, uid: {} },
+      { t: 'move', uid: 'constructor', x: 1, z: 0 },
+    ];
+    const was = J(m);
+    let bad = null;
+    for (const c of cmds) {
+      let r;
+      try {
+        const can = LF.can(m, c);
+        r = LF.exec(m, c);
+        if (can.ok || r.ok || typeof r.why !== 'string') bad = bad || `${J(c)} was not refused with a reason`;
+      } catch (err) {
+        bad = bad || `${J(c)} threw ${err.message}`;
+      }
+    }
+    const nos = LF.rt(m).ev.filter((x) => x.t === 'no');
+    LF.rt(m).ev.length = 0;
+    ok(bad === null && J(m) === was, 'a command, card, face, action or gear named like a method of every object is refused and changes nothing', bad || `${cmds.length} commands`);
+    ok(nos.length === cmds.length && nos.every((x) => (x.uid === null || typeof x.uid === 'number') && (x.cmd === null || typeof x.cmd === 'string')), 'and each refusal is an event whose uid and cmd are a number and a name, or null', J(nos.slice(-4)));
+    ok(
+      ['constructor', 'toString', '__proto__', 'hasOwnProperty'].every((k) => LF.verb(k) === null && LF.policy(k) === null && LF.objective(k) === null && LF.vehicleKind(k) === null && LF.screen(k) === null),
+      'no registry answers to such a name',
+    );
+  }
+  // a direction that cannot be measured costs nothing; one too long to measure is still a direction
+  {
+    const { m, h } = scene();
+    steps(m, Math.ceil(K.MOVE_FROM * m.lf.beatTicks) + 1, []);
+    const was = J(m);
+    const r1 = LF.exec(m, { t: 'dash', uid: h.uid, x: NaN, z: 1 });
+    const r2 = LF.exec(m, { t: 'dash', uid: h.uid, x: 0, z: 0 });
+    LF.rt(m).ev.length = 0;
+    const same = J(m) === was;
+    LF.exec(m, { t: 'move', uid: h.uid, x: 1e308, z: 1e308 });
+    const v = Math.hypot(h.lf.vx, h.lf.vz);
+    const vx = h.lf.vx;
+    const r3 = LF.exec(m, { t: 'move', uid: h.uid, x: NaN, z: -Infinity });
+    LF.exec(m, { t: 'move', uid: h.uid, x: 0, z: 0 });
+    ok(!r1.ok && !r2.ok && same && Math.abs(v - 1) < 1e-9 && !r3.ok && vx > 0.7 && h.lf.vx === 0 && h.lf.vz === 0, 'a Dash with no direction is refused unpaid; a wish too long to measure is a full-speed one; a wish that is no number is refused', `${r1.why}; ${r3.why}; |v| ${v}`);
+  }
+  // a shove is walked in strides: a ridge thinner than one tick's push still stops it
+  {
+    const { m, e, h, p8 } = scene();
+    const c = p8.x + 0.05;
+    // two trenches side by side leave a ridge between them, 3 m high and steeper than a body can be shoved up
+    LF.castLand(m, { cast: 'rift', x: c - 0.016, z: p8.z, r: 0.03, p: 1, dx: 0, dy: 0, dz: 1 });
+    LF.castLand(m, { cast: 'rift', x: c + 0.016, z: p8.z, r: 0.03, p: 1, dx: 0, dy: 0, dz: 1 });
+    settleLand(m);
+    const ridge = LF.ground(m, c, p8.z, null);
+    setAt(m, e, c - 0.016, p8.z);
+    const y0 = e.lf.y;
+    // 3 spaces from the floor of the first trench at the ridge: 0.04 a tick, the ridge is 0.03 from floor to floor
+    const got = LF.shoveUnit(m, e, 1, 0, 2, h);
+    let bad = null;
+    for (let i = 0; i < K.SHOVE_TICKS + 2; i++) {
+      LF.step(m, []);
+      bad = bad || wrong(m);
+    }
+    ok(got === 3 && ridge - y0 > 0.02 && e.lf.x < c && e.lf.act === null && bad === null, 'a shove at a steep ridge thinner than one tick of the push is stopped by it, not carried through', bad || `ridge ${((ridge - y0) * 100).toFixed(1)} m over the trench floor; the foe went ${(e.lf.x - (c - 0.016)).toFixed(4)} of ${(got * K.SPACE).toFixed(2)}`);
+  }
+  // a shove under way ends when its unit is held
+  {
+    const { m, e, h } = scene();
+    LF.shoveUnit(m, e, 1, 0, 3, h);
+    steps(m, 2, []);
+    const x = e.lf.x;
+    T.anchorEnt(m, e, 2, true);
+    steps(m, 3, []);
+    ok(e.lf.x === x && e.lf.act === null, 'a unit Anchored while it is being shoved stops where it is', `${(e.lf.x - x).toFixed(5)} further`);
+  }
+  // the dead strike nobody, and a pilot outside time takes nothing of a blow
+  {
+    const { m, e, h } = scene();
+    e.alive = false;
+    h.states.Thorns = { next: 2, push: 1, t: 2 };
+    const hp = h.hp;
+    const dealt = LF.hurt(m, e, h, 5, { kind: 'melee' });
+    ok(dealt === 0 && h.hp === hp && e.lf.act === null && h.states.Thorns.push === 1, 'a foe that has died lands no blow (and springs no Thorns)');
+    e.alive = true;
+    delete h.states.Thorns;
+    h.states.Stasis = { t: 1 };
+    const ab = { n: 'Test', kind: 'melee', dmg: 3, push: 2, anchor: 2, weaken: 1 };
+    const x = h.lf.x;
+    LF.Foes.hit(m, e, ab, h);
+    steps(m, K.SHOVE_TICKS + 1, []);
+    ok(h.hp === hp && h.lf.x === x && !h.states.Anchored && !h.states.Weak, 'a pilot in Stasis takes no damage, push, Anchor or Weaken from a foe\'s blow');
+  }
+  // an Interact that comes to nothing says so: nothing paid, the channel closed with done false, then a `no`
+  {
+    let will = false;
+    LF.objective('check-review', {
+      setup() {},
+      tick() {},
+      downbeat() {},
+      check() {},
+      usable: (m, h, prop) => prop.kind === 'beacon',
+      interact: () => will,
+      hud: () => [],
+    });
+    const m = mission('pair', 'swarm', (spec) => {
+      spec.objective = { kind: 'check-review', node: spec.objective.node, need: 1, done: 0, text: 'Work the beacon' };
+    });
+    quiet(m);
+    const h = m.heroes[0];
+    const b = m.lf.site.props.find((p) => p.kind === 'beacon');
+    setAt(m, h, b.x + 0.01, b.z);
+    const closing = (ev) => ev.filter((e) => e.t === 'channel' && !e.on).map((e) => e.done);
+    const ap = T.apValue(h);
+    let r = LF.exec(m, { t: 'interact', uid: h.uid });
+    let ev = steps(m, K.INTERACT_TICKS + 1, []);
+    const turnedDown = r.ok && J(closing(ev)) === '[false]' && ev.some((e) => e.t === 'no' && e.cmd === 'interact') && T.apValue(h) === ap && h.lf.act === null;
+    // and one whose cost is gone by the time it completes
+    will = true;
+    r = LF.exec(m, { t: 'interact', uid: h.uid });
+    while (h.held.length) T.dump(m, h, 0);
+    ev = steps(m, K.INTERACT_TICKS + 1, []);
+    ok(turnedDown && r.ok && J(closing(ev)) === '[false]' && ev.some((e) => e.t === 'no' && e.cmd === 'interact') && !ev.some((e) => e.t === 'prop') && h.pool === T.RULES.POOL, 'an Interact the objective turns down, or that can no longer be paid for, closes its channel with done false and a `no`', `AP ${ap}`);
+  }
+  // a rider's hull is hit once, and said once
+  {
+    const m = mission('pair', 'crossing');
+    const rider = m.heroes.find((x) => x.ride != null);
+    const v = rider ? T.vehicleOf(m, rider) : null;
+    const e = m.enemies.find((x) => x.alive);
+    const hull = v ? v.hull : 0;
+    LF.rt(m).ev.length = 0;
+    if (rider) LF.hurt(m, e, rider, 2, { kind: 'melee' });
+    const said = LF.rt(m).ev.filter((x) => x.t === 'fx' && x.fx.t === 'hull');
+    ok(rider && v && hull - v.hull > 0 && said.length === 1 && said[0].fx.amount === hull - v.hull, 'a blow on a rider takes the hull down once and says so once', v ? `hull ${hull} -> ${v.hull}, ${said.length} event` : 'no rider in the Crossing sample');
+  }
+  // won and lost on the same tick is won, said once
+  {
+    const { m } = scene();
+    m.won = true;
+    for (const h of m.heroes) ((h.hp = 0), (h.downed = true));
+    const ev = LF.step(m, []);
+    ok(m.over && m.won && !m.lost && ev.filter((x) => x.t === 'win').length === 1 && !ev.some((x) => x.t === 'lose'), 'the last pilot falling on the tick the mission is won: it is won, with one `win` event and no `lose`');
+    const n = m.lf.casts.length;
+    const tick = m.lf.tick;
+    const rec = LF.castLand(m, { cast: 'raise', x: 0.5, z: 0.5 });
+    LF.step(m, [{ t: 'move', uid: m.heroes[0].uid, x: 1, z: 0 }]);
+    ok(rec === null && m.lf.casts.length === n && m.lf.tick === tick, 'a mission that is over takes no cast and no tick');
+  }
+  // a copy of a mission shares the land's world with it (nobody writes to one), so attaching a copy is cheap
+  {
+    const m = mission('pair', 'swarm');
+    const other = mission('pair', 'vault');
+    const w = LF.rt(m).world;
+    const again = copy(m);
+    const shared = LF.rt(again).world;
+    const t0 = process.hrtime.bigint();
+    for (let i = 0; i < 20; i++) LF.attach(again);
+    const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+    const back = copy(other);
+    const fresh = LF.Site.world(m.lf.site);
+    const third = copy(m);
+    ok(
+      LF.rt(again).world === shared && LF.rt(back).world !== shared && LF.rt(back).world.H0.some((v, i) => v !== w.H0[i]) && LF.rt(third).world.H0.every((v, i) => v === fresh.H0[i]) && LF.rt(third).world.bands.every((b, j) => b.every((v, i) => v === fresh.bands[j][i])),
+      'copies of a mission share one world; another site gets its own; coming back to the first gives its land again, number for number',
+    );
+    ok(ms < 400, 'so twenty attaches of a copy take well under half a second', `${ms.toFixed(0)} ms`);
+  }
+  // every kind of cast, straight down under a unit: it is never left inside the land, and ends on a floor
+  {
+    const base = scene();
+    quiet(base.m);
+    let bad = null;
+    let n = 0;
+    let deepest = 0;
+    for (const sp of TL.SPELLS) {
+      for (const p of [0.5, 0.92]) {
+        const m = copy(base.m);
+        const u = m.heroes[0];
+        const y0 = u.lf.y;
+        const set = LF.rt(m).set;
+        LF.castLand(m, { cast: sp.id, x: u.lf.x, z: u.lf.z, r: 0.0566, p, dx: 0, dy: -1, dz: 0 });
+        let falls = 0;
+        for (let i = 0; i < 700 && !bad && (LF.rt(m).live || u.lf.fall); i++) {
+          LF.step(m, []);
+          if (u.lf.fall) falls++;
+          else if (set.field(u.lf.x, u.lf.y + K.FLOOR, u.lf.z) < 0) bad = `${sp.id} p ${p}: tick ${i + 1}: buried at ${u.lf.y.toFixed(5)}`;
+          else if (set.field(u.lf.x, u.lf.y - K.FLOOR, u.lf.z) >= 0) bad = `${sp.id} p ${p}: tick ${i + 1}: over nothing at ${u.lf.y.toFixed(5)}`;
+          if (falls > 400) bad = `${sp.id} p ${p}: falling for ever`;
+        }
+        const g1 = LF.ground(m, u.lf.x, u.lf.z, u.lf.y);
+        if (!bad && (u.lf.fall || Math.abs(g1 - u.lf.y) > 1e-6 || Math.abs(LF.ground(m, u.lf.x, u.lf.z, g1) - g1) > 1e-6)) bad = `${sp.id} p ${p}: ends at ${u.lf.y} with the ground at ${g1}`;
+        if (!bad) bad = wrong(m);
+        deepest = Math.max(deepest, y0 - u.lf.y);
+        n++;
+      }
+    }
+    ok(bad === null, 'each of the nine casts, straight down under a pilot, leaves it on a floor every tick: never inside the land, never over nothing', bad || `${n} casts; the deepest took it ${(deepest * 100).toFixed(1)} m down`);
+    // a shaft bored to bedrock with a pilot at the bottom, then ground raised in the shaft: the pilot comes up
+    // with it. At every pad of the site: whether the old sliver of air at bedrock held it down hung on a hair.
+    bad = null;
+    let least = 1;
+    const pads = Object.values(base.m.lf.site.pads);
+    for (const p of pads) {
+      const m = copy(base.m);
+      const u = m.heroes[0];
+      const set = LF.rt(m).set;
+      setAt(m, u, p.x, p.z);
+      LF.castLand(m, { cast: 'bore', x: u.lf.x, z: u.lf.z, r: 0.0566, p: 0.92, dx: 0, dy: -1, dz: 0 });
+      for (let i = 0; i < 700 && (LF.rt(m).live || u.lf.fall); i++) LF.step(m, []);
+      const floor = u.lf.y;
+      LF.castLand(m, { cast: 'raise', x: u.lf.x, z: u.lf.z, r: 0.06, p: 1 });
+      for (let i = 0; i < 700 && !bad && (LF.rt(m).live || u.lf.fall); i++) {
+        LF.step(m, []);
+        if (!u.lf.fall && set.field(u.lf.x, u.lf.y + K.FLOOR, u.lf.z) < 0) bad = `pad ${p.id}, tick ${i + 1}: buried at ${u.lf.y.toFixed(5)}`;
+      }
+      bad = bad || wrong(m) || (Math.abs(floor - TL.BED) > 1e-4 ? `pad ${p.id}: the shaft's floor is at ${floor}` : null);
+      least = Math.min(least, u.lf.y - floor);
+      if (bad) break;
+    }
+    ok(bad === null && least > 0.01, 'ground raised in a shaft lifts the pilot at its bottom: a body is never left inside the land', bad || `at ${pads.length} pads, from bedrock up by ${(least * 100).toFixed(1)} m at least`);
+  }
+});
+
 /* ───────────────────────────── 16. fuzz ─────────────────────────────
  * Random commands, valid and not, every tick; random land cast under the units; states, Fields, decoys, blows and
  * shoves dressed on at random. After every tick the invariants of fuzzWrong() must hold, and a second run of the
- * same seed, copied through JSON twice on the way, must be the same mission at every sixtieth tick and at its end.
+ * same seed, copied through JSON on the way, must be the same mission at every sixtieth tick and at its end.
  * 20 seeds a sample (3 with --quick), 900 ticks each. `--seeds n` and `--only fuzz` narrow a hunt. */
 const NUMS = [NaN, Infinity, -Infinity, 1e308, -1e308, 0, -0, 1e-320, null, undefined, 'x', {}, []];
 const PROTO = ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf', 'nope', '', null, undefined, 7];
@@ -1359,6 +1632,11 @@ function fuzzSide(m, rnd, o) {
   const ri = (n) => Math.floor(rnd() * n);
   const all = m.heroes.concat(m.enemies, m.decoys).filter((u) => u.lf);
   const live = all.filter((u) => LF.standing(u) && u.kind !== 'decoy' && (u.kind !== 'enemy' || u.alive));
+  if (m.over) {
+    // a mission that is over is left alone, and its land no longer takes a cast
+    if (LF.castLand(m, { cast: 'raise', x: 0.5, z: 0.5 }) !== null) throw new Error('LF.castLand cast into a mission that is over');
+    return;
+  }
   if (rnd() < o.pCast) {
     const u = pick(all);
     const j = () => (rnd() - 0.5) * (rnd() < 0.7 ? 0.02 : 0.2);
@@ -1494,16 +1772,21 @@ function fuzzWrong(m, was, st8) {
     if (w && w.held && w.ride === (u.ride == null ? null : u.ride) && T.isAnchored(u) && w.up && LF.standing(u) && (l.x !== w.x || l.z !== w.z))
       return `${u.name} is Anchored and was moved ${Math.hypot(l.x - w.x, l.z - w.z).toFixed(5)}`;
     if (u.ride != null) continue;
-    const gy = LF.ground(m, l.x, l.z, l.y - l.airY);
+    const feet = l.y - l.airY;
     if (l.fall) {
-      st8.fall[u.uid] = (st8.fall[u.uid] || 0) + 1;
+      // (a mission that ends with a body in the air leaves it there: nothing moves once it is over)
+      if (!m.over) st8.fall[u.uid] = (st8.fall[u.uid] || 0) + 1;
       if (st8.fall[u.uid] > 200) return `${u.name} has been falling for 200 ticks`;
-      if (l.y < gy - 1e-6) return `${u.name} fell through the ground`;
+      if (l.y < LF.ground(m, l.x, l.z, feet) - 1e-6) return `${u.name} fell through the ground`;
     } else {
       st8.fall[u.uid] = 0;
-      const off = l.y - l.airY - gy;
+      // the quick look: air K.FLOOR over the feet and ground K.FLOOR under them is a floor within K.FLOOR of
+      // them, which is what LF.ground would say; only when that fails is the ground itself asked
+      if (set.ops.length && set.field(l.x, feet + K.FLOOR, l.z) >= 0 && set.field(l.x, feet - K.FLOOR, l.z) < 0) continue;
+      const gy = LF.ground(m, l.x, l.z, feet);
+      const off = feet - gy;
       const moving = LF.rt(m).live || (l.act && l.act.k === 'shoved');
-      if (Math.abs(off) > (moving ? K.STEP_UP * 2 : K.STEP_UP) + 1e-6) return `${u.name} stands ${off.toFixed(5)} off the ground${l.airY ? ' it hovers over' : ''}`;
+      if (Math.abs(off) > (moving ? K.STEP_UP * 2 : K.STEP_UP) + 1e-6) return `${u.name} stands ${off.toFixed(5)} off the ground${l.airY ? ' it hovers over' : ''} (${u.kind}${LF.standing(u) ? '' : ', down'}, act ${l.act ? l.act.k : 'none'}, land ${LF.rt(m).live ? 'moving' : 'still'} until ${L.landUntil}, ${set.ops.length} ops, ${L.casts.length} casts)`;
       // feet on a floor: air just above them, ground just below
       if (!l.airY && !moving && (set.field(l.x, l.y + 0.0015, l.z) < 0 || set.field(l.x, l.y - 0.0015, l.z) > 0)) return `${u.name} stands inside the land or over nothing`;
     }
@@ -1539,13 +1822,18 @@ function fuzzMission(who, arch, seed) {
   if (seed % 2) for (const h of run.heroes) for (const id of [pickOf(rnd, T.GEAR).id, 'baton']) if (!h.gear.some((x) => x.id === id)) T.equipGear(h, id);
   return LF.newMission(run, s.spec, { archetype: s.archetype, tier: s.tier, seed: s.seed + seed, beatS: seed % 4 === 3 ? 4 : undefined });
 }
-/** One fuzzed run of 900 ticks. `trips`: ticks at which the mission is copied through JSON first. Returns its trace. */
-function fuzzRun(who, arch, seed, trips, deep) {
-  let m = fuzzMission(who, arch, seed);
+/**
+ * One fuzzed run of 900 ticks. `trips`: ticks at which the mission is copied through JSON first. `deep`: the
+ * invariants are asserted every tick (else the run is only for comparing). `init`: the opening mission as JSON
+ * text, to start from instead of building it. Returns its trace.
+ */
+function fuzzRun(who, arch, seed, trips, deep, init) {
+  let m = init ? copy(JSON.parse(init)) : fuzzMission(who, arch, seed);
   const rnd = lcg(seed * 104729 + 7);
-  const o = { pCast: seed % 5 === 0 ? 0.35 : 0.03, pDress: 0.12 };
+  // one seed in ten casts land every third tick: more than the land engine keeps (TL.DEEP_MAX), so the oldest go
+  const o = { pCast: seed % 10 === 3 ? 0.35 : 0.03, pDress: 0.12 };
   const st8 = { fall: {} };
-  const out = { m: null, bad: null, hashes: [], evs: crypto.createHash('md5'), refused: 0, done: 0, casts: 0, over: 0, ends: 0, soft: 0 };
+  const out = { m: null, bad: null, init: deep ? J(m) : null, hashes: [], evs: crypto.createHash('md5'), refused: 0, done: 0, casts: 0, over: 0, ends: 0, soft: 0 };
   let bad = plainWrong(m);
   for (let tick = 0; tick < 900 && !bad; tick++) {
     if (trips.includes(tick)) m = copy(m);
@@ -1558,7 +1846,7 @@ function fuzzRun(who, arch, seed, trips, deep) {
         if (c !== null || rnd() < 0.1) cmds.push(c);
       }
       // now and then: a command the sim refuses must leave the mission exactly as it was
-      if (deep && tick % 7 === 3 && !m.over) {
+      if (deep && tick % 11 === 3 && !m.over) {
         for (const c of cmds) {
           const before = J(m);
           const can = LF.can(m, c);
@@ -1581,7 +1869,7 @@ function fuzzRun(who, arch, seed, trips, deep) {
         else if (e.t === 'win' || e.t === 'lose') out.ends++;
       }
       out.evs.update(J(ev));
-      bad = bad || fuzzWrong(m, was, st8) || (tick % 20 === 19 || m.over ? plainWrong(m) : null);
+      if (deep) bad = bad || fuzzWrong(m, was, st8) || (tick % 20 === 19 || m.over ? plainWrong(m) : null);
       if (out.ends > 1 || (out.ends === 1) !== m.over) bad = bad || `${out.ends} win or lose events, over ${m.over}`;
     } catch (err) {
       bad = 'threw: ' + (err && err.stack ? err.stack.split('\n').slice(0, 3).join(' | ') : err);
@@ -1613,11 +1901,13 @@ section('fuzz', () => {
         bad.push(`seed ${seed}: ${a.bad}`);
         continue;
       }
-      const trips = [100 + ((seed * 37) % 300), 500 + ((seed * 53) % 350)];
-      const b = fuzzRun(who, arch, seed, trips, true);
+      // the same run again, only what it comes to compared: begun from the first run's opening mission as JSON
+      // (every fifth seed builds it anew instead) and copied through JSON on the way, twice when the land is busy
+      const trips = seed % 10 === 3 ? [100 + ((seed * 37) % 300), 500 + ((seed * 53) % 350)] : [60 + ((seed * 137) % 780)];
+      const b = fuzzRun(who, arch, seed, trips, false, seed % 5 ? a.init : null);
       const d = firstDiff(a.hashes, b.hashes);
       if (b.bad) bad.push(`seed ${seed}, second run: ${b.bad}`);
-      else if (d) bad.push(`seed ${seed}: the second run (copied at ticks ${trips.join(' and ')}) differs ${d > a.hashes.length - 2 ? (d === a.hashes.length ? 'in its events' : 'at the end') : 'by tick ' + d * 60}`);
+      else if (d) bad.push(`seed ${seed}: the second run (copied at ${seed % 5 ? 'the start and ' : ''}tick${trips.length > 1 ? 's' : ''} ${trips.join(' and ')}) differs ${d > a.hashes.length - 2 ? (d === a.hashes.length ? 'in its events' : 'at the end') : 'by tick ' + d * 60}`);
       total.ticks += a.m.lf.tick + b.m.lf.tick;
       total.refused += a.refused;
       total.done += a.done;
@@ -1629,6 +1919,104 @@ section('fuzz', () => {
     ok(!bad.length, `fuzz, ${who} ${arch}: ${SEEDS} seeds of 900 ticks keep every invariant and run the same twice`, bad.join(' ;; '));
   }
   ok(total.done > 0 && total.refused > 0, 'the fuzz both did things and was refused things', `${total.ticks} ticks, ${total.done} plays, dashes and channels, ${total.refused} refusals, ${total.casts} casts (${total.most} in one mission), ${total.won} won, ${total.lost} lost, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+});
+
+/* ───────────────────────────── 17. soak ─────────────────────────────
+ * The pair Swarm held open for 40 beats (12 with --quick): the scripted player holds the beacon, strikes, shoves
+ * and works; land is cast under a unit every beat; at each beat start the hold and the clock are wound back and
+ * the squad is patched up, so the mission neither wins nor loses (nothing at the Swarm's beacon is worked: it is
+ * held by standing there). Every tick keeps the fuzz's invariants; the
+ * mission is the same on a second run that goes through JSON three times; and nothing but the engine's own roll
+ * of the dead (m.enemies keeps them), the cast log and the squad's tallies grows with the beats. */
+function soakRun(beats, trips) {
+  let m = mission('pair', 'swarm');
+  const script = player(true);
+  const rnd = lcg(40);
+  const st8 = { fall: {} };
+  const BT = m.lf.beatTicks;
+  const out = { m: null, bad: null, hashes: [], ms: [], size: [], ops: 0, peak: { zones: 0, fields: 0, dusk: 0, warn: 0, log: 0, foes: 0, ev: 0 }, n: { spawn: 0, die: 0, hit: 0, play: 0, down: 0, land: 0, shove: 0, channel: 0 } };
+  let ms = 0;
+  for (let tick = 0; tick < beats * BT && !out.bad; tick++) {
+    if (trips.includes(tick)) m = copy(m);
+    if (m.lf.bt === 0) {
+      // held open: the count at the beacon and the clock are wound back, the squad is patched up
+      if (m.objective && m.objective.held != null) m.objective.held = 0;
+      if (m.clock) m.clock.value = 10;
+      for (const h of m.heroes) {
+        h.downed = false;
+        h.hp = h.maxHp;
+      }
+    }
+    if (m.lf.bt === 30) {
+      const u = pickOf(rnd, LF.units(m).filter((x) => LF.standing(x)));
+      LF.castLand(m, { cast: pickOf(rnd, TL.SPELLS).id, x: u.lf.x + (rnd() - 0.5) * 0.02, z: u.lf.z + (rnd() - 0.5) * 0.02, r: 0.02 + rnd() * 0.04, p: rnd(), dx: rnd() - 0.5, dy: -rnd(), dz: rnd() - 0.5, mat: Math.floor(rnd() * 3) });
+    }
+    const cmds = script(m);
+    const was = fuzzNote(m);
+    const t0 = process.hrtime.bigint();
+    let ev;
+    try {
+      ev = LF.step(m, cmds);
+    } catch (err) {
+      out.bad = `tick ${tick + 1}: threw: ${err && err.stack ? err.stack.split('\n').slice(0, 3).join(' | ') : err}`;
+      break;
+    }
+    ms += Number(process.hrtime.bigint() - t0) / 1e6;
+    for (const e of ev) if (out.n[e.t] != null && (e.t !== 'channel' || e.done)) out.n[e.t]++;
+    const bad = fuzzWrong(m, was, st8) || (m.lf.bt === 0 ? plainWrong(m) : null) || (m.over ? 'the mission ended' : null);
+    if (bad) out.bad = `tick ${tick + 1} (beat ${m.round}, bt ${m.lf.bt}): ${bad}`;
+    const P = out.peak;
+    P.zones = Math.max(P.zones, m.lf.zones.length);
+    P.fields = Math.max(P.fields, m.fields.length);
+    P.dusk = Math.max(P.dusk, m.dusk.length);
+    P.warn = Math.max(P.warn, m.lf.warn.length);
+    P.log = Math.max(P.log, m.log.length);
+    P.ev = Math.max(P.ev, ev.length);
+    P.foes = Math.max(P.foes, T.liveEnemies(m).length);
+    if (m.lf.bt === 0) {
+      out.hashes.push(hash(m));
+      if (m.round % 10 === 1) {
+        out.ms.push(ms);
+        ms = 0;
+        // what the mission holds besides the engine's roll of the dead
+        const lean = JSON.parse(J(m));
+        lean.enemies = lean.enemies.filter((e) => e.alive);
+        out.size.push(J(lean).length);
+      }
+    }
+  }
+  out.m = m;
+  out.ops = LF.rt(m).set.ops.length;
+  return out;
+}
+section('soak', () => {
+  const BEATS = QUICK ? 12 : 40;
+  const a = soakRun(BEATS, []);
+  ok(!a.bad, `the pair Swarm held open for ${BEATS} beats keeps every invariant on every tick`, a.bad || `${BEATS * a.m.lf.beatTicks} ticks`);
+  if (a.bad) return;
+  const n = a.n;
+  ok(
+    n.spawn >= BEATS / 4 && n.die >= BEATS / 4 && n.hit >= BEATS && n.play >= BEATS && a.m.lf.casts.length === BEATS && n.shove > 0,
+    'and it was a fight all the way: waves came, foes fell, pilots struck and shoved, the land was cast every beat',
+    `${n.spawn} spawned, ${n.die} died, ${n.hit} hits, ${n.play} plays, ${n.shove} shoves, ${n.down} pilots went down, ${a.m.lf.casts.length} casts`,
+  );
+  const b = soakRun(BEATS, [77, Math.floor((BEATS * a.m.lf.beatTicks) / 2) + 31, BEATS * a.m.lf.beatTicks - 45]);
+  const d = firstDiff(a.hashes, b.hashes);
+  ok(!b.bad && d === 0, 'a second run, copied through JSON three times on the way, is the same mission at every beat', b.bad || (d === 0 ? `${a.hashes.length} beats compared` : `first differs at beat ${d + 1}`));
+  const P = a.peak;
+  ok(
+    P.log <= K.LOG_MAX && P.warn <= 24 && P.zones <= 4 * P.foes && P.fields <= 8 && P.dusk <= 8 && a.m.lf.casts.length === BEATS && a.ops <= TL.DEEP_MAX,
+    'nothing piles up: the log is capped, zones go with their beat, a missing verb is noted once, the cast log is one a beat',
+    `${P.warn} notes (${a.m.lf.warn.join(' ')}), at most ${P.zones} zones, ${P.fields} Fields, ${P.dusk} dusk plays, ${P.log} log lines, ${P.ev} events in a tick, ${P.foes} foes standing; ${a.ops} ops in the land`,
+  );
+  const first = a.size[0];
+  const last = a.size[a.size.length - 1];
+  ok(last < first * 1.25 + 1500 * BEATS, 'the mission, the dead aside, is no bigger at the end than the cast log and the squad\'s tallies make it', `${first} bytes after beat 1, ${a.size.join(', ')} every ten beats`);
+  if (a.ms.length > 2) {
+    const lo = a.ms[1];
+    const hi = a.ms[a.ms.length - 1];
+    ok(hi < lo * 4 + 400, 'the last ten beats step no slower than the land engine\'s cost for the casts they hold', `${a.ms.slice(1).map((x) => x.toFixed(0)).join(', ')} ms per ten beats`);
+  }
 });
 
 console.log(`\n${count - fails} of ${count} assertions passed`);

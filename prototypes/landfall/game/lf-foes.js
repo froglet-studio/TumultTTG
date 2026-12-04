@@ -75,8 +75,10 @@
   Foes.hit = function (m, e, ab, t, opt) {
     const T = g.T;
     const o = Object.assign({ kind: ab.kind === 'area' ? 'area' : ab.kind === 'los' ? 'los' : 'melee', label: `uses ${ab.n} on` }, opt || {});
+    // a pilot outside time is no target (the engine drops it before the blow): nothing of the ability reaches it
+    const out = !!(t.states && t.states.Stasis);
     const dealt = LF.hurt(m, e, t, T.enemyDmg(e, ab), o);
-    if (t.kind === 'hero' && !t.downed) {
+    if (t.kind === 'hero' && !t.downed && !out) {
       if (ab.push && e.alive) LF.shoveUnit(m, t, t.lf.x - e.lf.x, t.lf.z - e.lf.z, ab.push, e);
       if (ab.anchor && !t.states.StatusImmune) {
         T.anchorEnt(m, t, ab.anchor);

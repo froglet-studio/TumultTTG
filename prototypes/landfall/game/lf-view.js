@@ -303,7 +303,8 @@
   let cur = null; // { m, set, world, own, look, site, proving }
   const tracks = new Map(); // uid -> where a body was at the last two ticks, and how it is posed
   const propY = new Map(); // prop id -> ground height under it
-  let landUntil = 0; // repack the land until this time (s), after a 'land' event
+  let landUntil = 0; // a land of the view's own is repacked until this time (s), after a cast
+  let landFirst = true; // the land has not been handed to the renderer yet
   let landSeen = -1;
   let waterY = null; // the water plane as drawn (eased toward the site's)
   let lastTime = 0; // wall clock of the last frame, s
@@ -323,7 +324,7 @@
     has: false,
     shake: 0,
   };
-  const stats = { prims: 0, decals: 0, sprites: 0, dropped: 0, lowered: 0, ms: 0, drawn: false };
+  const stats = { prims: 0, decals: 0, sprites: 0, dropped: 0, lowered: 0, ms: 0, drawn: false, packs: 0 };
   const reduced = () => {
     try {
       return !!(g.matchMedia && g.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -450,14 +451,15 @@
       world,
       own,
       site,
-      proving: !!(m.proving || m.archetype === 'proving'),
+      proving: !!(m.lf.proving || m.proving || m.archetype === 'proving'),
       look: null,
       casts: (m.lf.casts || []).length,
     };
     cur.look = g.LFR ? lookFor(site, cur.proving) : null;
     if (R) R.setWorld(world);
     landSeen = -1;
-    landUntil = 1e9; // pack on the first frame
+    landUntil = 0;
+    landFirst = true; // pack on the first frame
     waterY = site.waterY;
     // behind the squad, looking into the site
     const h = (m.heroes || [])[0];
@@ -485,6 +487,7 @@
     P.n = 0;
     cam = null;
     stats.drawn = false;
+    stats.packs = 0;
   }
   function groundAt(x, z, hint) {
     return cur.set.groundY(x, z, hint);
@@ -500,6 +503,12 @@
     (m.vehicles || []).forEach((v) => v.lf && out.push(v));
     return out;
   }
+  /**
+   * Where a body's underside is. A pilot's, a foe's or a decoy's `lf.y` is its feet, hover included (`airY` is
+   * how much of that is air: docs/core.md). A vehicle's `lf.y` is the ground under it and `airY` its lift over
+   * that (lf-vehicles.js): a Skiff on the water, a Wing in the air.
+   */
+  const feetY = (u) => u.lf.y + (u.kind ? 0 : u.lf.airY || 0);
   function sync(m, force) {
     const tick = m.lf.tick;
     if (!force && tick === landSeen) return;
@@ -507,7 +516,7 @@
     const live = new Set();
     for (const u of bodies(m)) {
       const p = u.lf;
-      const y = p.y + (p.airY || 0);
+      const y = feetY(u);
       let t = tracks.get(u.uid);
       if (!t) {
         t = {
@@ -555,7 +564,7 @@
   /** A body's place between the last two ticks. */
   function at(u, alpha) {
     const t = tracks.get(u.uid);
-    if (!t) return { x: u.lf.x, y: u.lf.y + (u.lf.airY || 0), z: u.lf.z, yaw: u.lf.yaw || 0, t: null };
+    if (!t) return { x: u.lf.x, y: feetY(u), z: u.lf.z, yaw: u.lf.yaw || 0, t: null };
     return {
       x: lerp(t.px, t.x, alpha),
       y: lerp(t.py, t.y, alpha),
@@ -586,7 +595,7 @@
     if (typeof ev.x === 'number' && typeof ev.z === 'number')
       return [ev.x, typeof ev.y === 'number' ? ev.y : groundAt(ev.x, ev.z), ev.z];
     const u = unitOf(m, ev[uidKey || 'uid']);
-    if (u && u.lf) return [u.lf.x, u.lf.y + (u.lf.airY || 0) + 0.6 * (u.lf.h || K('PILOT_H')), u.lf.z];
+    if (u && u.lf) return [u.lf.x, feetY(u) + 0.6 * (u.lf.h || K('PILOT_H')), u.lf.z];
     return null;
   }
   const faceEl = (v) => (v && typeof v === 'object' ? v.face || v.f || v.el || 'AP' : v) || 'AP';
@@ -689,15 +698,16 @@
           dice.forEach((d, i) => {
             const a = ((i - (dice.length - 1) / 2) * 0.5 + Math.PI / 2) % TAU;
             const col = EL[faceEl(d)] || EL.AP;
+            // a fan over the head, each die apart from the next: 0.36 m sparks that end about 0.7 m apart
             spark(
               p[0],
               p[1] + 0.008,
               p[2],
-              Math.cos(a + camS.sYaw - Math.PI / 2) * 0.012,
+              Math.cos(a + camS.sYaw - Math.PI / 2) * 0.03,
               0.05,
-              Math.sin(a + camS.sYaw - Math.PI / 2) * 0.012,
+              Math.sin(a + camS.sYaw - Math.PI / 2) * 0.03,
               1.3,
-              0.0062,
+              0.0036,
               col,
               1,
               0.07,
@@ -1536,7 +1546,7 @@
       const col = ok ? C_REACH : C_FAR;
       const reach = aim && typeof aim.reach === 'number' && isFinite(aim.reach) ? aim.reach : 0;
       if (reach > 0.001 && reach < 1.5)
-        add(96, { type: D.RING, x: fp.x, z: fp.z, r: reach, w: 0.0016, col, a: ok ? 0.7 : 0.5 });
+        add(96, { type: D.RING, x: fp.x, z: fp.z, r: reach, w: 0.0022, col, a: ok ? 0.85 : 0.6 });
       let tx = null;
       let tz = null;
       let tr = 0.008;
@@ -1642,7 +1652,8 @@
           a: lf.planted ? 0.85 : 0.5,
         });
       } else if (!lf.planted && !zoned[e.uid] && it.lf && typeof it.lf.goalX === 'number') {
-        const zr = it.lf.zone && it.lf.zone.r ? it.lf.zone.r : it.kind === 'area' ? K('AREA') : 0.014;
+        // (an intent's lf.zone is the id of a zone in m.lf.zones, drawn above; here there is none yet)
+        const zr = it.kind === 'area' ? K('AREA') : 0.014;
         if (it.kind === 'melee' || it.kind === 'area' || it.kind === 'teleStrike')
           add(pri, { type: D.RING, x: it.lf.goalX, z: it.lf.goalZ, r: zr, w: 0.0012, col: C_THREAT, a: 0.55 });
       }
@@ -1866,6 +1877,7 @@
     const dx = wind ? wind.dx : 0.6;
     const dz = wind ? wind.dz : 0.3;
     const count = wind ? MOTES : site.fog ? 40 : 14;
+    const eye = cam && cam.eye ? cam.eye : null;
     gust *= Math.exp(-dt * 1.2);
     for (let i = 0; i < count && k < cap; i++) {
       const q = motes[i];
@@ -1874,16 +1886,20 @@
       q.p += dt * 1.3;
       const x = focus[0] + (q.x - 0.5) * box;
       const z = focus[2] + (q.z - 0.5) * box;
+      const y = focus[1] - 0.006 + q.y * 0.04 + 0.002 * Math.sin(q.p);
       const edge = Math.min(q.x, 1 - q.x, q.z, 1 - q.z) * 6;
+      // a mote close to the eye would fill the screen as a pale blob: it fades out before it gets there
+      const far = eye ? Math.hypot(x - eye[0], y - eye[1], z - eye[2]) : 1;
+      const near = clamp((far - 0.04) / 0.05, 0, 1);
       const o = k++ * 8;
       S[o] = x;
-      S[o + 1] = focus[1] - 0.006 + q.y * 0.04 + 0.002 * Math.sin(q.p);
+      S[o + 1] = y;
       S[o + 2] = z;
-      S[o + 3] = wind ? 0.002 : 0.0016;
+      S[o + 3] = wind ? 0.0018 : 0.0014;
       S[o + 4] = 0.9;
       S[o + 5] = 0.92;
       S[o + 6] = 0.95;
-      S[o + 7] = (wind ? 0.3 : 0.12) * clamp(edge, 0, 1);
+      S[o + 7] = (wind ? 0.26 : 0.1) * clamp(edge, 0, 1) * near;
     }
     return k;
   }
@@ -1909,11 +1925,15 @@
       landUntil = Math.max(landUntil, t + 8);
     }
     if (m.lf.casts) cur.casts = m.lf.casts.length;
-    const moving = set.frame(t);
-    if (moving || !set.packed || landUntil > t) {
+    // A borrowed land belongs to the sim: only the core frames it, at the mission's ticks (docs/core.md), and
+    // its frame() clears `packed` when anything moved. The view packs what it finds and never moves the clock.
+    // A land of the view's own (no runtime to borrow) is framed here.
+    const moving = cur.own ? set.frame(t) : false;
+    if (moving || !set.packed || landFirst || (cur.own && landUntil > t)) {
       set.pack();
       R.setLand(set);
-      if (landUntil > 1e8) landUntil = 0;
+      landFirst = false;
+      stats.packs++;
     }
 
     /* the water plane: eased up when a flood step raises it */

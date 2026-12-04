@@ -26,8 +26,9 @@
   let on = false;
   const keys = {}; // codes held
   const mouse = { x: 0, y: 0, has: false };
-  const drag = { on: false, x: 0, y: 0, moved: 0 };
-  const last = { mx: null, mz: null, yaw: null };
+  const drag = { on: false, turn: false, x: 0, y: 0, moved: 0 };
+  const last = { uid: null, mx: null, mz: null, yaw: null, drive: false };
+  let driveTold = null; // the mission that has been told its vehicles cannot be driven
 
   const NO_TARGET = { self: 1, party: 1, foe_adj_all: 1, foe_zone_all: 1 };
   /* Z X C V: Mass, Charge, Space, Time. [cast, the cast with Shift] */
@@ -166,10 +167,12 @@
     const tz = typeof p.z === 'number' ? p.z : h.lf.z;
     const ty = typeof p.y === 'number' ? p.y : h.lf.y;
     const target = at && at.target != null ? at.target : null;
-    if (a.kind === 'face') return { t: 'face', uid: h.uid, card: a.card, face: a.face, tx, tz, ty, target };
-    if (a.kind === 'basic') return { t: 'basic', uid: h.uid, key: a.key, tx, tz, ty, target };
-    if (a.kind === 'gear') return { t: 'gear', uid: h.uid, gear: a.gear, i: a.i | 0, tx, tz, ty, target };
-    if (a.kind === 'vcard') return { t: 'vcard', uid: h.uid, i: a.i | 0, tx, tz, ty, target };
+    // the ally the aim chose goes with the command, so the sim plays on the one the ring was drawn on
+    const ally = at && at.ally != null ? at.ally : null;
+    if (a.kind === 'face') return { t: 'face', uid: h.uid, card: a.card, face: a.face, tx, tz, ty, target, ally };
+    if (a.kind === 'basic') return { t: 'basic', uid: h.uid, key: a.key, tx, tz, ty, target, ally };
+    if (a.kind === 'gear') return { t: 'gear', uid: h.uid, gear: a.gear, i: a.i | 0, tx, tz, ty, target, ally };
+    if (a.kind === 'vcard') return { t: 'vcard', uid: h.uid, i: a.i | 0, tx, tz, ty, target, ally };
     if (a.kind === 'shape') {
       // a cast goes where the cursor is, along the line from the pilot's chest to it
       const cx = cursor && typeof cursor.x === 'number' ? cursor.x : tx;
@@ -329,7 +332,13 @@
     const els = [];
     E.diceSet(h).forEach((k) => k !== 'plain' && !els.includes(k) && els.push(k));
     if (!els.length) return M.note('This pilot has no element die to pick: no card is awakened.');
-    const now = (E.rollPickNow ? E.rollPickNow(h) : h.rollPick || [])[0];
+    // the choice as the pilot holds it; the roll's own answer only when nothing was chosen (it is empty once
+    // the pool has no element die left, which must not send the pick back to the first kind)
+    const now = (h.rollPick || [])[0] || (E.rollPickNow ? E.rollPickNow(h) : [])[0];
+    if (els.length === 1) {
+      const name = { M: 'Mass', C: 'Charge', S: 'Space', T: 'Time', O: 'Omni' }[els[0]] || els[0];
+      if (now === els[0] || now == null) return M.note('Only one kind of element die to pick: ' + name + '.');
+    }
     const el = els[(els.indexOf(now) + 1) % els.length];
     return M.send({ t: 'pick', uid: h.uid, el });
   }
@@ -350,10 +359,38 @@
       if ((a.kind === 'face' || a.kind === 'gear' || a.kind === 'vcard') && (!r || r.ok)) M.disarm();
       return;
     }
-    // nothing armed: the basic Strike on the foe nearest the cursor, if one is in reach
+    // nothing armed: the basic Strike, but only on a foe in reach that the cursor is on. The sim's aim falls
+    // back to the nearest foe in front when the cursor names none, and a click on open land must not spend 2 AP.
     const strike = { kind: 'basic', card: null, face: null, key: 'strike', gear: null, i: 0, cast: null };
     const at = M.aimFor(strike);
-    if (at && at.ok && at.target != null) M.send(commandFor(m, h, strike, at, M.ui.cursor));
+    if (!at || !at.ok || at.target == null) return;
+    const foe = (m.enemies || []).find((e) => e.uid === at.target);
+    const c = M.ui.cursor;
+    if (!foe || !foe.lf || !c || !pointerOn(foe, c)) return;
+    M.send(commandFor(m, h, strike, at, c));
+  }
+  /**
+   * Is the pointer on this unit? Either the land under the pointer is within half a space of it, or the pointer
+   * is on its body as drawn. (The land under a pointer on a foe's head is metres behind the foe: the ray goes on
+   * to the ground.)
+   */
+  function pointerOn(u, c) {
+    const r = u.lf.r || 0.008;
+    if (c && Math.hypot(u.lf.x - c.x, u.lf.z - c.z) <= r + 0.5 * K('SPACE')) return true;
+    if (!LF.View || !mouse.has || !canvas) return false;
+    const box = canvas.getBoundingClientRect();
+    const tall = u.lf.h || 0.018;
+    const a = LF.View.project(u.lf.x, u.lf.y, u.lf.z);
+    const b = LF.View.project(u.lf.x, u.lf.y + tall, u.lf.z);
+    if (!a || !b || a.behind || b.behind) return false;
+    const mx = mouse.x - box.left;
+    const my = mouse.y - box.top;
+    const vx = b.x - a.x;
+    const vy = b.y - a.y;
+    const len = Math.hypot(vx, vy);
+    const t = len > 0 ? Math.max(0, Math.min(1, ((mx - a.x) * vx + (my - a.y) * vy) / (len * len))) : 0;
+    // the body's half width on screen, and 12 px of grace
+    return Math.hypot(mx - (a.x + vx * t), my - (a.y + vy * t)) <= (len * r) / tall + 12;
   }
 
   /* ───────────────────────────── listeners ───────────────────────────── */
@@ -441,7 +478,7 @@
     drag.x = ev.clientX;
     drag.y = ev.clientY;
     drag.moved += Math.abs(dx) + Math.abs(dy);
-    if (LF.View && drag.moved > 4) LF.View.turn(-dx * 0.006, dy * 0.004);
+    if (LF.View && drag.turn && drag.moved > 4) LF.View.turn(-dx * 0.006, dy * 0.004);
   }
   function mousedown(ev) {
     const M = Mi();
@@ -451,6 +488,7 @@
       g.document.activeElement.blur();
     if (ev.button === 2) {
       drag.on = true;
+      drag.turn = true;
       drag.x = ev.clientX;
       drag.y = ev.clientY;
       drag.moved = 0;
@@ -460,12 +498,24 @@
       click();
     }
   }
+  /** Is this element part of the mission's own layer (the HUD and this screen's panels), not of a shell dialog? */
+  const inMission = (el) => !!(el && el.closest && el.closest('#lf-mission-root'));
+  /* A right press on a HUD panel: it cannot turn the camera from there, but a right click still disarms. */
+  function mousedownAny(ev) {
+    const M = Mi();
+    if (!on || !M || !M.m || ev.button !== 2 || ev.target === canvas || !inMission(ev.target)) return;
+    drag.on = true;
+    drag.turn = false;
+    drag.x = ev.clientX;
+    drag.y = ev.clientY;
+    drag.moved = 0;
+  }
   function mouseup(ev) {
     if (ev.button !== 2 || !drag.on) return;
     drag.on = false;
     // a right click that did not drag disarms
     const M = Mi();
-    if (drag.moved <= 4 && on && M && M.ui && M.ui.armed) M.disarm();
+    if (drag.moved <= 4 && on && M && M.ui && M.ui.armed && !M.ui.paused) M.disarm();
   }
   function wheel(ev) {
     const M = Mi();
@@ -475,6 +525,10 @@
     LF.View.zoomBy(Math.max(-0.2, Math.min(0.2, d * 0.0009)));
   }
   const menu = (ev) => ev.preventDefault();
+  /* the browser's own menu has no place over the HUD either: a right click there is the game's */
+  const menuAny = (ev) => {
+    if (on && inMission(ev.target)) ev.preventDefault();
+  };
 
   function attach(cv) {
     if (on) detach();
@@ -488,6 +542,8 @@
     g.addEventListener('blur', release);
     g.addEventListener('mousemove', mousemove);
     g.addEventListener('mouseup', mouseup);
+    g.addEventListener('mousedown', mousedownAny);
+    g.addEventListener('contextmenu', menuAny);
     canvas.addEventListener('mousedown', mousedown);
     canvas.addEventListener('contextmenu', menu);
     canvas.addEventListener('wheel', wheel, { passive: false });
@@ -501,6 +557,8 @@
     g.removeEventListener('blur', release);
     g.removeEventListener('mousemove', mousemove);
     g.removeEventListener('mouseup', mouseup);
+    g.removeEventListener('mousedown', mousedownAny);
+    g.removeEventListener('contextmenu', menuAny);
     if (canvas) {
       canvas.removeEventListener('mousedown', mousedown);
       canvas.removeEventListener('contextmenu', menu);
@@ -524,16 +582,34 @@
       last.uid = h.uid;
       last.mx = last.mz = last.yaw = null;
     }
-    // a 'move' command only when the wish changes (the camera turning under held keys changes it too)
+    // a 'move' command only when the wish changes (the camera turning under held keys changes it too).
+    // A downed pilot is sent none: the sim would refuse each one. A rider steers its vehicle with 'drive'.
     const w = M.ui.paused ? { x: 0, z: 0 } : wishDir();
-    if (
+    const riding = h.ride != null;
+    if (last.drive !== riding) {
+      last.drive = riding;
+      last.mx = last.mz = null;
+    }
+    if (h.downed) last.mx = last.mz = null;
+    else if (
       last.mx == null
-        ? w.x || w.z || h.lf.vx || h.lf.vz
+        ? w.x || w.z || (!riding && (h.lf.vx || h.lf.vz))
         : Math.abs(w.x - last.mx) > 0.02 || Math.abs(w.z - last.mz) > 0.02
     ) {
       last.mx = w.x;
       last.mz = w.z;
-      M.send({ t: 'move', uid: h.uid, x: w.x, z: w.z });
+      if (!riding) M.send({ t: 'move', uid: h.uid, x: w.x, z: w.z });
+      else if (LF.Vehicles && typeof LF.Vehicles.drive === 'function') {
+        // a passenger's first press is sent, so the sim says who drives; letting go is not worth a refusal
+        const v = (M.m.vehicles || []).find((q) => q.uid === h.ride);
+        if (!v || v.driver == null || v.driver === h.uid || w.x || w.z)
+          M.send({ t: 'drive', uid: h.uid, x: w.x, z: w.z });
+      } else if (typeof LF.step !== 'function')
+        M.send({ t: 'move', uid: h.uid, x: w.x, z: w.z }); // the stand-in drives by the rider's own wish
+      else if ((w.x || w.z) && driveTold !== M.m) {
+        driveTold = M.m;
+        M.note('Pocket vehicles cannot be driven yet: the vehicle rules are not built.');
+      }
     }
     // the pilot faces the cursor
     const c = M.ui.cursor;

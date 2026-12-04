@@ -98,6 +98,7 @@
     toast: '',
     toastUntil: 0,
     botWarned: false,
+    stood: null, // the uid of the flown pilot while it stands: a fall is seen against this
     panel: '', // which of this file's own panels is drawn
   };
   const hud = () => (LF.Hud && typeof LF.Hud === 'object' ? LF.Hud : null);
@@ -252,18 +253,26 @@
           if (h && !h.downed && h.lf) next = h;
         }
       }
-      if (!next || next.uid === ui.flown) return;
-      const old = ui.flown;
-      // the pilot left behind stops where it stands, unless the autopilot takes it
-      if (old != null && !(LF.Bot && typeof LF.Bot.cmds === 'function'))
-        Mission.send({ t: 'move', uid: old, x: 0, z: 0 });
+      if (!next || next.uid === ui.flown) {
+        // Tab with nobody else to fly: say so, rather than seem to ignore the key
+        if (uid == null && hs.length > 1 && !m.over) note('No other pilot is standing to fly.');
+        return;
+      }
+      const old = heroOf(m, ui.flown);
+      // the pilot left behind stops where it stands, unless the autopilot takes it (a downed pilot is sent
+      // nothing: the sim refuses a move from one)
+      if (old && !old.downed && !(LF.Bot && typeof LF.Bot.cmds === 'function'))
+        Mission.send({ t: 'move', uid: old.uid, x: 0, z: 0 });
       ui.flown = next.uid;
+      S.stood = next.downed ? null : next.uid;
       Mission.disarm();
       if (LF.Audio) LF.Audio.ui('swap');
     },
     pause(on) {
       const to = on == null ? !ui.paused : !!on;
       if (to === ui.paused) return;
+      // a mission that is over has its end banner, not a pause menu under it
+      if (to && S.m && S.m.over) return;
       ui.paused = to;
       if (LF.Input) LF.Input.release();
       if (LF.Audio) {
@@ -344,6 +353,14 @@
   });
 
   /* ───────────────────────────── one sim tick ───────────────────────────── */
+  /** Hand a tick's events to the view, the sound and the HUD; the HUD is returned (null when there is none). */
+  function deliver(list, m) {
+    if (LF.View) LF.View.events(list, m);
+    if (LF.Audio) LF.Audio.events(list, m);
+    const H = hud();
+    if (H && H.events) H.events(list);
+    return H;
+  }
   function simStep() {
     const m = S.m;
     const cmds = S.queue.splice(0);
@@ -371,20 +388,18 @@
     S.tickMs += (g.performance.now() - t0 - S.tickMs) * 0.1;
     S.ticks++;
     const list = (ev || []).slice();
-    if (LF.View) LF.View.events(list, m);
-    if (LF.Audio) LF.Audio.events(list, m);
-    const H = hud();
-    if (H && H.events) H.events(list);
-    for (const e of list) {
-      if (e.t === 'no' && e.uid === ui.flown && !H) toast(e.why);
-      // the flown pilot went down: fly the next one standing
-      if (e.t === 'down' && e.uid === ui.flown && (m.heroes || []).some((h) => !h.downed && h.uid !== ui.flown)) {
-        const was = heroOf(m, ui.flown);
-        Mission.swap();
-        const now = heroOf(m, ui.flown);
-        if (was && now && was !== now) toast(was.name + ' is down. You fly ' + now.name + '.');
-      }
+    const H = deliver(list, m);
+    for (const e of list) if (e.t === 'no' && e.uid === ui.flown && !H) toast(e.why);
+    // The flown pilot went down: fly the next one standing. Read from the pilot, not from a `down` event, so
+    // that it holds however the pilot fell; a downed pilot the player chose to look at is left alone.
+    const was = heroOf(m, ui.flown);
+    if (was && was.downed && S.stood === was.uid && (m.heroes || []).some((h) => !h.downed && h.lf)) {
+      Mission.swap();
+      const now = heroOf(m, ui.flown);
+      if (now && was !== now) note(was.name + ' is down. You fly ' + now.name + '.');
     }
+    const fl = heroOf(m, ui.flown);
+    S.stood = fl && !fl.downed ? fl.uid : null;
     // a card that left the hand is no longer armed
     const a = ui.armed;
     if (a && a.kind === 'face' && g.T && g.T.inHand) {
@@ -649,6 +664,7 @@ ${(lf.warn || []).length ? 'warn: ' + lf.warn.join(', ') : 'no warnings'}`;
       S.panel = '';
       S.frames = S.ticks = 0;
       S.botWarned = false;
+      S.stood = pick && !pick.downed && pick.uid === ui.flown ? ui.flown : null;
       if (!LF.View.setMission(m)) {
         S.error = 'The land of this mission could not be built.';
         return drawOwn();
@@ -661,6 +677,17 @@ ${(lf.warn || []).length ? 'warn: ' + lf.warn.join(', ') : 'no warnings'}`;
     if (H && H.mount && !S.hudOn) {
       H.mount(S.hudRoot);
       S.hudOn = true;
+    }
+    // LF.newMission opens beat 1 before any step: its `roll` and `beat` events wait in the runtime, and the
+    // first LF.step throws them away. They are handed on here, once, so the first beat is seen and heard.
+    if (!same && core() && typeof LF.rt === 'function' && m.lf.tick === 0 && !m.over) {
+      let first = null;
+      try {
+        first = (LF.rt(m).ev || []).slice();
+      } catch (e) {
+        first = null;
+      }
+      if (first && first.length) deliver(first, m);
     }
     ownKey = '';
     drawOwn();

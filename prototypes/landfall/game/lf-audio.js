@@ -297,8 +297,15 @@
       else if (k === 'wind') play('wind');
       else if (k === 'win') play('win');
       else if (k === 'lose') play('lose');
-      else if (k === 'no') play('no');
+      else if (k === 'board' || k === 'leave') play('prop');
+      else if (k === 'drive') mine(ev) && play('play');
+      else if (k === 'no') mine(ev) && play('no'); // a refusal is heard by the one who asked: not the autopilot's
     }
+  }
+  /** Is this event about the pilot the player flies (or about nobody in particular)? */
+  function mine(ev) {
+    const ui = LF.Mission && LF.Mission.ui;
+    return ev.uid == null || !ui || ui.flown == null || ev.uid === ui.flown;
   }
 
   /** The rising cue: from the plant to the downbeat one tone climbs. It follows Focus and stops on a pause. */

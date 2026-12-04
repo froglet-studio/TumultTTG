@@ -50,12 +50,27 @@ const SIZES = { wide: { width: 1366, height: 768 }, narrow: { width: 390, height
 const EXTRA_SIZES = {
   min: { width: 360, height: 740 },
   mid: { width: 1024, height: 700 },
+  low: { width: 960, height: 540 }, // a low window: the side columns fold and the left one scrolls
   max: { width: 1920, height: 1080 },
 };
 const SQUADS = ['solo', 'trio'];
 const STATES = ['fresh', 'armed', 'poor', 'away', 'empty', 'downed', 'ride', 'paused', 'won'];
 /* states beyond the brief, once each (a squad of three): they are looked at, and checked the same way */
-const MORE = ['planted', 'basic', 'hints', 'states', 'lost', 'tip', 'shaper', 'track', 'gotit', 'busy', 'prompt'];
+const MORE = [
+  'planted',
+  'basic',
+  'hints',
+  'states',
+  'lost',
+  'tip',
+  'shaper',
+  'track',
+  'gotit',
+  'busy',
+  'prompt',
+  'working',
+  'wreck',
+];
 /* the ones the check reaches by using the HUD: [the demo's state, what to click] */
 const CLICK = {
   shaper: ['away', '[data-act="hud.open"][data-arg="shaper"]'],
@@ -166,6 +181,40 @@ function auditInPage(opts) {
           ')',
       );
   });
+  // no panel lies over another (a popover and the dialog are meant to; they are not in this list)
+  const boxes = [];
+  root
+    .querySelectorAll(
+      '.lfh-top, .lfh-obj, .lfh-pilot, .lfh-term, .lfh-dice, .lfh-track:not(.lfh-pop), .lfh-shaper:not(.lfh-pop), .lfh-acts, .lfh-cards, .lfh-hint',
+    )
+    .forEach((el) => {
+      if (!shown(el) || el.hidden) return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return;
+      // what can be seen of it: a panel inside a column that scrolls is cut by the column
+      let x0 = r.left;
+      let y0 = r.top;
+      let x1 = r.right;
+      let y1 = r.bottom;
+      for (let p = el.parentElement; p && p !== root; p = p.parentElement) {
+        const cs = getComputedStyle(p);
+        if (!/auto|scroll|hidden/.test(cs.overflowX + cs.overflowY)) continue;
+        const c = p.getBoundingClientRect();
+        x0 = Math.max(x0, c.left);
+        y0 = Math.max(y0, c.top);
+        x1 = Math.min(x1, c.right);
+        y1 = Math.min(y1, c.bottom);
+      }
+      if (x1 - x0 > 2 && y1 - y0 > 2) boxes.push({ k: label(el), x0, y0, x1, y1 });
+    });
+  for (let i = 0; i < boxes.length; i++)
+    for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i];
+      const b = boxes[j];
+      const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+      const h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+      if (w > 3 && h > 3) out.push('two panels overlap by ' + Math.round(w) + ' x ' + Math.round(h) + ' px: ' + a.k + ' and ' + b.k);
+    }
   // the middle of the screen is the game's
   if (!opts.veil) {
     [
@@ -481,6 +530,57 @@ async function main() {
       return el ? el.textContent : '';
     });
     say(/Beat \d+/.test(added), 'use: LF.Hud.addPanel draws a panel of its own ("' + added + '")');
+    // what the sim refuses is said in a player's words, not the sim's
+    const worded = await page.evaluate(() => {
+      const H = window.__hud;
+      const ask = (why, cmd) => {
+        window.LF.Hud.events([{ t: 'no', uid: H.ui.flown, why, cmd }]);
+        return document.querySelector('.lfh-no').textContent;
+      };
+      return [
+        ask('no downed ally', 'rally'),
+        ask('busy', 'dash'),
+        ask('need 2 AP', 'interact'),
+        ask('someone else is driving', 'drive'),
+        ask('inside a vehicle', 'shape'),
+        ask('stand beside it', 'board'),
+      ];
+    });
+    say(
+      worded.every((w) => /^[A-Z].{12,}[.]$/.test(w)) &&
+        !worded.some((w) => /^(No downed ally|Busy|Need 2 AP|Someone else is driving|Inside a vehicle|Stand beside it)\.?$/i.test(w)),
+      'use: a refusal from the sim is a sentence: "' + worded.join('" / "') + '"',
+    );
+    const quiet = await page.evaluate(() => {
+      const no = document.querySelector('.lfh-no');
+      no.textContent = '';
+      window.LF.Hud.events([{ t: 'no', uid: window.__hud.ui.flown, why: 'downed', cmd: 'move' }]);
+      return no.textContent;
+    });
+    say(quiet === '', 'use: a move the sim will not take is not worth a sentence');
+    // the Terminal survives a visit to another screen, and a mission's first events arrive before its first frame
+    const kept = await page.evaluate(() => {
+      const H = window.__hud;
+      const lines = () => [...document.querySelectorAll('.lfh-term-lines li')].map((l) => l.textContent);
+      window.LF.Hud.say('A line said before the visit.', 'plain');
+      for (let i = 0; i < 12; i++) window.LF.Hud.frame(H.m, H.ui);
+      const before = lines();
+      window.LF.Hud.unmount();
+      window.LF.Hud.mount(document.getElementById('lf-hud-root'));
+      // lf-main.js hands a tick's events over before the frame that follows: here, before any frame at all
+      const h = H.m.heroes.find((x) => x.uid === H.ui.flown);
+      window.LF.Hud.events([{ t: 'roll', uid: h.uid, dice: ['AP', 'AP', 'M'] }]);
+      for (let i = 0; i < 12; i++) window.LF.Hud.frame(H.m, H.ui);
+      return { before, after: lines() };
+    });
+    say(
+      kept.before.length > 0 && kept.before.every((l) => kept.after.indexOf(l) >= 0),
+      'use: the Terminal keeps its lines when the HUD is taken down and put back (' + kept.before.length + ' lines)',
+    );
+    say(
+      /rolls 2 AP, 1 Mass\.$/.test(kept.after[kept.after.length - 1] || ''),
+      'use: events handed over before the first frame are heard: "' + (kept.after[kept.after.length - 1] || '') + '"',
+    );
     await page.close();
     await ctx.close();
   }

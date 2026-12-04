@@ -26,17 +26,25 @@ on `#lf-hud-root`, and starts `requestAnimationFrame`. Each frame:
    catch up, the rest of the accumulator is dropped, so the game slows down and never skips.
 4. Each tick (`simStep`): the queued commands, plus `LF.Bot.cmds(m, uid)` for every pilot that is not flown (when
    `LF.Bot` exists), go to `LF.step(m, cmds)`. The tick's events go to `LF.View.events`, `LF.Audio.events` and
-   `LF.Hud.events`, in that order. If the flown pilot goes down, the next standing pilot is flown.
+   `LF.Hud.events`, in that order. If the flown pilot has gone down since the tick before, the next standing pilot
+   is flown and a line says so ("Rosh is down. You fly Ekora."). This is read from the pilot, not from the `down`
+   event, so it holds however the pilot fell. A downed pilot the player chose (`swap(uid)`) is left alone.
 5. `LF.View.frame(m, alpha, ui, { scale })`, with `alpha` the share of a tick that has passed, then
    `LF.Hud.frame(m, ui)` and `LF.Audio.frame(m, ui)`.
 6. The render scale adapts (below).
 
-Pausing: Esc, the HUD's pause button, a hidden tab and a blurred window all call `LF.Mission.pause(true)`. Coming
-back from How to play or Settings, or continuing a saved mission, starts paused.
+The first beat: `LF.newMission` opens beat 1 before any step, so its `roll` events (one a pilot) and its `beat`
+event wait in `LF.rt(m).ev`, and the first `LF.step` empties that list. When a mission is entered at tick 0 the
+loop hands those events to the view, the sound and the HUD once, before the first tick.
 
-The end: once `m.over` is set no more ticks run and the scene keeps drawing. The HUD's end banner is the HUD's own
-(it reads `m.over`); its button calls `LF.Mission.done()`, which stops the loop and calls `LF.App.missionDone(m)`.
-With no HUD loaded, this file waits 2 seconds and shows a banner of its own with the same button.
+Pausing: Esc, the HUD's pause button, a hidden tab and a blurred window all call `LF.Mission.pause(true)`. Coming
+back from How to play or Settings, or continuing a saved mission, starts paused. A mission that is over cannot be
+paused: Esc under the end banner does nothing.
+
+The end: once `m.over` is set no more ticks run and the scene keeps drawing. After 2 seconds the loop calls
+`LF.Hud.end(m, done)`; the HUD shows its banner, and its button calls `done` (the same as `LF.Mission.done()`),
+which stops the loop and calls `LF.App.missionDone(m)`. With no HUD loaded, this file shows a banner of its own
+with the same button.
 
 `#lf-ui` is redrawn by the shell now and then, so the mission's layer (`#lf-mission-root`, holding `#lf-hud-root`
 and this file's own panels) is one persistent element that the screen's `after()` puts back each time. It has
@@ -71,7 +79,7 @@ it rises by 6%. Shadows are switched off below scale 0.4. `?scale=0.5` fixes the
 
 | Addition                                                                  | Why                                                                                                           |
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `ui.basics`                                                               | B was pressed. With the HUD loaded, B calls `LF.Hud.toggle('basic')`                                          |
+| `ui.basics`, `basics(on)`                                                 | B was pressed. The HUD is told with `LF.Hud.basics(on)` (or `LF.Hud.toggle('basic')` if it has no `basics`)   |
 | `done()`                                                                  | the HUD's end banner calls it; it goes on to `LF.App.missionDone(m)`                                          |
 | `leave()`                                                                 | ends a mission that never ends by itself (the Proving Ground) through `missionDone`                           |
 | `note(text)`                                                              | a refusal the view found before the sim did; shown through `LF.Hud.events` as a `no` event with `local: true` |
@@ -90,7 +98,8 @@ Everything is spheres and capsules (96 at most), decals on the ground (32 at mos
 slate, rose. The flown pilot has a cream ring on the ground; the others a thin ring in their own colour. Walking
 swings the legs by distance covered; a dash leans; a cast or a channel raises the arms; a hit flashes white for
 0.16 s. A downed pilot lies flat (4 primitives) and its ring throbs. A carried crate is a block on the back. A
-Shield is a dithered shell around the body. A Hidden pilot is a ghost (drawn on every other pixel).
+Shield is a dithered shell around the body. A Hidden pilot is a ghost (drawn on every other pixel). A body stands
+at `u.lf.y`, its feet, which already holds any hover; a vehicle rides at `v.lf.y + v.lf.airY`.
 
 **Foes.** Each kind is its own shape at the size the sim gives it (`e.lf.h`, from `LF.BODY`).
 
@@ -154,12 +163,16 @@ dice, casts, a mark's lamp.
 
 **Sprites.** Hits (more and faster with the damage), a pale puff for a blocked hit, rising green for a heal, a ring
 in the state's colour for a new state, a burst in the card's element for an Ethereal play, the dice a pilot rolled
-at the start of a beat (one spark a die, in the die's colour), a rose burst for a spawn or a death, dust for a
+at the start of a beat (a fan of sparks over the head, one a die, in the die's colour, each apart from the next), a rose burst for a spawn or a death, dust for a
 dash, a shove or a cast into the land, and motes that drift with the wind (56 in wind, 40 in fog, 14 otherwise).
+A mote fades out between 9 m and 4 m from the eye, so none fills the screen as a pale blob.
 
-**Land and water.** The view uses the sim's land (`LF.rt(m).set`). It packs the land again whenever the set says
-it is moving, and for 8 s after a `land` event. Land time is `m.lf.tick / LF.HZ`, the sim's own. The water plane
-eases toward `site.waterY` when a flood step raises it.
+**Land and water.** The view uses the sim's land (`LF.rt(m).set`) and never moves its clock: only the core calls
+`set.frame` and `set.cast`, at the mission's ticks (`docs/core.md`). The core's `frame` clears `set.packed` when
+anything moved; the view packs the land (`set.pack()`, then `LFR.setLand`) on the first frame and whenever
+`set.packed` is false, and not otherwise. `LF.View.stats.packs` counts the packs of this mission. Only when there
+is no runtime to borrow does the view build a land of its own from the site and the cast log, and frame that one
+itself. The water plane eases toward `site.waterY` when a flood step raises it.
 
 **Look.** One look per ground family: `land` (ochre rock, low warm sun), `sea` (slate and green, grey-blue air),
 `air` (cold stone and moss under thin blue), and `calm` for the Proving Ground. Fog weather greys the sky, dims the
@@ -205,10 +218,10 @@ under a point of the canvas, from `LFR.pickRay` and the land set's own ray pick.
 
 | Input                 | Does                                                                                                                                               |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| W A S D               | move, relative to the camera. A `move` command is sent only when the wish changes                                                                  |
+| W A S D               | move, relative to the camera. A `move` command is sent only when the wish changes, and none for a downed pilot. A rider sends `drive` instead      |
 | mouse                 | the pilot faces the cursor (`look`, sent when the facing changes by more than 0.04 rad)                                                            |
-| left click            | play the armed action at the cursor. With nothing armed: a basic Strike on a foe in reach, else nothing                                            |
-| right click, Esc      | disarm. Esc with nothing armed pauses; Esc again resumes                                                                                           |
+| left click            | play the armed action at the cursor. With nothing armed: a basic Strike on a foe in reach that the cursor is on, else nothing                      |
+| right click, Esc      | disarm. A right click disarms anywhere on the mission, HUD panels included. Esc with nothing armed pauses; Esc again resumes                       |
 | right-drag, arrows    | turn and tilt the camera                                                                                                                           |
 | wheel                 | zoom between the chase and the tactical view                                                                                                       |
 | 1 to 9                | arm that kit card's Physical face; gear cards follow the trait cards. The same key again flips the face. Shift with the key arms the Ethereal face |
@@ -218,14 +231,33 @@ under a point of the canvas, from `LFR.pickRay` and the land set's own ray pick.
 | E                     | Interact if a prop is in reach, else board the nearest vehicle, else leave the one you are in                                                      |
 | R                     | Rally the nearest downed pilot                                                                                                                     |
 | Z X C V               | arm the Mass, Charge, Space, Time cast: Raise, Rift, Bore, Melt. With Shift, or the same key again: Blast, Shatter, Shove, Twist                   |
-| T                     | cycle which element die the next roll picks                                                                                                        |
-| Tab                   | fly the next standing pilot                                                                                                                        |
+| T                     | cycle which element die the next roll picks, from the pilot's own choice (`h.rollPick`). With one kind only, a line says so                        |
+| Tab                   | fly the next standing pilot: nothing stays armed, and the pilot left behind stops. With nobody else standing, a line says so                       |
 | B                     | the basic actions, in the HUD                                                                                                                      |
 | G, H                  | arm the vehicle's first and second card                                                                                                            |
 | Q, held               | Focus                                                                                                                                              |
 
 A card is disarmed once the sim accepts its play; a basic action or a cast stays armed. A refused command is still
-sent, so the sim says why. Keys do nothing while the shell has an overlay open, while a text field has the focus,
+sent, so the sim says why. A play carries what the aim chose: `target` (a foe), `ally` (a pilot) and the ground
+point `tx, tz, ty`, so the sim plays on the unit the ring was drawn on or on nobody.
+
+With nothing armed, a click Strikes the foe `LF.aim` chose only when the pointer is on that foe: the land under
+the pointer is within the foe's radius plus half a space of it, or the pointer is within 12 px of its body as
+drawn (the land under a pointer on a foe's head is metres behind the foe). `LF.aim` itself falls back to the
+nearest foe in front of the pilot when the cursor names none; a click on open land must not spend 2 AP on that.
+
+Riding: W A S D send `{ t: 'drive', uid, x, z }`, the wish `LF.Vehicles.drive` takes (`game/lf-vehicles.js`); the
+vehicle buys its own distance, 1 AP a stretch. A passenger's first press is sent, so the sim says who drives;
+letting go sends nothing. E boards (`{ t: 'board', uid, vid }`) and leaves (`{ t: 'leave', uid, vid }`). G and H
+play the vehicle's two cards. On a page that has the core but no `LF.Vehicles.drive`, nothing is sent for a rider
+and a line says once a mission that pocket vehicles cannot be driven yet.
+
+Casts: Z X C V arm a cast; the aim is `LF.Shaper.aim(m, uid, cast, cursor)` and the click sends
+`{ t: 'shape', uid, cast, tx, ty, tz, dx, dy, dz }` at the cursor, with the direction from the pilot's chest to it.
+The Shaper does not pull a far point back to its reach (2.5 spaces): the ring turns grey and the click is refused
+with the sim's reason.
+
+The browser's own menu is suppressed over the whole mission layer (canvas and HUD), not over the shell's screens. Keys do nothing while the shell has an overlay open, while a text field has the focus,
 or while the focus is inside a dialog, a menu or a veil; Space and Enter are left to a focused button. There is no
 pointer lock. A tap arrives as a click and does what a click does; there are no touch controls.
 
@@ -251,7 +283,8 @@ follows the volume setting, and does nothing where there is no `AudioContext`.
 | `down`, `up`                              | a long falling note, three rising notes                                                                                      |
 | `prop`                                    | two notes when a prop is worked                                                                                              |
 | `win`, `lose`                             | four rising notes, four falling ones                                                                                         |
-| arm, flip, swap, pause, refused           | short interface sounds                                                                                                       |
+| `board`, `leave`, `drive`                 | the prop's two notes getting in or out; a short whip when the flown driver buys a stretch                                    |
+| arm, flip, swap, pause, refused           | short interface sounds; a refusal is heard only for the pilot you fly                                                        |
 
 ## Adding things
 
@@ -293,13 +326,54 @@ NODE_PATH=/opt/node-tools/node_modules node prototypes/landfall/checks/view-shot
 
 Parts: `swarm`, `vault`, `cascade`, `crossing`, `proving` (through the real title screen to the first frame, then
 the tactical view), `input` (walk, turn, zoom, arm, flip, disarm, cast, pause, with the HUD up at 960 x 540),
-`end` (the debug overlay, the end banner and on to the summary, a browser without WebGL 2), `stages` (poses:
-`stage:bestiary`, `stage:props`, `stage:garage`, `stage:zones`, `stage:states`). All of it takes about 3 minutes
-on SwiftShader; run it in two halves if a command must stay under that.
+`hostile` (below), `end` (the debug overlay, the end banner and on to the summary, a browser without WebGL 2),
+`stages` (poses: `stage:bestiary`, `stage:props`, `stage:garage`, `stage:zones`, `stage:states`). All of it takes
+about 4 minutes on SwiftShader; run it a few parts at a time if a command must stay under 3 (`hostile` alone is
+about 70 s).
 
-It fails on any console error, page error or request outside the folder, on a frame the renderer refused, on a
-still that is flat or black, on more than 96 primitives or 32 decals, and when an input did not do what it should.
-The stills hide the HUD (it is mounted and running; `LF_SHOT_HUD=1` keeps it), except `view-swarm-hud.png`,
-`view-input-armed-hud.png` and `view-end-banner.png`.
+It fails on any console error, page error or request outside the folder, on a `Landfall:` console warning, on a
+frame the renderer refused, on a still that is flat or black, on more than 96 primitives or 32 decals, when an
+input did not do what it should, and when a mission was made by the stand-in while `LF.newMission` is on the page.
+
+`hostile` plays three pilots on a Swarm and then one in the Proving Ground, with counters put on the page before
+its scripts run (listeners by target and type, timers, animation frames, WebGL objects, audio contexts, elements)
+and a log of every command stepped and every event list handed on. It fails when:
+
+- the first beat's three rolls and its `beat` do not reach the HUD and the view at tick 0;
+- the view calls `set.frame` on the core's land, packs a land that is still, or does not pack one that a cast moved;
+- a command is sent that the core does not know;
+- a click on open land with nothing armed sends anything, or a click on a foe's head does not Strike that foe;
+- a right click on a HUD panel does not disarm, or lets the browser's menu open;
+- Tab with a cast armed does not swap, disarm, stop the pilot left behind and move the new one under a held W;
+- Esc with W and Q held leaves a key held or Focus on, a tick runs while paused, or a game key gets through;
+- a blurred window does not pause;
+- after 300 seeded keys, clicks and wheel turns in a burst the loop has stopped or a key is still held;
+- the canvas does not follow the window to 360 px wide and back, still drawn and still picked;
+- the flown pilot goes down and the next one is not flown, or a downed pilot is sent a `move`;
+- Esc under the end banner pauses;
+- a second mission holds more listeners, timers, frames, canvases or WebGL objects than the first, or the title
+  screen after two missions differs from the title screen after one;
+- E beside a pocket vehicle does not board it, W A S D aboard send `move` or do not move it, or E does not get out;
+- a squad of one cannot use Tab, E, R and Space without an unknown command.
+  The stills hide the HUD (it is mounted and running; `LF_SHOT_HUD=1` keeps it), except `view-swarm-hud.png`,
+  `view-input-armed-hud.png` and `view-end-banner.png`.
 
 The poses in `LF.Dev.stage` write into the mission. They are for pictures only and are never used in play.
+
+## Where the core's rules replaced the contract's
+
+The contracts were written before the core. Where they disagree, `docs/core.md` is followed:
+
+| The view assumed                                                          | The core does                                                                                   | Now                                                                        |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| it may frame the land set each frame, at the tick's time                  | "Nobody else may call rt.set.frame or rt.set.cast"; the core frames it each step while it moves | the view only packs, when `set.packed` is false                            |
+| a `land` event tells it to repack for 8 s                                 | a cast made between steps (`LF.castLand`) loses its event at the next step                      | the event is only dust and sound; packing follows `set.packed`             |
+| every event reaches it through `LF.step`                                  | beat 1's `roll` and `beat` are emitted by `LF.newMission`, before any step                      | handed on from `LF.rt(m).ev` when a mission is entered at tick 0           |
+| a `down` event always tells it the flown pilot fell                       | events of anything done between steps are dropped                                               | the fall is read from `h.downed`                                           |
+| an intent's `lf.zone` is a zone record with a radius                      | it is the id of a zone in `m.lf.zones`                                                          | zones are drawn from `m.lf.zones`; the heading ring uses the intent's kind |
+| `move` is always accepted                                                 | refused for a downed pilot (`no`, "downed")                                                     | none is sent for a downed pilot                                            |
+| a rider is steered with `move`                                            | a rider is steered with `drive` (`LF.Vehicles.drive`); only the driver may                      | `drive` for a rider; a passenger's first press only                        |
+| a play needs only a cursor                                                | a unit that is named is that unit or nobody; `ally` names a pilot                               | plays carry `target` and `ally` from `LF.aim`                              |
+| `T.rollPickNow(h)[0]` is the element die picked                           | it is empty once the pool holds no element die; the choice is `h.rollPick`                      | T cycles from `h.rollPick`                                                 |
+| the nearest foe `LF.aim` returns for a Strike is the one under the cursor | with no foe near the cursor it returns the nearest in front of the pilot                        | an unarmed click also needs the cursor on that foe                         |
+| `u.lf.airY` is added to `u.lf.y` to draw a body                           | `u.lf.y` is the feet, hover included; only a vehicle's `airY` is on top of its `y`              | bodies at `y`, vehicles at `y + airY`                                      |

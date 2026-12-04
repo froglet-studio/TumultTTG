@@ -69,6 +69,8 @@
     },
     {
       PROBE: 0.004, // a slope is measured over the step, or this, whichever is longer
+      STRIDE: 0.006, // a body moves in strides of this at most (a Dash or a shove is several a tick)
+      FLOOR: 0.002, // a floor has this much air over it and this much ground under it (LF.ground)
       WADE_Y: 0.005, // water deeper than 0.5 m: WADE of the speed
       SWIM_Y: 0.015, // deeper than 1.5 m: SWIM of the speed
       WADE: 0.6,
@@ -223,15 +225,30 @@
   /**
    * Rebuild what is not state: the land (the site's world, then every cast of m.lf.casts replayed at its own
    * tick) and an empty event list. Call it after a load or a copy; LF.rt(m) does so when it has to.
-   * rt = { set, world, ev, live, down }: the TL.DeepSet, as of tick m.lf.tick; the TL world; this tick's
-   * events; whether the land is still moving (m.lf.tick <= m.lf.landUntil); whether the downbeat is running.
+   * rt = { set, world, ev, live, down }: the TL.DeepSet, as of tick m.lf.tick; the TL world (read only: copies
+   * of a mission share it); this tick's events; whether the land is still moving (m.lf.tick <=
+   * m.lf.landUntil); whether the downbeat is running.
    * Nobody else may call rt.set.frame or rt.set.cast: the land's clock is the mission's ticks.
    */
+  let WORLD = null;
+  /* The land's world for a site. The last one built is kept: a world is a pure function of the site's land and
+     nobody writes to one, so a copy of a mission (a save loaded, a look-ahead) shares it instead of paying for
+     its bands again. The key is the land itself: the same seed, water and base heights, number for number. */
+  function worldOf(site) {
+    const w = WORLD;
+    if (w && w.seed === site.seed && w.water === site.water0) {
+      const H0 = LF.Site.heights(site);
+      let same = w.H0.length === H0.length;
+      for (let i = 0; same && i < H0.length; i++) same = w.H0[i] === H0[i];
+      if (same) return w;
+    }
+    return (WORLD = LF.Site.world(site));
+  }
   LF.attach = function (m) {
     T = g.T;
     TL = g.TL;
     if (!m || !m.lf) throw new Error('LF.attach: not a Landfall mission (no m.lf)');
-    const world = LF.Site.world(m.lf.site);
+    const world = worldOf(m.lf.site);
     const set = new TL.DeepSet(world);
     for (const c of m.lf.casts) {
       set.frame(c.tick / LF.HZ);
@@ -259,7 +276,40 @@
   LF.ground = function (m, x, z, yHint) {
     const rt = LF.rt(m);
     if (!rt.set.ops.length) return TL.bilinear(rt.world.H0, clamp(x, 0, 1), clamp(z, 0, 1));
-    return rt.set.groundY(x, z, yHint);
+    const set = rt.set;
+    let y = set.groundY(x, z, yHint);
+    if (yHint == null || yHint !== yHint) return y;
+    // The land engine answers with the nearest change from ground to air, however thin. A floor is more than
+    // that: K.FLOOR of air over it and K.FLOOR of ground under it. Without the first the body is buried (a
+    // pocket closing over it, the sliver left at bedrock under a filled shaft) and its floor is the next one
+    // up; without the second it stands on a film, and its floor is the next one down.
+    const F = K.FLOOR;
+    if (set.field(x, y + F, z) < 0) {
+      for (let n = 0; n < 4 && set.field(x, y + F, z) < 0; n++) {
+        let b = y + F;
+        let a = b + F;
+        for (let k = 0; k < 400 && a < 0.6 && set.field(x, a, z) < 0; k++) ((b = a), (a += F));
+        for (let k = 0; k < 12; k++) {
+          const mid = 0.5 * (a + b);
+          if (set.field(x, mid, z) < 0) b = mid;
+          else a = mid;
+        }
+        y = 0.5 * (a + b);
+      }
+    } else if (set.field(x, y - F, z) >= 0) {
+      for (let n = 0; n < 4 && set.field(x, y - F, z) >= 0; n++) {
+        let a = y - F;
+        let b = a - F;
+        for (let k = 0; k < 400 && b > TL.BED - F && set.field(x, b, z) >= 0; k++) ((a = b), (b -= F));
+        for (let k = 0; k < 12; k++) {
+          const mid = 0.5 * (a + b);
+          if (set.field(x, mid, z) < 0) b = mid;
+          else a = mid;
+        }
+        y = 0.5 * (a + b);
+      }
+    }
+    return y;
   };
   /** A clear line over the land between two points (eye to eye): the field is marched every K.SIGHT_STEP. */
   LF.sight = function (m, ax, ay, az, bx, by, bz) {
@@ -289,10 +339,12 @@
    *     mat }            0 rock (default), 1 sand, 2 mud
    * It is stored in m.lf.casts as the land engine's own 13-byte intent ({ s, m, x, y: z, h: y, dx, dy, dz,
    * r, p, tick }: TL calls the second map axis y and the height h) and cast into the DeepSet at this tick.
-   * Returns the stored record, or null (with a warning) for an unknown cast.
+   * Returns the stored record, or null: for an unknown cast (with a warning), and once the mission is over
+   * (nothing moves then, the land included).
    */
   LF.castLand = function (m, c) {
     const rt = LF.rt(m);
+    if (m.over || !c) return null;
     const s = typeof c.cast === 'number' ? c.cast : TL.SPELL_IX[c.cast];
     if (s == null || !TL.SPELLS[s] || !fin(c.x) || !fin(c.z)) {
       LF.warn(m, 'cast:' + c.cast);
@@ -388,12 +440,24 @@
    */
   LF.moveBody = function (m, u, dx, dz, dist, opt) {
     opt = opt || {};
+    if (!u || !u.lf || !(dist > 0)) return 0;
+    const d = LF.V.norm(dx, dz);
+    if (!d.l) return 0;
+    // in strides of K.STRIDE at most, each judged where it lands: nothing thinner than a stride is stepped through
+    let left = Math.min(dist, 2);
+    let moved = 0;
+    while (left > 1e-12) {
+      const part = Math.min(left, K.STRIDE);
+      left -= part;
+      const went = stride(m, u, d.x, d.z, part, opt);
+      if (!(went > 0)) break; // the fence, or ground too steep to be shoved up
+      moved += went;
+    }
+    if (moved > 0) pin(m, u);
+    return moved;
+  };
+  function stride(m, u, dx, dz, dist, opt) {
     const l = u.lf;
-    if (!(dist > 0) || !fin(dx) || !fin(dz)) return 0;
-    const dl = hyp(dx, dz);
-    if (dl < 1e-9) return 0;
-    dx /= dl;
-    dz /= dl;
     const site = m.lf.site;
     const flying = l.airY > 0 || l.fall;
     const base = l.y - l.airY;
@@ -438,9 +502,8 @@
     l.x = to.x;
     l.z = to.z;
     snap(m, u);
-    pin(m, u);
     return moved;
-  };
+  }
 
   /**
    * Send a pilot on a quick run of `dist` along (dx, dz): the 'dash' act, which the Dash command and a face's
@@ -464,6 +527,12 @@
   /* A push or pull under way: u.lf.act = { k: 'shoved', t, n, dx, dz, per, want, moved, src, hurt, crash }. */
   function shoveTick(m, u) {
     const a = u.lf.act;
+    if (unmoved(u)) {
+      // held since the push began (Anchored, hovering, aboard): it stops where it is, and nothing crashes
+      a.crash = 0;
+      shoveEnd(m, u);
+      return false;
+    }
     const before = { x: u.lf.x, z: u.lf.z };
     const step = Math.min(a.per, a.want - a.moved);
     const went = step > 0 ? LF.moveBody(m, u, a.dx, a.dz, step, { shove: true }) : 0;
@@ -489,6 +558,7 @@
   function startShove(m, u, dx, dz, dist, o) {
     const n = Math.max(1, K.SHOVE_TICKS);
     const from = { x: u.lf.x, z: u.lf.z };
+    if (u.lf.act && u.lf.act.k === 'channel') LF.emit(m, { t: 'channel', uid: u.uid, prop: u.lf.act.prop, on: false, done: false });
     u.lf.act = {
       k: 'shoved',
       t: 0,
@@ -554,6 +624,7 @@
     opt = opt || {};
     if (!tgt || !tgt.lf || (!(n > 0) && !opt.forceZero)) return 0;
     if (!standing(tgt) || (tgt.kind === 'decoy' && !m.decoys.includes(tgt))) return 0;
+    if (src && src.kind === 'enemy' && !src.alive) return 0; // nor does a dead foe land a blow
     const kind = opt.kind || 'melee';
     const linked = tgt.kind === 'decoy' ? null : T.linkedTo(m, tgt);
     const lifted = [tgt].concat(linked ? [linked] : []).map((u) => {
@@ -577,7 +648,7 @@
     if (kb) {
       const now = tgt.states.Thorns;
       if (now && now.next) now.push = kb; // the blow never reached the Thorns (Stasis, a miss): they wait
-      else if (src.alive && src.hp > 0) LF.shoveUnit(m, src, src.lf.x - tgt.lf.x, src.lf.z - tgt.lf.z, kb, tgt);
+      else if (src.alive && src.hp > 0 && src.lf) LF.shoveUnit(m, src, src.lf.x - tgt.lf.x, src.lf.z - tgt.lf.z, kb, tgt);
     }
     for (const o of lifted) {
       const u = o.u;
@@ -590,9 +661,8 @@
       }
       if (o.crate && !u.downed) u.carrying = o.crate;
       if (o.hull) {
-        const took = BIG - o.hull.hull;
+        const took = BIG - o.hull.hull; // T.hitHull has said so itself (a `hull` fx)
         o.hull.hull = Math.max(0, o.hullWas - took);
-        if (took > 0) T.fx(m, { t: 'hull', vehicle: o.hull.uid, amount: took, pos: null });
         if (o.hull.hull === 0) LF.wreck(m, o.hull);
       }
     }
@@ -601,7 +671,7 @@
     if (src) for (const o of lifted) by[o.u.uid] = src.uid;
     if (src && by[src.uid] == null) by[src.uid] = tgt.uid;
     drain(m, by);
-    for (const z of m.lf.zones) if (z.live && !standing(LF.unit(m, z.by))) z.live = false;
+    sweepZones(m);
     // a pilot who went down: the objective may have something to say (a carried crate falls, a free site sets
     // the pilot back up)
     const ob = objectiveOf(m);
@@ -655,8 +725,10 @@
       else if (f.t === 'state') LF.emit(m, { t: 'state', uid: f.ent, k: f.name, on: true });
       else if (f.t === 'reveal') LF.emit(m, { t: 'state', uid: f.ent, k: 'Hidden', on: false });
       else if (f.t === 'roll') LF.emit(m, { t: 'roll', uid: f.hero, dice: f.faces.slice(), kinds: (f.kinds || []).slice() });
-      else if (f.t === 'over') LF.emit(m, { t: f.won ? 'win' : 'lose' });
-      else if (f.t === 'round' || f.t === 'play') continue;
+      else if (f.t === 'over') {
+        if (m.won) m.lost = false; // won and lost at once (the last pilot falls as the Heart dies) is won
+        LF.emit(m, { t: m.won ? 'win' : 'lose' });
+      } else if (f.t === 'round' || f.t === 'play') continue;
       else LF.emit(m, { t: 'fx', fx: f });
     }
     m.fx.length = 0;
@@ -683,6 +755,14 @@
     return z;
   };
   LF.zoneOf = (m, id) => m.lf.zones.find((z) => z.id === id) || null;
+  /** The zone of a foe that no longer stands is dead ground: it stays in the list, not live, until the beat ends. */
+  function sweepZones(m) {
+    for (const z of m.lf.zones)
+      if (z.live) {
+        const by = LF.unit(m, z.by);
+        if (!by || by.kind !== 'enemy' || !by.alive) z.live = false;
+      }
+  }
   /** Does a body of radius `pad` at (x, z) touch the zone? */
   LF.inZone = function (zone, x, z, pad) {
     pad = pad || 0;
@@ -1165,7 +1245,8 @@
       const w = u.states.Wound;
       if (!w) continue;
       const owner = LF.unit(m, w.owner);
-      LF.hurt(m, owner && owner.kind !== 'decoy' ? owner : null, u, w.n, { kind: 'true', trueDmg: true, label: `(${w.kind || 'wound'}) wounds` });
+      const from = owner && owner.kind !== 'decoy' && (owner.kind !== 'enemy' || owner.alive) ? owner : null;
+      LF.hurt(m, from, u, w.n, { kind: 'true', trueDmg: true, label: `(${w.kind || 'wound'}) wounds` });
       if (w.heal && owner && owner.kind === 'hero' && !owner.downed) owner.hp = Math.min(owner.maxHp, owner.hp + w.heal);
       if (w.stay > 0) w.stay--;
       else w.n--;
@@ -1288,10 +1369,10 @@
     move: {
       can: (m, h, c) => (h.downed ? no('downed') : !fin(c.x) || !fin(c.z) ? no('no direction') : OK),
       run(m, h, c) {
-        const l = hyp(c.x, c.z);
-        const k = l > 1 ? 1 / l : 1;
-        h.lf.vx = c.x * k;
-        h.lf.vz = c.z * k;
+        const d = LF.V.norm(c.x, c.z);
+        const k = Math.min(1, hyp(c.x, c.z)); // a wish longer than 1 is a wish of 1
+        h.lf.vx = d.x * k;
+        h.lf.vz = d.z * k;
       },
     },
     look: {
@@ -1426,7 +1507,11 @@
         if (out && out.ok === false) r = out;
       }
     }
-    if (!r.ok) LF.emit(m, { t: 'no', uid: c && c.uid != null ? c.uid : null, why: r.why || 'refused', cmd: c ? c.t : null });
+    if (!r.ok) LF.emit(m, { t: 'no', uid: c && typeof c.uid === 'number' ? c.uid : null, why: r.why || 'refused', cmd: c && typeof c.t === 'string' ? c.t : null });
+    else {
+      drain(m);
+      sweepZones(m);
+    }
     return r;
   };
 
@@ -1440,17 +1525,21 @@
     const a = h.lf.act;
     const prop = m.lf.site.props.find((p) => p.id === a.prop) || null;
     const ob = objectiveOf(m);
-    endChannel(m, h, true);
-    if (!prop || !ob || !ob.interact) return;
+    // the channel's last event says whether the work was done: `done` is false when it came to nothing
+    if (!prop || !ob || !ob.interact) return endChannel(m, h, false);
     const c = interactCost(m, h, prop);
     if (!T.canPay(h, c.ap || 0, c.elt, c.eln || 0)) {
-      LF.emit(m, { t: 'no', uid: h.uid, why: 'need ' + (c.ap || 0) + ' AP', cmd: 'interact' });
+      endChannel(m, h, false);
+      LF.emit(m, { t: 'no', uid: h.uid, why: c.eln ? 'needs ' + c.elt + ' (or Omni)' : 'need ' + (c.ap || 0) + ' AP', cmd: 'interact' });
       return;
     }
+    h.lf.act = null; // the pilot's hands are free while the objective does its part
     if (!ob.interact(m, h, prop)) {
+      LF.emit(m, { t: 'channel', uid: h.uid, prop: a.prop, on: false, done: false });
       LF.emit(m, { t: 'no', uid: h.uid, why: 'nothing to do', cmd: 'interact' });
       return;
     }
+    LF.emit(m, { t: 'channel', uid: h.uid, prop: a.prop, on: false, done: true });
     T.pay(h, c.ap || 0, c.elt, c.eln || 0); // the cost is taken when the channel completes
     LF.emit(m, { t: 'prop', id: prop.id, state: prop.state });
     T.checkEnd(m);
@@ -1601,6 +1690,7 @@
       T.checkEnd(m);
     }
     drain(m);
+    sweepZones(m);
     // the land is always as of the tick the mission is at, for whoever reads it between steps
     rt.live = L.tick <= L.landUntil;
     if (rt.live) {

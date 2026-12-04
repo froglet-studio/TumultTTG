@@ -137,7 +137,10 @@ at 8 HP.
 ## 8. Vehicles
 
 The five pocket vehicles with their real seats, speed, hull, grounds and cards. Top speed = `JOG` x the speed
-stat; a Drive costs 1 AP and buys one beat of driving. Hull takes the riders' damage; a wreck sets riders
+stat. Driving is bought by distance, as at the table: 1 AP buys the vehicle's speed in spaces (speed x `SPACE`),
+kept on the vehicle and spent as the driver's move wish steers it; when it runs out, the next movement buys
+another stretch if the driver has 1 AP and has not turned automatic buying off, else the vehicle stops
+(`docs/vehicles.md`). Hull takes the riders' damage; a wreck sets riders
 down. Grounds are traversal masks over the real land: water stops walkers, the Crawler and the Runner; rough
 ground stops the Skiff and the Runner; only the Wing crosses gaps (it flies 3 m up); the Diver stays in water.
 The Crossing is their mission, with the garage screen before it. The **Proving Ground** on the title screen is

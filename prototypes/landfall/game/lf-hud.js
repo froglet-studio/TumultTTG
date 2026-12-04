@@ -60,7 +60,13 @@
         .replace(/\buntil your next turn\b/g, 'until the downbeat')
         .replace(/\bthis turn\b/g, 'this beat')
         .replace(/\beach turn\b/gi, (w) => (w.charAt(0) === 'E' ? 'Each beat' : 'each beat'))
-        .replace(/\bnext turn\b/g, 'next beat');
+        .replace(/\bnext turn\b/g, 'next beat')
+        // the board's "on or adjacent" is a distance on the land, and a beat ends at the downbeat
+        .replace(/\(a pilot on or adjacent at beat end\)/g, '(a pilot within 1 space of it at the downbeat)')
+        .replace(/\bat beat end\b/g, 'at the downbeat')
+        .replace(/\bAn adjacent ally can Rally them\b/g, 'An ally beside them can Rally them')
+        // a foe's blow that lands on ground it marks: the tabletop's "zone" is the mark drawn on the land
+        .replace(/\((\d+) zone\)/g, '($1 in its mark)');
       if (textCache.size > 4000) textCache.clear();
       textCache.set(key, out);
     }
@@ -161,6 +167,14 @@
     measure: false,
     cost: [],
     cssReady: false,
+    has: { shape: true, board: true }, // is the sim's file for these commands written? (asked once a mission)
+    html: {}, // last markup drawn, by panel
+    short: false, // the window is too low for open side columns
+    again: 0, // frames for which the panels are measured anew (something moved them)
+    cover: [], // the boxes of the panels, for labels that would lie under one: x0, y0, x1, y1, ...
+    keep: null, // the Terminal of the mission that was on screen when the HUD was taken down
+    narrated: false,
+    arrived: 0,
   };
 
   const store = {
@@ -286,7 +300,7 @@
   }
   const lasts = (t) => (t == null ? '' : t <= 1 ? 'Ends at the downbeat.' : t + ' beats left.');
   function chipHtml(s, tipKey) {
-    return `<span class="lfh-chip tone-${s.tone}"${tipKey ? ` data-tip="${esc(tipKey)}"` : ''}>${ic(s.icon)}<span>${esc(s.name)}${s.val != null ? ' ' + s.val : ''}</span>${s.t != null ? `<span class="lfh-chip-t">${s.t}</span>` : ''}</span>`;
+    return `<span class="lfh-chip tone-${s.tone}"${tipKey ? ` data-tip="${esc(tipKey)}"` : ''}>${ic(s.icon)}<span>${esc(s.name)}${s.val != null ? ' ' + s.val : ''}</span>${s.t != null ? `<span class="lfh-chip-t">${ic('hud.away')}${s.t}<span class="lfh-chip-w">${s.t === 1 ? ' beat' : ' beats'}</span></span>` : ''}</span>`;
   }
 
   /** A card as the squad screen reads it, at the pilot's own P and E. Remembered by pilot, card and levels. */
@@ -364,7 +378,9 @@
       const n = tr.left + (tr.phase === 'dur' ? tr.cd : 0);
       return { s: 'away', n, why: 'Away: back at beat ' + (m.round + n) };
     }
-    if (!T.faceAwake(h, cid, fk)) return { s: 'asleep', why: 'Asleep: awakens at E 1' };
+    if (!T.faceAwake(h, cid, fk))
+      return { s: 'asleep', why: 'Asleep: awakens at E ' + ((T.faceNeedE && safe(() => T.faceNeedE(cid, fk))) || 1) };
+    if (h.rested) return { s: 'poor', why: 'Resting: nothing more this beat' };
     if (h.ride != null && T.isMountedFace && !T.isMountedFace(card, fk)) return { s: 'seat', why: 'Not from a seat' };
     const elt = f.elt || card.el;
     if (!T.canPay(h, f.ap || 0, elt, f.el || 0))
@@ -376,11 +392,129 @@
     if (LF.Play && typeof LF.Play.action === 'function') {
       // the sim's own gate, everything but the aim: it may know a reason this file does not
       const r = safe(() => LF.Play.action(m, { t: 'face', uid: h.uid, card: cid, face: fk }));
-      if (r && r.ok === false && r.why) return { s: 'poor', why: cap(tx(r.why)) };
+      if (r && r.ok === false && r.why) return { s: 'poor', why: stop(wordWhy(r.why, 'face', h)) };
     }
     return { s: 'ok', why: '' };
   }
   const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+  /** A reason without its full stop, for a place that adds its own. */
+  const stop = (s) => String(s || '').replace(/\.$/, '');
+
+  /* The sim refuses in its own short words ('busy', 'need 1 AP', 'not built'). On screen each is a sentence a
+     player can act on, with the numbers. A reason this table does not know is shown as the sim gave it. */
+  const CMD_NAME = {
+    dash: 'Dash',
+    interact: 'Interact',
+    rally: 'Rally',
+    face: 'That face',
+    basic: 'That action',
+    gear: 'That ability',
+    vcard: 'That card',
+    board: 'Boarding',
+    leave: 'Getting out',
+    drive: 'Driving on',
+    shape: 'That cast',
+  };
+  /* The same short reason means different things to different commands: these are looked up first, as cmd + '|' + why. */
+  const REFUSE_FOR = {
+    'dash|Anchored': 'Anchored: no Dash until it ends.',
+    'dash|inside a vehicle': 'No Dash from a seat: get out first (E).',
+    'shape|inside a vehicle': 'No cast from a seat: get out first (E).',
+    'shape|no ground point': 'Point at the land to cast there.',
+    'shape|off the map': 'That is off the map.',
+    'shape|out of reach': 'Out of reach: a cast reaches 2.5 spaces from you.',
+    'shape|unknown cast': 'No such cast.',
+    'board|already inside': 'You are already aboard.',
+    'board|no such vehicle': 'That vehicle is gone.',
+    'board|wrecked': 'A wreck cannot be boarded.',
+    'board|stand beside it': 'Too far to board: stand beside the vehicle.',
+    'board|busy': 'Busy: board when you have stopped moving.',
+    'board|Anchored': 'Anchored: you cannot board until it ends.',
+    'board|no free seat': 'Every seat is taken.',
+    'leave|not inside a vehicle': 'You are not in a vehicle.',
+    'leave|not inside that vehicle': 'You are not in that vehicle.',
+    'leave|Anchored': 'Anchored: you cannot get out until it ends.',
+    'leave|nowhere to step': 'No ground beside the vehicle to step onto: drive on first.',
+    'drive|not inside a vehicle': 'You are not in a vehicle.',
+    'drive|someone else is driving': 'Someone else is driving: a passenger plays cards, the driver steers.',
+    'drive|distance in hand': 'Distance already bought: drive it first.',
+    'drive|Anchored': 'A rider is Anchored: the vehicle is held until it ends.',
+    'drive|stuck on water': 'Stuck: this vehicle cannot move on water. Reshape the land, or get out.',
+    'drive|stuck on a gap': 'Stuck: this vehicle cannot move on a gap. Reshape the land, or get out.',
+    'drive|stuck on rough ground': 'Stuck: this vehicle cannot move on rough ground. Reshape the land, or get out.',
+    'drive|stuck on open ground': 'Stuck: this vehicle cannot move on open ground. Reshape the land, or get out.',
+    'drive|cannot cross water': 'This vehicle cannot cross water.',
+    'drive|cannot cross a gap': 'This vehicle cannot cross a gap: too steep.',
+    'drive|cannot cross rough ground': 'This vehicle cannot cross rough ground.',
+    'drive|cannot cross open ground': 'This vehicle cannot cross open ground.',
+    'drive|the edge of the site': 'That is the edge of the site.',
+    'drive|something is in the way': 'Something is in the way.',
+    'drive|cannot move': 'The vehicle cannot move that way.',
+  };
+  const REFUSE = {
+    downed: 'You are down: an ally beside you Rallies you for 2 AP.',
+    resting: 'Resting: nothing more this beat.',
+    Anchored: 'Anchored: held in place until it ends.',
+    'inside a vehicle': 'Not from a seat: get out first (E).',
+    'get out first': 'Get out of the vehicle first (E).',
+    'nothing to use here': 'Nothing to use here.',
+    'nothing to do': 'Nothing left to do here.',
+    'no downed ally': 'Nobody is down: Rally stands a downed ally back up.',
+    'not beside them': 'Too far to Rally: stand beside the downed pilot.',
+    'not one of your dice': 'This pilot has no die of that element.',
+    'on track': 'That card is away on the track.',
+    'cannot pay': 'Not enough dice banked to pay for that.',
+    'not in your kit': 'That card is not in this kit.',
+    'not Mounted: get out first': 'Not from a seat: only Mounted faces and the vehicle’s own cards play there.',
+    'inside a vehicle: its cards, or a Mounted face':
+      'Not from a seat: only the vehicle’s own cards and Mounted faces play there.',
+    "the driver's": 'Only the driver plays that card.',
+    'once a beat': 'Already played this beat.',
+    'not inside a vehicle': 'Vehicle cards are played from inside a vehicle.',
+    'the mission is over': 'The mission is over.',
+    'no valid target': 'Nothing there to play it on.',
+    'out of reach': 'Out of reach.',
+    'no target': 'No foe there.',
+    'no such target': 'That foe is gone.',
+    hidden: 'Hidden: reveal it, or get beside it.',
+    'no line of sight': 'No clear line over the land.',
+    'no ally standing': 'No ally is standing.',
+    'your ally must be beside you': 'Your ally must be beside you.',
+    'no one beside you': 'No one is beside you.',
+    'too high': 'Too high to reach from here.',
+    'no reroll to spend': 'No reroll to spend.',
+    'needs a banked Omni or two etherions': 'That needs a banked Omni, or two etherions.',
+    'needs one each of M, C, S and T': 'That needs one each of Mass, Charge, Space and Time.',
+  };
+  function wordWhy(why, cmd, h) {
+    const raw = String(why == null ? '' : why);
+    if (!raw) return 'That cannot be done now.';
+    if (/not built/i.test(raw))
+      return cmd === 'shape'
+        ? 'The Shaper is not built yet: no cast can be made.'
+        : cmd === 'board' || cmd === 'leave' || cmd === 'drive'
+          ? 'Pocket vehicles are not built yet: they cannot be boarded or driven.'
+          : 'That is not built yet.';
+    if (raw === 'busy')
+      return cmd === 'dash'
+        ? 'Already moving: Dash again when this one ends.'
+        : cmd === 'interact'
+          ? 'Busy: finish what you are doing first.'
+          : 'Busy.';
+    if (Object.prototype.hasOwnProperty.call(REFUSE_FOR, cmd + '|' + raw)) return REFUSE_FOR[cmd + '|' + raw];
+    if (Object.prototype.hasOwnProperty.call(REFUSE, raw)) return REFUSE[raw];
+    let mm = /^need (\d+) AP$/.exec(raw);
+    if (mm) {
+      const have = h && E() ? E().apValue(h) : null;
+      return `${CMD_NAME[cmd] || 'That'} needs ${mm[1]} AP${have == null ? '' : ': you have ' + have}.`;
+    }
+    mm = /^needs ([MCSTO]) \(or Omni\)$/.exec(raw);
+    if (mm) return `${CMD_NAME[cmd] || 'That'} needs 1 ${EL_NAME[mm[1]]}${mm[1] === 'O' ? '' : ' (or Omni)'}.`;
+    mm = /^needs E (\d)$/.exec(raw);
+    if (mm) return `Asleep: that face awakens at E ${mm[1]}.`;
+    const out = cap(tx(raw));
+    return /[.!?]$/.test(out) ? out : out + '.';
+  }
   const gearIndex = (h, cid) => (h.gear || []).findIndex((x) => 'gear~' + x.id === cid);
   /** A gear ability's state. One with a cooldown is a face of the gear's card; one without is used from the gear. */
   function gearState(m, h, gi, ai) {
@@ -398,8 +532,15 @@
     if (m.over) return { s: 'over', why: 'The mission is over' };
     if (h.downed) return { s: 'down', why: 'Down: an ally Rallies you for 2 AP' };
     if (ab.omni && T.omniCount(h) < ab.omni) return { s: 'poor', why: 'Needs ' + (ab.omni - T.omniCount(h)) + ' Omni' };
+    if (h.rested) return { s: 'poor', why: 'Resting: nothing more this beat' };
     const r = T.canUseGear ? safe(() => T.canUseGear(m, h, gi, ai)) : { ok: true };
-    return r && r.ok ? { s: 'ok', why: '' } : { s: 'poor', why: cap(tx((r && r.why) || 'not now')) };
+    return r && r.ok ? { s: 'ok', why: '' } : { s: 'poor', why: stop(wordWhy((r && r.why) || 'not now', 'gear', h)) };
+  }
+  /** Is the sim's file for this command written? False only when the sim itself says 'not built'. */
+  function simHas(m, h, cmd) {
+    if (typeof LF.can !== 'function' || !h) return true;
+    const r = safe(() => LF.can(m, Object.assign({ uid: h.uid }, cmd)));
+    return !(r && r.ok === false && /not built/i.test(r.why || ''));
   }
   function isArmed(ui, a) {
     const b = ui && ui.armed;
@@ -436,6 +577,22 @@
     { el: 'T', key: 'Shift V', cast: 'twist', n: 'Twist', txt: 'Gently turns the ground and whoever stands on it.' },
   ];
   const castOf = (name) => CASTS.find((c) => c.cast === name) || null;
+  /** The Shaper's own table (names, keys, words) replaces the one above when lf-shaper.js is loaded. */
+  function readCasts() {
+    const own = LF.Shaper && Array.isArray(LF.Shaper.CASTS) ? LF.Shaper.CASTS : null;
+    if (!own || own.length !== 8 || !own.every((c) => c && c.cast && c.el && (c.n || c.name))) return;
+    CASTS.length = 0;
+    own.forEach((c) =>
+      CASTS.push({
+        el: c.el,
+        key: c.keys || (c.shift ? 'Shift ' : '') + c.key,
+        cast: c.cast,
+        n: c.n || c.name,
+        txt: c.txt || '',
+        reach: c.reach,
+      }),
+    );
+  }
   const canCast = (h, el) => !!h && !h.downed && E().elCount(h, el) + E().omniCount(h) > 0;
 
   /* ───────────────────────────── the skeleton ───────────────────────────── */
@@ -483,10 +640,16 @@
 
   /* ───────────────────────────── panels: a signature, and the markup when it changes ───────────────────────────── */
   const folded = (name) =>
-    S.fold[name] != null ? !!S.fold[name] : S.w === 'narrow' && (name === 'obj' || name === 'term');
-  /* which panels are popovers at this width: the Shaper below 1200 px, the track below 700 px */
+    S.fold[name] != null ? !!S.fold[name] : (S.w === 'narrow' || S.short) && (name === 'obj' || name === 'term');
+  /* which panels are popovers at this size: the Shaper below 1200 px, the track below 700 px wide or 640 px high */
   const asPop = (name) =>
-    name === 'basic' ? true : name === 'shaper' ? S.w !== 'wide' : name === 'track' ? S.w === 'narrow' : false;
+    name === 'basic'
+      ? true
+      : name === 'shaper'
+        ? S.w !== 'wide'
+        : name === 'track'
+          ? S.w === 'narrow' || S.short
+          : false;
   const foldBtn = (name, label, extra) =>
     `<button class="lfh-fold" data-act="hud.fold" data-arg="${name}" aria-expanded="${folded(name) ? 'false' : 'true'}"><span class="lfh-kick">${label}</span>${extra || ''}${ic('hud.chev', 'lfh-chev')}</button>`;
 
@@ -499,7 +662,11 @@
       const r = safe(() => def.hud(m));
       if (r && r.length)
         return r.map((l) => {
-          if (typeof l === 'string') return { label: tx(l) };
+          if (typeof l === 'string') {
+            // "Hold the beacon: 3/8" is a count: it gets its number and its meter
+            const mm = /^(.*?):\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(l);
+            return mm ? { label: tx(mm[1]), have: +mm[2], need: +mm[3], met: +mm[2] >= +mm[3] } : { label: tx(l) };
+          }
           const have = l.have != null ? l.have : l.n != null ? l.n : typeof l.done === 'number' ? l.done : l.value;
           const need = l.need != null ? l.need : l.of != null ? l.of : l.total;
           return { label: tx(l.label || l.text || ''), have, need, met: l.met === true || l.done === true };
@@ -554,10 +721,11 @@
   }
   function objData(m) {
     const ob = m.objective || {};
+    const text = tx(ob.text || '');
     return {
       title: tx(m.title || ''),
-      text: tx(ob.text || ''),
-      lines: objLines(m),
+      text,
+      lines: objLines(m).filter((l) => l.label && l.label !== text),
       bonus: (m.bonus || []).map((b) => ({ text: tx(b.text), achieved: b.achieved, prog: bonusProgress(m, b) })),
     };
   }
@@ -634,8 +802,9 @@
           (v
             ? `<span class="lfh-chip tone-neutral">${ic('kw.mounted')}<span>${esc(vehicleDef(v).name)}</span></span>`
             : '') + (carry ? `<span class="lfh-chip tone-neutral">${ic('obj.crate')}<span>Crate</span></span>` : '');
-        const label = `${p.name}, vitality ${Math.max(0, p.hp)} of ${p.maxHp}${p.downed ? ', down' : ''}${flown ? ', you fly this pilot' : many ? ', fly this pilot' : ''}`;
-        return `<button class="lfh-pilot${flown ? ' is-flown' : ''}${p.downed ? ' is-down' : ''}${p.hp * 2 < p.maxHp ? ' is-low' : ''}" data-act="hud.fly" data-arg="${p.uid}" aria-pressed="${flown ? 'true' : 'false'}" aria-label="${esc(label)}" data-tip="pilot:${p.uid}">
+        const cant = p.downed && !flown;
+        const label = `${p.name}, vitality ${Math.max(0, p.hp)} of ${p.maxHp}${p.downed ? ', down' : ''}${flown ? ', you fly this pilot' : cant ? ', look at this pilot: it cannot act until Rallied' : many ? ', fly this pilot' : ''}`;
+        return `<button class="lfh-pilot${flown ? ' is-flown' : ''}${p.downed ? ' is-down' : ''}${p.hp * 2 < p.maxHp ? ' is-low' : ''}" data-act="hud.fly" data-arg="${p.uid}" aria-pressed="${flown ? 'true' : 'false'}"aria-label="${esc(label)}" data-tip="pilot:${p.uid}">
           <span class="lfh-pilot-top">${flown ? ic('hud.you', 'lfh-you') : ''}<b>${esc(p.name)}</b>${flown ? '<span class="lfh-tag">You fly</span>' : ''}${p.downed ? `<span class="lfh-tag lfh-tag-down">${ic('hud.down')}Down</span>` : `<span class="lfh-pilot-ap">${T.apValue(p)} AP</span>`}</span>
           <span class="lfh-vit"><span class="lfh-hp"><i style="width:${pct}%"></i></span><span class="lfh-num">${Math.max(0, p.hp)} / ${p.maxHp}</span></span>
           ${chips || extra ? `<span class="lfh-chips">${chips}${extra}</span>` : ''}
@@ -781,29 +950,41 @@
       (S.open === 'shaper') +
       '|' +
       (m.over ? 1 : 0) +
-      T.omniCount(h)
+      (h.ride == null ? '' : 'r') +
+      T.omniCount(h) +
+      (S.has.shape ? '' : 'x')
     );
+  }
+  /** Why a cast cannot be made now, in words; '' when it can. */
+  function castWhy(m, h, el) {
+    if (!S.has.shape) return 'the Shaper is not built yet';
+    if (m.over) return 'the mission is over';
+    if (!h || h.downed) return 'you are down';
+    if (h.ride != null) return 'no cast from a seat: get out first';
+    if (!canCast(h, el)) return 'no ' + EL_NAME[el] + ' or Omni die is banked';
+    return '';
   }
   function htmlShaper(m, ui, h) {
     if (!h) return '';
     const groups = ['M', 'C', 'S', 'T']
       .map((el) => {
-        const ok = canCast(h, el) && !m.over;
+        const why = castWhy(m, h, el);
+        const ok = !why;
         const btns = CASTS.filter((c) => c.el === el)
           .map((c) => {
             const armed = isArmed(ui, { kind: 'shape', cast: c.cast });
-            return `<button class="lfh-btn lfh-cast${armed ? ' is-armed' : ''}" data-act="hud.shape" data-arg="${c.cast}" aria-pressed="${armed ? 'true' : 'false'}"${ok ? '' : ` aria-disabled="true" data-why="${c.n}: ${m.over ? 'the mission is over' : h.downed ? 'you are down' : 'no ' + EL_NAME[el] + ' or Omni die is banked'}"`} aria-label="${c.n}: ${esc(c.txt)} Costs 1 ${EL_NAME[el]}.${ok ? '' : ' No ' + EL_NAME[el] + ' or Omni die is banked.'}" data-tip="cast:${c.cast}">${kbd(c.key)}<span>${c.n}</span></button>`;
+            return `<button class="lfh-btn lfh-cast${armed ? ' is-armed' : ''}" data-act="hud.shape" data-arg="${c.cast}" aria-pressed="${armed ? 'true' : 'false'}"${ok ? '' : ` aria-disabled="true" data-why="${c.n}: ${why}"`} aria-label="${c.n}: ${esc(c.txt)} Costs 1 ${EL_NAME[el]}.${ok ? '' : ' ' + cap(why) + '.'}" data-tip="cast:${c.cast}">${kbd(c.key)}<span>${c.n}</span></button>`;
           })
           .join('');
         return `<div class="lfh-sh-g${ok ? '' : ' is-off'}"><span class="lfh-sh-el lfh-el-${el}">${ic('el.' + el)}<span>${EL_NAME[el]}</span></span>${btns}</div>`;
       })
       .join('');
-    return `<span class="lfh-kick">Shaper<small>1 etherion a cast, no damage</small></span><div class="lfh-sh">${groups}</div>`;
+    return `<span class="lfh-kick">Shaper<small>${S.has.shape ? '1 etherion a cast, no damage' : 'not built yet: no cast can be made'}</small></span><div class="lfh-sh">${groups}</div>`;
   }
 
   /* ── the strip of popover buttons ── */
   function sigActs(m, ui, h) {
-    return S.w + '|' + S.open + '|' + (h ? (h.track || []).length : 0);
+    return S.w + '|' + S.short + '|' + S.open + '|' + (h ? (h.track || []).length : 0);
   }
   function htmlActs(m, ui, h) {
     const b = (name, label, key, extra) =>
@@ -828,6 +1009,8 @@
       '|' +
       (h.downed ? 1 : 0) +
       (h.ride == null ? '' : 'r') +
+      (h.rested ? 'z' : '') +
+      (m.over ? 'o' : '') +
       '|' +
       (a && a.kind === 'basic' ? a.key : '')
     );
@@ -836,18 +1019,27 @@
     const T = E();
     if (m.over) return 'The mission is over';
     if (h.downed) return 'Down';
+    if (h.rested) return 'Resting: nothing more this beat';
+    if (h.ride != null) return 'Not from a seat';
     if (!T.canPay(h, b.ap || 0, b.el, b.el ? 1 : 0)) return 'Needs ' + missing(h, b.ap || 0, b.el, b.el ? 1 : 0);
+    if (LF.Play && typeof LF.Play.action === 'function') {
+      const r = safe(() => LF.Play.action(m, { t: 'basic', uid: h.uid, key: b.id }));
+      if (r && r.ok === false && r.why) return stop(wordWhy(r.why, 'basic', h));
+    }
     return '';
   }
+  /** A basic action's text without the "Channel Mass:" the cost already shows as a symbol. */
+  const basicText = (b) =>
+    cap(tx(typeof b.txt === 'function' ? b.txt(0, 0) : b.txt || '').replace(/^Channel (Mass|Charge|Space|Time|Omni):\s*/i, ''));
   function htmlBasic(m, ui, h) {
     if (!h || S.open !== 'basic') return '';
     const list = (E().BASIC || [])
       .map((b) => {
         const why = basicState(m, h, b);
         const armed = isArmed(ui, { kind: 'basic', key: b.id });
-        const txt = tx(typeof b.txt === 'function' ? b.txt(0, 0) : b.txt || '');
-        return `<button class="lfh-btn lfh-basicb${armed ? ' is-armed' : ''}" data-act="hud.basic" data-arg="${b.id}" aria-pressed="${armed ? 'true' : 'false'}"${why ? ' aria-disabled="true"' : ''}>
-          <span class="lfh-basic-top"><b>${esc(b.n)}</b><span class="lfh-cost" role="img" aria-label="${costWords(b.ap || 0, b.el ? 1 : 0, b.el)}">${pips(b.ap || 0, b.el ? 1 : 0, b.el)}</span></span>
+        const txt = basicText(b);
+        return `<button class="lfh-btn lfh-basicb${armed ? ' is-armed' : ''}" data-act="hud.basic" data-arg="${b.id}" aria-pressed="${armed ? 'true' : 'false'}"${why ? ' aria-disabled="true"' : ''} aria-label="${esc(b.n + ', ' + costWords(b.ap || 0, b.el ? 1 : 0, b.el) + '. ' + txt + (armed ? ' Armed.' : why ? ' ' + why + '.' : ''))}">
+          <span class="lfh-basic-top"><b>${esc(b.n)}</b><span class="lfh-cost">${pips(b.ap || 0, b.el ? 1 : 0, b.el)}</span></span>
           <span class="lfh-basic-txt">${esc(txt)}</span>${why ? `<span class="lfh-why">${ic('hud.warn')}${esc(why)}</span>` : ''}</button>`;
       })
       .join('');
@@ -861,6 +1053,8 @@
   function vcardState(m, h, v, c, i) {
     const T = E();
     const drives = v.driver === h.uid;
+    if (m.over) return 'The mission is over';
+    if (h.rested) return 'Resting: nothing more this beat';
     if ((v.used || []).includes(c.id)) return 'Played this beat';
     if (c.seat === 'driver' && !drives) return 'The driver’s card';
     if (!T.canPay(h, c.ap || 0)) return 'Needs ' + missing(h, c.ap || 0);
@@ -868,7 +1062,7 @@
       LF.Play && typeof LF.Play.action === 'function'
         ? safe(() => LF.Play.action(m, { t: 'vcard', uid: h.uid, i }))
         : null;
-    return built(r) && r.ok === false && r.why ? cap(tx(r.why)) : '';
+    return built(r) && r.ok === false && r.why ? stop(wordWhy(r.why, 'vcard', h)) : '';
   }
   /** Aboard: the vehicle is the first card of the bar (name, hull, seats, driver, the way out), then its own cards. */
   function htmlRide(m, ui, h) {
@@ -881,13 +1075,24 @@
     const drives = driver && driver.uid === h.uid;
     const pct = Math.max(0, Math.min(100, Math.round((100 * v.hull) / (def.hull || v.hull || 1))));
     return `<article class="lfh-card is-veh is-vstat" data-tip="t:ride" aria-label="Aboard the ${esc(def.name)}">
-      <header class="lfh-card-h"><span class="lfh-card-el">${ic('kw.mounted')}</span><b class="lfh-card-n">${esc(def.name)}</b><span class="lfh-badge">Aboard</span></header>
+      <header class="lfh-card-h"><span class="lfh-card-el">${ic('kw.mounted')}</span><b class="lfh-card-n">${esc(def.name)}</b></header>
       <div class="lfh-vstat">
         <span class="lfh-vit" role="img" aria-label="Hull ${v.hull} of ${def.hull}"><span class="lfh-cap">Hull</span><span class="lfh-hp lfh-hull"><i style="width:${pct}%"></i></span><span class="lfh-num">${v.hull} / ${def.hull}</span></span>
-        <span class="lfh-ride-fact">Seats <b>${riders.length} / ${def.seats}</b></span>
-        <span class="lfh-ride-fact">${drives ? '<b>You drive</b>' : driver ? '<b>' + esc(driver.name) + '</b> drives' : 'No driver'}</span>
+        <span class="lfh-ride-fact">${drives ? '<b>You drive</b>' : driver ? '<b>' + esc(driver.name) + '</b> drives' : 'No driver'} · seats ${riders.length}/${def.seats}</span>
+        ${rideFacts(m, h, v, def, drives)}
       </div>
       <button class="lfh-btn lfh-ride-out" data-act="hud.leave" data-arg="${v.uid}">Get out ${kbd('E')}<span class="lfh-cost" role="img" aria-label="1 AP">${pips(T.VEHICLE_AP || 1, 0)}</span></button></article>`;
+  }
+  /** How far the vehicle can still go, what more costs, and why it stands still when it does. */
+  function rideFacts(m, h, v, def) {
+    const left = spaces((v.lf && v.lf.left) || 0);
+    const ap = E().VEHICLE_AP || 1;
+    return (
+      `<span class="lfh-ride-fact">In hand <b>${left}</b> ${left === 1 ? 'space' : 'spaces'}</span>` +
+      (def.speed
+        ? `<span class="lfh-ride-fact">${ap} AP buys <b>${def.speed}</b> ${def.speed === 1 ? 'space' : 'spaces'}</span>`
+        : '')
+    );
   }
   /** The vehicle's own cards, at the front of the card bar while aboard: keys G and H. */
   function htmlVehicleCards(m, ui, h) {
@@ -940,6 +1145,7 @@
       m.round +
       '|' +
       (m.over ? 1 : 0) +
+      (h.rested ? 'z' : '') +
       '|' +
       h.held.join('') +
       '|' +
@@ -964,7 +1170,19 @@
     (h.gear || []).forEach((x) => (s += '|' + x.id + x.cds.join(',')));
     const v = vehicleOf(m, h);
     if (v)
-      s += '|v' + v.uid + ':' + v.hull + ':' + v.driver + ':' + (v.used || []).join(',') + ':' + ridersOf(m, v).length;
+      s +=
+        '|v' +
+        v.uid +
+        ':' +
+        v.hull +
+        ':' +
+        v.driver +
+        ':' +
+        (v.used || []).join(',') +
+        ':' +
+        ridersOf(m, v).length +
+        ':' +
+        (v.lf ? spaces(v.lf.left || 0) + (v.lf.why || '') : '');
     return s;
   }
   function levelPips(kind, n, cap) {
@@ -1068,11 +1286,12 @@
 
   /* ── the Terminal ── */
   function sigTerm() {
-    return S.lineN + '|' + folded('term') + '|' + S.w;
+    return S.lineN + '|' + folded('term') + '|' + S.w + '|' + (S.hints.now ? 'h' : '');
   }
   function htmlTerm() {
     const isFolded = folded('term');
-    const show = S.lines.slice(isFolded ? -1 : S.w === 'narrow' ? -4 : -6);
+    // while a hint stands under it in the same column, the Terminal keeps to its newest lines
+    const show = S.lines.slice(isFolded ? -1 : S.w === 'narrow' ? -4 : S.hints.now ? -3 : -6);
     const li = show
       .map(
         (l) =>
@@ -1082,9 +1301,9 @@
     return `${foldBtn('term', 'Terminal', isFolded && show.length ? `<span class="lfh-term-last">${esc(show[show.length - 1].text)}</span>` : '')}
       <div class="lfh-body"><ol class="lfh-term-lines" role="log" aria-live="polite">${li || '<li class="tone-dim"><span>Listening.</span></li>'}</ol></div>`;
   }
-  function say(text, tone) {
+  function say(text, tone, at) {
     if (!text) return;
-    const beat = S.m ? S.m.round : 0;
+    const beat = typeof at === 'number' ? at : S.m ? S.m.round : 0;
     const last = S.lines[S.lines.length - 1];
     if (last && last.text === text && last.beat === beat) {
       last.n = (last.n || 1) + 1; // the same thing again: one line, counted
@@ -1156,10 +1375,12 @@
       if (sig === S.sig[p.ref]) continue;
       S.sig[p.ref] = sig;
       const html = p.html(m, ui, h);
-      setHtml(el, html);
-      el.hidden = !html;
       el.classList.toggle('is-folded', p.ref === 'obj' || p.ref === 'term' ? folded(p.ref) : false);
       drew = true;
+      if (html === S.html[p.ref]) continue; // asked again, and nothing to change on the page
+      S.html[p.ref] = html;
+      setHtml(el, html);
+      el.hidden = !html;
     }
     if (drew) {
       // popovers follow the width and what is open
@@ -1211,7 +1432,7 @@
       clock = `<span class="lfh-clock-n${low ? ' is-low' : ''}">${low ? ic('hud.warn') : ''}<b>${m.clock.value}</b><span>${m.clock.value === 1 ? 'beat left' : 'beats left'}</span></span>${plain ? '' : `<span class="lfh-clock-l">${esc(label)}</span>`}`;
     } else clock = `<span class="lfh-clock-n"><span>No clock</span></span>`;
     if (ui.focus)
-      clock += `<span class="lfh-tag lfh-tag-focus">Focus ${ui.speed != null && ui.speed < 1 ? Math.round(ui.speed * 100) + '%' : ''}</span>`;
+      clock += `<span class="lfh-tag lfh-tag-focus">Focus: ${ui.speed === 0 ? 'time stopped' : ui.speed != null && ui.speed < 1 ? 'time at ' + Math.round(ui.speed * 100) + '%' : 'on'}</span>`;
     S.el.clock.innerHTML = clock;
   }
 
@@ -1223,7 +1444,7 @@
       el.className = 'lfh-u ' + cls;
       el.style.display = 'none';
       S.el.labels.appendChild(el);
-      L = { el, sig: '', tf: '', on: false, seen: 0 };
+      L = { el, sig: '', tf: '', on: false, seen: 0, tall: false };
       S.labels.set(uid, L);
     }
     L.seen = S.n;
@@ -1237,31 +1458,198 @@
       L.el.style.display = on ? '' : 'none';
     }
     if (!on) return false;
-    const tf = 'translate3d(' + Math.round(P.x * 2) / 2 + 'px,' + Math.round(P.y * 2) / 2 + 'px,0)';
+    L.px = P.x;
+    L.py = P.y;
+    // a label whose unit stands behind a panel would be read through the panel's own words: it waits
+    const c = S.cover;
+    let hid = false;
+    // (a unit just off the edge of the window still has half its label on screen: it is tested at the edge)
+    const ax = P.x < 4 ? 4 : P.x > W - 4 ? W - 4 : P.x;
+    // (and its top row is its name, or a vehicle's riders: with that row under a panel a bar belongs to nobody)
+    const ay = L.low ? P.y + 14 : P.y - 14;
+    const at = L.low ? ay : P.y - (L.tall ? 52 : 32);
+    for (let i = 0; i < c.length && !hid; i += 4)
+      hid = ax > c[i] - 8 && ax < c[i + 2] + 8 && ((ay > c[i + 1] && ay < c[i + 3]) || (at > c[i + 1] && at < c[i + 3]));
+    if (hid !== !!L.hid) {
+      L.hid = hid;
+      L.el.classList.toggle('is-hid', hid);
+    }
+    const tf = 'translate3d(' + Math.round(P.x * 2) / 2 + 'px,' + Math.round((P.y + (L.oy || 0)) * 2) / 2 + 'px,0)';
     if (tf !== L.tf) {
       L.tf = tf;
       L.el.style.transform = tf;
     }
     return true;
   }
+  /** Where the panels are, in the HUD's own pixels (S.cover: x0, y0, x1, y1 each), and room for the dialog between them. */
+  const COVERS = ['top', 'obj', 'squad', 'term', 'dice', 'track', 'shaper', 'cards', 'basic', 'hint'];
+  function measure() {
+    const c = S.cover;
+    c.length = 0;
+    if (!S.root) return;
+    const R = S.root.getBoundingClientRect();
+    let bottomTop = R.height;
+    for (let i = 0; i < COVERS.length; i++) {
+      const el = S.el[COVERS[i]];
+      if (!el || el.hidden) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      // a label stands above its unit: one just under the beat bar would lie over the bar's own words
+      c.push(r.left - R.left, r.top - R.top, r.right - R.left, r.bottom - R.top + (i === 0 ? 44 : 0));
+      if (i >= 4 && i <= 7) bottomTop = Math.min(bottomTop, r.top - R.top);
+    }
+    // a hint shares the right column with the Terminal: when they would meet, the hint goes to the middle
+    const hint = S.el.hint;
+    const term = S.el.term;
+    if (hint && !hint.hidden && term && S.w !== 'narrow') {
+      const squeezed = hint.classList.contains('is-squeezed');
+      const tr = term.getBoundingClientRect();
+      const hr = hint.getBoundingClientRect();
+      const cell = (S.el.cards ? bottomTop : R.height) - (tr.top - R.top);
+      const need = tr.height + hr.height + 14;
+      if (!squeezed && need > cell) hint.classList.add('is-squeezed');
+      else if (squeezed && need + 24 <= cell) hint.classList.remove('is-squeezed');
+    }
+    // the pause menu and the end banner sit between the beat bar and the cards when there is room for them there
+    const veil = S.el.veil;
+    if (veil && !veil.hidden && veil.firstElementChild) {
+      const top = S.el.top ? S.el.top.getBoundingClientRect().bottom - R.top : 0;
+      const room = bottomTop - top - 16;
+      const fits = veil.firstElementChild.offsetHeight <= room;
+      const pad = fits ? Math.round(top + 8) + 'px 16px ' + Math.round(R.height - bottomTop + 8) + 'px' : '';
+      if (pad !== S.veilPad) {
+        S.veilPad = pad;
+        veil.style.padding = pad;
+      }
+    }
+  }
   function unitLabelHtml(m, u, flown) {
     const foe = u.kind === 'enemy';
     const pct = Math.max(0, Math.min(100, Math.round((100 * Math.max(0, u.hp)) / (u.maxHp || u.hp || 1))));
     const st = statesOf(u);
     const shield = st.find((s) => s.k === 'Shield');
-    const icons = st
-      .filter((s) => s.k !== 'Shield')
-      .slice(0, 5)
-      .map((s) => `<span class="lfh-u-s tone-${s.tone}">${ic(s.icon)}${s.val != null ? s.val : ''}</span>`)
-      .join('');
+    // a state is named: a bare symbol over a unit cannot be read, and nothing here can be hovered
+    const rest = st.filter((s) => s.k !== 'Shield');
+    const icons = rest.length
+      ? `<div class="lfh-u-row lfh-u-states">${rest
+          .slice(0, 3)
+          .map(
+            (s) =>
+              `<span class="lfh-u-s tone-${s.tone}">${ic(s.icon)}<span>${esc(s.name)}</span>${s.val != null ? s.val : ''}</span>`,
+          )
+          .join('')}${rest.length > 3 ? `<span class="lfh-u-s">+${rest.length - 3}</span>` : ''}</div>`
+      : '';
     let intent = '';
     if (foe && u.intent && u.intent.label) {
       const planted = !!(m.lf && m.lf.planted);
       intent = `<div class="lfh-u-intent${planted ? ' is-planted' : ''}">${ic(planted ? 'hud.lock' : 'hud.open')}<span>${esc(tx(u.intent.label))}</span></div>`;
     }
     const name = u.kind === 'decoy' ? 'Decoy' : u.name;
-    return `<div class="lfh-u-in">${intent}<div class="lfh-u-row">${u.kind === 'hero' && flown ? ic('hud.you', 'lfh-you') : ''}<b>${esc(name)}</b>${u.downed ? '<span class="lfh-u-down">Down</span>' : ''}</div>
-      <div class="lfh-u-row"><span class="lfh-hp${foe ? ' lfh-hp-foe' : ''}"><i style="width:${pct}%"></i></span><span class="lfh-num">${Math.max(0, u.hp)}</span>${shield ? `<span class="lfh-u-s tone-good">${ic('kw.shield')}${shield.val}</span>` : ''}${icons}</div></div>`;
+    return `<div class="lfh-u-in">${intent}<div class="lfh-u-row lfh-u-name">${u.kind === 'hero' && flown ? ic('hud.you', 'lfh-you') : ''}<b>${esc(name)}</b>${u.downed ? '<span class="lfh-u-down">Down</span>' : `<span class="lfh-num lfh-u-hpn">${Math.max(0, u.hp)}</span>`}</div>
+      <div class="lfh-u-row"><span class="lfh-hp${foe ? ' lfh-hp-foe' : ''}"><i style="width:${pct}%"></i></span><span class="lfh-num">${Math.max(0, u.hp)}</span>${shield ? `<span class="lfh-u-s tone-good">${ic('kw.shield')}${shield.val}</span>` : ''}</div>${icons}</div>`;
+  }
+  /* A crowd: labels that would lie on top of each other cannot be read. The pilots and vehicles keep theirs; of the
+     foes, the ones nearest the flown pilot on screen keep their words and the rest fold to a bar and a number.
+     A label that has its words holds on to them a little, so labels do not flicker as a crowd shifts. */
+  function hits(b, x0, y0, x1, y1) {
+    for (let i = 0; i < b.length; i += 4) if (x0 < b[i + 2] && x1 > b[i] && y0 < b[i + 3] && y1 > b[i + 1]) return true;
+    return false;
+  }
+  function thin(h) {
+    const fixed = S.thinFixed;
+    const foes = S.thinFoes;
+    const b = S.thinBoxes;
+    b.length = 0;
+    let cx = S.root.clientWidth / 2;
+    let cy = S.root.clientHeight / 2;
+    let own = null;
+    for (let i = 0; i < fixed.length; i++) {
+      const L = fixed[i];
+      if (h && (L.id === h.uid || (h.ride != null && L.id === 'v' + h.ride))) {
+        own = L;
+        cx = L.px;
+        cy = L.py;
+      }
+    }
+    // pilots and vehicles: the flown pilot's own label is whole; another that would lie on one already placed folds
+    // to its top line (a pilot's name and health, a vehicle's riders), which the squad panel fills out
+    for (let i = 0; i < fixed.length; i++) {
+      const L = fixed[i];
+      const dx = L.px - cx;
+      const dy = L.py - cy;
+      L.rank = L === own ? -1 : Math.sqrt(dx * dx + dy * dy) - (L.tight ? 0 : 40) + i * 0.001;
+    }
+    fixed.sort((p, q) => p.rank - q.rank);
+    for (let i = 0; i < fixed.length; i++) {
+      const L = fixed[i];
+      let tight = false;
+      if (L.low) {
+        b.push(L.px - 52, L.py + 4, L.px + 52, L.py + 28);
+        if (L.oy) {
+          L.oy = 0;
+          L.tf = '';
+        }
+      } else {
+        const hw = L.veh ? 66 : 52;
+        const top = L.veh ? (L.tall ? 60 : 22) : 40;
+        const pad = L.tight ? -6 : 4; // a folded label wants clear room before it opens again
+        tight = L !== own && hits(b, L.px - hw + pad, L.py - top + pad, L.px + hw - pad, L.py - 4 - pad);
+        let oy = 0;
+        if (tight) {
+          // one line may still lie on a neighbour's: it steps up over it
+          const cur = L.oy || 0;
+          if (cur && !hits(b, L.px - hw, L.py - 22 + cur, L.px + hw, L.py - 4 + cur)) oy = cur;
+          else if (!hits(b, L.px - hw, L.py - 22, L.px + hw, L.py - 4)) oy = 0;
+          else if (!hits(b, L.px - hw, L.py - 44, L.px + hw, L.py - 26)) oy = -22;
+          else if (!hits(b, L.px - hw, L.py - 66, L.px + hw, L.py - 48)) oy = -44;
+          b.push(L.px - hw, L.py - 22 + oy, L.px + hw, L.py - 4 + oy);
+        } else b.push(L.px - hw, L.py - top, L.px + hw, L.py - 4);
+        if (oy !== (L.oy || 0)) {
+          L.oy = oy;
+          L.tf = '';
+        }
+      }
+      if (tight !== !!L.tight) {
+        L.tight = tight;
+        L.el.classList.toggle('is-tight', tight);
+      }
+    }
+    for (let i = 0; i < foes.length; i++) {
+      const L = foes[i];
+      const dx = L.px - cx;
+      const dy = L.py - cy;
+      L.rank = Math.sqrt(dx * dx + dy * dy) - (L.tight ? 0 : 60) + i * 0.001;
+    }
+    foes.sort((p, q) => p.rank - q.rank);
+    for (let i = 0; i < foes.length; i++) {
+      const L = foes[i];
+      const x0 = L.px - 64;
+      const y0 = L.py - 56;
+      const x1 = L.px + 64;
+      const y1 = L.py - 4;
+      const tight = hits(b, x0 + 4, y0 + 4, x1 - 4, y1 - 4);
+      // a folded bar that would still lie on a label steps up over it, one or two bars high, where it can be read
+      let oy = 0;
+      if (tight) {
+        const cur = L.oy || 0;
+        if (cur && !hits(b, L.px - 34, L.py - 18 + cur, L.px + 34, L.py - 4 + cur)) oy = cur;
+        else if (!hits(b, L.px - 34, L.py - 18, L.px + 34, L.py - 4)) oy = 0;
+        else if (!hits(b, L.px - 34, L.py - 38, L.px + 34, L.py - 24)) oy = -20;
+        else if (!hits(b, L.px - 34, L.py - 58, L.px + 34, L.py - 44)) oy = -40;
+      }
+      if (!tight) b.push(x0, y0, x1, y1);
+      else b.push(L.px - 34, L.py - 18 + oy, L.px + 34, L.py - 4 + oy);
+      if (oy !== (L.oy || 0)) {
+        L.oy = oy;
+        L.tf = '';
+      }
+      if (tight !== !!L.tight) {
+        L.tight = tight;
+        L.el.classList.toggle('is-tight', tight);
+      }
+    }
+    fixed.length = 0;
+    foes.length = 0;
   }
   function drawWorld(m, ui, h) {
     const Mis = Mi();
@@ -1270,6 +1658,7 @@
     const H = S.root.clientHeight;
     const slow = S.n % 3 === 0 || S.dirty;
     const planted = m.lf && m.lf.planted ? 1 : 0;
+    const thinNow = S.n % 6 === 0 || S.dirty;
     const one = (u, cls) => {
       if (!u.lf) return;
       S.names[u.uid] = u.name;
@@ -1282,6 +1671,10 @@
         L.el.classList.toggle('is-low', L.low);
       }
       if (!place(L, u.lf.x, top, u.lf.z, W, H)) return;
+      if (thinNow) {
+        L.id = u.uid;
+        (cls === 'lfh-u-foe' ? S.thinFoes : S.thinFixed).push(L);
+      }
       if (!slow) return;
       const sig =
         u.hp +
@@ -1312,12 +1705,24 @@
       const v = vs[i];
       if (!v.lf) continue;
       const L = labelFor('v' + v.uid, 'lfh-u-veh');
-      if (!place(L, v.lf.x, v.lf.y + 0.03, v.lf.z, W, H) || !slow) continue;
+      const gone = !(v.hull > 0);
+      L.tall = !gone;
+      if (!place(L, v.lf.x, v.lf.y + (v.lf.airY || 0) + (gone ? 0.012 : 0.03), v.lf.z, W, H)) continue;
+      if (thinNow) {
+        L.id = 'v' + v.uid;
+        L.veh = true;
+        S.thinFixed.push(L);
+      }
+      if (!slow) continue;
       const def = vehicleDef(v);
       const rs = ridersOf(m, v);
       const sig = v.hull + '|' + rs.map((r) => r.uid + ':' + r.hp).join(',') + '|' + (h ? h.uid : '');
       if (sig === L.sig) continue;
       L.sig = sig;
+      if (gone) {
+        L.el.innerHTML = `<div class="lfh-u-in"><div class="lfh-u-row"><b>${esc(def.name)}</b><span class="lfh-u-s">wreck</span></div></div>`;
+        continue;
+      }
       const pct = Math.max(0, Math.min(100, Math.round((100 * v.hull) / (def.hull || 1))));
       const who = rs
         .map(
@@ -1325,7 +1730,7 @@
             `<span class="lfh-u-rider${h && r.uid === h.uid ? ' is-you' : ''}">${h && r.uid === h.uid ? ic('hud.you', 'lfh-you') : ''}${esc(r.name)} <span class="lfh-num">${Math.max(0, r.hp)}</span></span>`,
         )
         .join('');
-      L.el.innerHTML = `<div class="lfh-u-in">${who ? `<div class="lfh-u-row lfh-u-riders">${who}</div>` : ''}<div class="lfh-u-row">${ic('kw.mounted')}<b>${esc(def.name)}</b>${rs.length ? '' : '<span class="lfh-u-s">empty</span>'}</div><div class="lfh-u-row"><span class="lfh-cap">Hull</span><span class="lfh-hp lfh-hull"><i style="width:${pct}%"></i></span><span class="lfh-num">${v.hull}</span></div></div>`;
+      L.el.innerHTML = `<div class="lfh-u-in">${who ? `<div class="lfh-u-row lfh-u-riders">${who}</div>` : ''}<div class="lfh-u-row lfh-u-vname">${ic('kw.mounted')}<b>${esc(def.name)}</b>${rs.length ? '' : '<span class="lfh-u-s">empty</span>'}</div><div class="lfh-u-row lfh-u-vhull"><span class="lfh-cap">Hull</span><span class="lfh-hp lfh-hull"><i style="width:${pct}%"></i></span><span class="lfh-num">${v.hull}</span></div></div>`;
     }
     // labels of units that are gone
     if (S.n % 30 === 0) {
@@ -1336,6 +1741,7 @@
         }
       });
     }
+    if (thinNow) thin(h);
     drawFloaters();
     if (slow) drawPrompt(m, ui, h);
     drawAim(m, ui, h, W, H);
@@ -1357,16 +1763,18 @@
   }
 
   /* floating numbers: the exact value of a hit or a heal, where it landed */
-  function floater(text, cls, x, y, z) {
+  function floater(text, cls, x, y, z, key) {
     if (!S.el.floats || S.floaters.length > 24) return;
     const el = doc.createElement('div');
     el.className = 'lfh-float ' + cls;
     el.innerHTML = `<span>${esc(text)}</span>`;
     el.style.display = 'none';
     S.el.floats.appendChild(el);
-    // numbers that land together fan out a little, the same way each time
-    const k = S.floaters.length;
-    S.floaters.push({ el, x, y, z, at: now(), dx: ((k * 37) % 5) * 9 - 18, tf: '' });
+    // numbers that land on the same unit together (a downbeat) climb one above the other, each one readable
+    const t = now();
+    let slot = 0;
+    if (key != null) for (let i = 0; i < S.floaters.length; i++) if (S.floaters[i].key === key) slot++;
+    S.floaters.push({ el, x, y, z, at: t, key: key == null ? null : key, dx: 0, dy: -slot * 22, tf: '' });
   }
   function drawFloaters() {
     if (!S.floaters.length) return;
@@ -1384,7 +1792,7 @@
         f.el.style.display = 'none';
         continue;
       }
-      const tf = 'translate3d(' + Math.round(P.x + f.dx) + 'px,' + Math.round(P.y) + 'px,0)';
+      const tf = 'translate3d(' + Math.round(P.x + f.dx) + 'px,' + Math.round(P.y + f.dy) + 'px,0)';
       if (tf !== f.tf) {
         f.tf = tf;
         f.el.style.transform = tf;
@@ -1430,6 +1838,23 @@
     const dist = (x, z) => Math.hypot(x - h.lf.x, z - h.lf.z);
     const ap = T.apValue(h);
     const can = (c) => (typeof LF.can === 'function' ? safe(() => LF.can(m, c)) : null);
+    const act = h.lf.act;
+    if (act && act.k === 'channel') {
+      // the work is under way: how long is left, and the one thing that stops it
+      const p = (((m.lf && m.lf.site) || {}).props || []).find((x) => x.id === act.prop);
+      const left = Math.max(0, ((act.n || 0) - (act.t || 0)) / (LF.HZ || 30));
+      return {
+        act: 'work',
+        work: true,
+        ok: true,
+        word: p ? propWord(m, p) : 'Working',
+        cost: (Math.ceil(left * 10) / 10).toFixed(1) + ' s',
+        pct: act.n ? Math.round((100 * (act.t || 0)) / act.n) : 0,
+        x: p ? p.x : h.lf.x,
+        y: p ? p.y : h.lf.y,
+        z: p ? p.z : h.lf.z,
+      };
+    }
     if (h.ride == null) {
       const site = m.lf && m.lf.site;
       const props = (site && site.props) || [];
@@ -1488,7 +1913,7 @@
         });
       }
       (m.vehicles || []).forEach((v) => {
-        if (!v.lf) return;
+        if (!v.lf || !S.has.board || !(v.hull > 0)) return; // a wreck, or a vehicle the sim cannot board, is not offered
         const def = vehicleDef(v);
         const full = ridersOf(m, v).length >= def.seats;
         const rb = can({ t: 'board', uid: h.uid, vid: v.uid });
@@ -1500,7 +1925,7 @@
           word: full ? def.name + ': every seat is taken' : 'Board the ' + def.name,
           cost: (T.VEHICLE_AP || 1) + ' AP',
           ok,
-          why: sim && !sim.ok ? cap(tx(sim.why)) : '',
+          why: sim && !sim.ok ? stop(wordWhy(sim.why, 'board', h)) : '',
           act: 'board:' + v.uid,
           x: v.lf.x,
           y: v.lf.y + 0.02,
@@ -1519,6 +1944,7 @@
         ok: ap >= cost && h.ride == null,
         why: h.ride != null ? 'Get out first' : '',
         act: 'rally:' + p.uid,
+        under: true,
         x: p.lf.x,
         y: p.lf.y,
         z: p.lf.z,
@@ -1529,14 +1955,19 @@
   function drawPrompt(m, ui, h) {
     const el = S.el.prompt;
     const u = nearestUse(m, h);
-    const sig = u ? u.act + '|' + u.word + '|' + u.cost + '|' + u.ok + '|' + (u.why || '') : '';
+    const sig = u ? u.act + '|' + u.word + '|' + u.cost + '|' + u.ok + '|' + (u.why || '') + '|' + (u.pct || 0) : '';
     if (sig !== S.sig.prompt) {
       S.sig.prompt = sig;
       el.hidden = !u;
-      if (u)
+      if (u && u.work)
         setHtml(
           el,
-          `<button class="lfh-btn lfh-promptb${u.ok ? '' : ' is-off'}" data-act="hud.use" data-arg="${esc(u.act)}"${u.ok ? '' : ' aria-disabled="true"'}>${kbd(u.key)}<b>${esc(u.word)}</b><span class="lfh-num">${esc(u.cost)}</span>${u.ok ? '' : `<span class="lfh-why">${esc(u.why || 'Not enough AP')}</span>`}</button>`,
+          `<div class="lfh-promptb is-work" role="status"><b>${esc(u.word)}</b><span class="lfh-work" aria-hidden="true"><i style="width:${u.pct}%"></i></span><span class="lfh-num">${esc(u.cost)}</span><span class="lfh-why">Stand still: moving stops it</span></div>`,
+        );
+      else if (u)
+        setHtml(
+          el,
+          `<button class="lfh-btn lfh-promptb${u.ok ? '' : ' is-off'}${u.under ? ' is-under' : ''}" data-act="hud.use" data-arg="${esc(u.act)}"${u.ok ? '' : ' aria-disabled="true"'}>${kbd(u.key)}<b>${esc(u.word)}</b><span class="lfh-num">${esc(u.cost)}</span>${u.ok ? '' : `<span class="lfh-why">${esc(u.why || 'Not enough AP')}</span>`}</button>`,
         );
     }
     if (!u) return;
@@ -1579,6 +2010,32 @@
     'your ally must be beside you': 'Your ally must be beside you',
     'too high': 'Too high to reach from here',
   };
+  /** Why the armed action cannot be played at all (wherever it is aimed), in words; '' when it can. */
+  function armedWhy(m, h, a) {
+    if (!h || !a) return '';
+    const T = E();
+    if (a.kind === 'shape') {
+      const c = castOf(a.cast);
+      return c ? cap(castWhy(m, h, c.el)) : '';
+    }
+    if (a.kind === 'face' && a.card && T.CARD[a.card]) {
+      const st = faceState(m, h, a.card, a.face || 'P');
+      return st.s === 'ok' ? '' : st.why;
+    }
+    if (a.kind === 'gear' && h.gear) {
+      const gi = typeof a.gear === 'number' ? a.gear : h.gear.findIndex((x) => x.id === a.gear);
+      if (gi < 0 || !T.GEAR_BY || !T.GEAR_BY[h.gear[gi].id]) return '';
+      const st = safe(() => gearState(m, h, gi, a.i | 0));
+      return st && st.s !== 'ok' ? st.why : '';
+    }
+    if (a.kind === 'basic' && T.BASIC_BY && T.BASIC_BY[a.key]) return basicState(m, h, T.BASIC_BY[a.key]) || '';
+    if (a.kind === 'vcard') {
+      const v = vehicleOf(m, h);
+      const c = v && vehicleDef(v).cards[a.i | 0];
+      return c ? vcardState(m, h, v, c, a.i | 0) || '' : 'Not inside a vehicle';
+    }
+    return '';
+  }
   function drawAim(m, ui, h, W, H) {
     const el = S.el.aim;
     const a = ui.armed;
@@ -1594,7 +2051,17 @@
     const name = armedName(m, h, a);
     let line = '';
     let ok = true;
-    if (!aim) line = 'Click to play';
+    // asked of the sim a few times a second, not every frame
+    if (S.aimKey !== name || S.n - (S.aimAt || 0) >= 6 || S.dirty) {
+      S.aimAt = S.n;
+      S.aimKey = name;
+      S.aimWhy = armedWhy(m, h, a);
+    }
+    const cant = S.aimWhy;
+    if (cant) {
+      ok = false;
+      line = cant;
+    } else if (!aim) line = 'Click to play';
     else {
       ok = aim.ok !== false;
       const tgt = aim.target != null ? nameOf(m, aim.target) : aim.ally != null ? nameOf(m, aim.ally) : '';
@@ -1609,7 +2076,8 @@
               : 'In reach: click to play';
       else {
         const raw = String(aim.why || '');
-        let why = AIM_WHY[raw] || (raw ? cap(tx(raw)) : '');
+        const cmd = a.kind === 'shape' ? 'shape' : a.kind;
+        let why = AIM_WHY[raw] || (raw ? stop(wordWhy(raw, cmd, h)) : '');
         if ((!raw || raw === 'out of reach') && h && h.lf && c.ok !== false && c.x != null) {
           const d = Math.hypot(c.x - h.lf.x, c.z - h.lf.z);
           why = aim.reach
@@ -1638,16 +2106,40 @@
 
   /* ───────────────────────────── events: Terminal lines and floating numbers ───────────────────────────── */
   const SAY_TONE = { enemy: 'foe', hero: 'pilot', sys: 'dim' };
+  const BEAT_HEAD = /^—\s*(?:Beat|Round)\s+(\d+)\s*—$/;
   function events(list) {
+    if (!S.root || !list || !list.length) return;
+    // lf-main.js hands over beat 1's own events before the first frame: the mission is the seam's then
+    if (!S.m && Mi() && Mi().m) adopt(Mi().m);
     const m = S.m;
-    if (!S.root || !m || !list || !list.length) return;
-    const flown = flownOf(m, S.ui || {});
+    if (!m) return;
+    const flown = flownOf(m, S.ui || (Mi() && Mi().ui) || {});
     // When the sim narrates (its `say` events are the engine's own log), the Terminal is that log, and this file
     // adds only what the log does not say. Without it, the lines are made here from the events.
     if (!S.narrated) for (let i = 0; i < list.length; i++) if (list[i] && list[i].t === 'say') S.narrated = true;
     const own = say;
     const say2 = S.narrated ? () => {} : own;
-    for (let i = 0; i < list.length; i++) {
+    // The log's lines come last in a tick's list, after the beat has turned: each is given the beat the engine
+    // logged it in (m.log[i].r), and those of the beat that just ended are said before the new beat's roll.
+    const order = [];
+    const beatOf = new Map();
+    const says = [];
+    for (let i = 0; i < list.length; i++) if (list[i] && list[i].t === 'say') says.push(i);
+    if (says.length) {
+      const log = Array.isArray(m.log) ? m.log : [];
+      const base = log.length - says.length;
+      let head = -1;
+      says.forEach((i, j) => {
+        const le = log[base + j];
+        if (le && le.text === list[i].text && typeof le.r === 'number') beatOf.set(i, le.r);
+        if (head < 0 && BEAT_HEAD.test(String(list[i].text || '').trim())) head = j;
+      });
+      for (let j = 0; j < (head < 0 ? 0 : head); j++) order.push(says[j]);
+      for (let i = 0; i < list.length; i++) if (!list[i] || list[i].t !== 'say') order.push(i);
+      for (let j = head < 0 ? 0 : head; j < says.length; j++) order.push(says[j]);
+    } else for (let i = 0; i < list.length; i++) order.push(i);
+    for (let o = 0; o < order.length; o++) {
+      const i = order[o];
       const ev = list[i];
       if (!ev || !ev.t) continue;
       const who = ev.uid != null ? nameOf(m, ev.uid) : '';
@@ -1693,6 +2185,7 @@
               at.x,
               at.y,
               at.z,
+              tgt.uid,
             );
             const how = ev.kind === 'true' || ev.kind === 'hazard' ? ' true damage' : '';
             say2(
@@ -1711,13 +2204,15 @@
             'good',
           );
           const tu = unitOf(m, ev.tgt);
-          if (tu && tu.lf) floater('Miss', 'is-miss', tu.lf.x, tu.lf.y + (tu.lf.h || 0.018), tu.lf.z);
+          if (tu && tu.lf) floater('Miss', 'is-miss', tu.lf.x, tu.lf.y + (tu.lf.h || 0.018), tu.lf.z, tu.uid);
+          else if (ev.x != null && ev.z != null)
+            floater('Miss', 'is-miss', ev.x, ev.y != null ? ev.y : groundAt(m, ev.x, ev.z), ev.z, 'at' + i);
           break;
         }
         case 'shielded': {
           const tgt = unitOf(m, ev.uid);
           if (tgt && tgt.lf && ev.n) {
-            floater('Shield −' + ev.n, 'is-shield', tgt.lf.x, tgt.lf.y + (tgt.lf.h || 0.018), tgt.lf.z);
+            floater('Shield −' + ev.n, 'is-shield', tgt.lf.x, tgt.lf.y + (tgt.lf.h || 0.018), tgt.lf.z, tgt.uid);
             say2(`${nameOf(m, tgt)}'s Shield takes ${ev.n}.`, 'dim');
           }
           break;
@@ -1731,7 +2226,7 @@
           const tgt = unitOf(m, ev.tgt != null ? ev.tgt : ev.uid);
           if (tgt && ev.n) {
             const at = hitPoint(ev, tgt);
-            floater('+' + ev.n, 'is-heal', at.x, at.y, at.z);
+            floater('+' + ev.n, 'is-heal', at.x, at.y, at.z, tgt.uid);
             say2(`${nameOf(m, tgt)} regains ${ev.n} vitality.`, 'good');
           }
           break;
@@ -1769,11 +2264,14 @@
         case 'say': {
           const text = tx(ev.text);
           if (/^—.*—$/.test(text.trim())) break; // a beat's heading: every line carries its beat already
-          say(text, SAY_TONE[ev.tone] || ev.tone || 'plain');
+          say(text, SAY_TONE[ev.tone] || ev.tone || 'plain', beatOf.get(i));
           break;
         }
         case 'no':
-          if (!flown || ev.uid == null || ev.uid === flown.uid) refuse(cap(tx(ev.why || 'That cannot be done now')));
+          // a wish or a glance the sim would not take is not worth a sentence
+          if (ev.cmd === 'move' || ev.cmd === 'look' || ev.why === 'no direction') break;
+          if (!flown || ev.uid == null || ev.uid === flown.uid)
+            refuse(ev.local ? String(ev.why || '') : wordWhy(ev.why, ev.cmd, flown));
           break;
         case 'win':
           say2('Mission complete.', 'good');
@@ -1790,6 +2288,7 @@
       S.arrived = 0;
     }
   }
+  const groundAt = (m, x, z) => (typeof LF.ground === 'function' ? safe(() => LF.ground(m, x, z)) || 0 : 0);
   function hitPoint(ev, u) {
     if (ev.x != null && ev.z != null) return { x: ev.x, y: ev.y != null ? ev.y : u.lf ? u.lf.y : 0, z: ev.z };
     const l = u.lf || { x: 0.5, y: 0, z: 0.5 };
@@ -1865,7 +2364,7 @@
         ${p.downed ? '<p class="lfh-tip-state s-poor">Down. An ally within reach Rallies for 2 AP: back up at 8 vitality.</p>' : ''}
         ${st.length ? `<ul class="lfh-tip-list">${st.map((s) => `<li><b>${esc(s.name)}${s.val != null ? ' ' + s.val : ''}</b> ${esc(s.tip)} ${lasts(s.t)}</li>`).join('')}</ul>` : '<p class="lfh-tip-sub">No states.</p>'}
         ${inst.length ? `<ul class="lfh-tip-gloss">${inst.map((x) => `<li>${esc(x.name)}: ${esc(tx(x.txt))}</li>`).join('')}</ul>` : ''}
-        <p class="lfh-tip-sub">${h && p.uid === h.uid ? 'You fly this pilot.' : 'Click to fly this pilot.'} ${kbd('Tab')} takes the next one standing.</p>`;
+        <p class="lfh-tip-sub">${h && p.uid === h.uid ? 'You fly this pilot.' : p.downed ? 'A downed pilot cannot be flown.' : 'Click to fly this pilot.'} ${kbd('Tab')} takes the next one standing.</p>`;
     }
     if (kind === 'st') {
       const [uid, k] = arg.split(':');
@@ -1878,10 +2377,10 @@
     if (kind === 'cast') {
       const c = castOf(arg);
       if (!c) return '';
-      const ok = canCast(h, c.el);
+      const why = castWhy(m, h, c.el);
       return `<p class="lfh-tip-title">${kbd(c.key)}<b>${c.n}</b></p><p>${esc(c.txt)}</p>
         <p class="lfh-tip-cost"><span class="lfh-cost">${pips(0, 1, c.el)}</span><span>1 ${EL_NAME[c.el]} from the bank (Omni pays for any). No damage.</span></p>
-        <p class="lfh-tip-state s-${ok ? 'ok' : 'poor'}">${ok ? 'Ready.' : 'No ' + EL_NAME[c.el] + ' or Omni die is banked.'}</p>`;
+        <p class="lfh-tip-state s-${why ? 'poor' : 'ok'}">${why ? cap(why) + '.' : 'Ready.'}</p>`;
     }
     if (kind === 'vcard') {
       const v = vehicleOf(m, h);
@@ -1913,11 +2412,17 @@
       if (arg === 'pool')
         return `<p class="lfh-tip-title"><b>The pool</b></p><p>Pool + banked = 15, always. Each beat rolls 4 dice from the pool. Hoard, and the next roll is smaller; an empty pool rolls nothing.</p>`;
       if (arg === 'ride')
-        return `<p class="lfh-tip-title">${ic('kw.mounted')}<b>Aboard a pocket vehicle</b></p><p>From a seat only Mounted faces and the vehicle’s own cards can be played. Blows on a rider land on the hull. Getting in or out costs 1 AP.</p>`;
+        return `<p class="lfh-tip-title">${ic('kw.mounted')}<b>Aboard a pocket vehicle</b></p><p>From a seat only Mounted faces and the vehicle’s own cards can be played. Blows on a rider land on the hull. Getting in or out costs 1 AP.</p><p class="lfh-tip-sub">The driver steers with the move keys. 1 AP buys a stretch of travel, taken when the driver steers with none in hand.</p>${rideWhy(m, h)}`;
       if (arg === 'pause')
         return `<p class="lfh-tip-title">${kbd('Esc')}<b>Pause</b></p><p>Stops the beat. Resume, How to play, Settings, or leave the mission.</p>`;
     }
     return '';
+  }
+  /** Why the flown pilot's vehicle stands still though its driver steers, for the tooltip. */
+  function rideWhy(m, h) {
+    const v = h ? vehicleOf(m, h) : null;
+    const why = v && v.lf ? v.lf.why || '' : '';
+    return why ? `<p class="lfh-tip-state s-poor">${esc(wordWhy(why, 'drive', h))}</p>` : '';
   }
   function showTip(anchor) {
     const key = anchor.getAttribute('data-tip');
@@ -2007,7 +2512,10 @@
       id: 'focus',
       at: 'top',
       title: 'Focus',
-      text: 'Hold Q and the world slows while you read and aim. It costs nothing.',
+      text: () =>
+        focusStops()
+          ? 'Hold Q and the world stops while you read and aim. It costs nothing.'
+          : 'Hold Q and the world slows to a fifth while you read and aim. It costs nothing.',
       when: (m) => m.round >= 1 && ((m.lf && m.lf.bt) || 0) > 30,
     },
     {
@@ -2015,7 +2523,7 @@
       at: 'bottom',
       title: 'The Shaper',
       text: 'Z, X, C and V reshape the land for 1 etherion; hold Shift for the second cast. A mound is cover. A trench is a delay. It never deals damage.',
-      when: (m, ui, h) => !!h && ['M', 'C', 'S', 'T'].some((el) => canCast(h, el)),
+      when: (m, ui, h) => S.has.shape && !!h && ['M', 'C', 'S', 'T'].some((el) => canCast(h, el)),
     },
     {
       id: 'flip',
@@ -2025,13 +2533,17 @@
       when: (m, ui) => !!(ui.armed && ui.armed.kind === 'face'),
     },
   ];
+  /** Settings can make Focus stop the world instead of slowing it. */
+  const focusStops = () => !!(LF.App && LF.App.prefs && LF.App.prefs.focus === 'pause');
   function drawHints(m, ui, h) {
     const el = S.el.hint;
     const H = S.hints;
-    if (!hintsOn() || m.over || ui.paused) {
+    // a hint steps aside for the pause menu, the end banner and an open list of actions, and comes back after
+    if (!hintsOn() || m.over || ui.paused || S.open) {
       if (H.now) {
         H.now = null;
         el.hidden = true;
+        S.again = 10;
       }
       return;
     }
@@ -2047,7 +2559,8 @@
     H.now = next.id;
     H.at = t;
     el.className = 'lfh-hint at-' + next.at;
-    el.innerHTML = `<p class="lfh-kick">Hint</p><p><b>${esc(next.title)}.</b> ${esc(next.text)}</p><button class="lfh-btn" data-act="hud.hint" data-arg="${next.id}">Got it</button>`;
+    S.again = 10; // the Terminal makes room, and the panels are measured again
+    el.innerHTML = `<p class="lfh-kick">Hint</p><p><b>${esc(next.title)}.</b> ${esc(typeof next.text === 'function' ? next.text() : next.text)}</p><button class="lfh-btn" data-act="hud.hint" data-arg="${next.id}">Got it</button>`;
     el.hidden = false;
   }
   function closeHint() {
@@ -2057,6 +2570,7 @@
     H.now = null;
     H.at = now();
     S.el.hint.hidden = true;
+    S.again = 10;
     store.write();
   }
 
@@ -2087,6 +2601,10 @@
     el.className = 'lfh-veil is-' + want;
     el.innerHTML = want === 'pause' ? pauseHtml(m) : endHtml(m);
     el.hidden = false;
+    S.veilPad = null;
+    el.style.padding = '';
+    measure();
+    if (want === 'end' && was !== 'end') S.endAt = now();
     // the menu is not a trap: Tab goes on from it to every control of the HUD, which stays readable beside it
     const first = el.querySelector('[data-focus]') || el.querySelector('button');
     if (first) first.focus({ preventScroll: true });
@@ -2219,7 +2737,14 @@
         arm({ kind: 'vcard', i: +arg });
         break;
       case 'hud.fly':
-        if (Mis && Mis.swap && (!h || h.uid !== +arg)) Mis.swap(+arg);
+        if (Mis && Mis.swap && (!h || h.uid !== +arg)) {
+          Mis.swap(+arg);
+          const p = m ? unitOf(m, +arg) : null;
+          if (p && p.downed && (m.heroes || []).some((x) => !x.downed))
+            refuse(
+              `${p.name} is down: you can look, not act. Tab flies a standing pilot; Rally (R, 2 AP) beside ${p.name} stands them up.`,
+            );
+        }
         break;
       case 'hud.pick':
         if (Mis && Mis.send && h) Mis.send({ t: 'pick', uid: h.uid, el: arg });
@@ -2274,7 +2799,8 @@
         else if (LF.App && LF.App.quitMission) LF.App.quitMission();
         break;
       case 'hud.done':
-        if (S.doneSent) break;
+        // a key held or mashed for the game when the banner arrived is not an answer to it
+        if (S.doneSent || now() - (S.endAt || 0) < 700) break;
         S.doneSent = true;
         if (S.onDone) S.onDone();
         else if (Mis && typeof Mis.done === 'function') Mis.done();
@@ -2353,6 +2879,13 @@
       S.root.setAttribute('data-w', cls);
       S.open = null;
     }
+    // a window too low for the side columns to stand open: the Objective and the Terminal start folded
+    const short = cls !== 'narrow' && (S.root.clientHeight || g.innerHeight) < 640;
+    if (short !== S.short) {
+      S.short = short;
+      S.root.setAttribute('data-h', short ? 'short' : 'tall');
+      S.open = null;
+    }
     S.dirty = true;
     hideTip();
   }
@@ -2388,7 +2921,11 @@
     S.el = {};
     root.querySelectorAll('[data-ref]').forEach((el) => (S.el[el.getAttribute('data-ref')] = el));
     S.sig = {};
+    S.html = {};
     S.labels = new Map();
+    S.thinFixed = [];
+    S.thinFoes = [];
+    S.thinBoxes = [];
     S.floaters = [];
     S.tip = null;
     S.veil = '';
@@ -2451,12 +2988,22 @@
     root.removeAttribute('data-w');
     root.style.pointerEvents = '';
     root.style.visibility = '';
+    // the player may only be visiting How to play or Settings: the Terminal waits for the same mission, held
+    // weakly so that a mission that is finished with is not kept alive by its log
+    S.keep =
+      S.m && typeof g.WeakRef === 'function'
+        ? { ref: new g.WeakRef(S.m), lines: S.lines, said: S.said, names: S.names, narrated: S.narrated }
+        : null;
     S.root = null;
     S.el = {};
     S.m = null;
     S.ui = null;
+    S.no.text = '';
     S.tip = null;
     S.labels = new Map();
+    S.thinFixed = [];
+    S.thinFoes = [];
+    S.thinBoxes = [];
     S.floaters = [];
     S.veil = '';
   }
@@ -2477,29 +3024,73 @@
     if (LF.Hud.debug && lf.warn) lf.warn.forEach((w, i) => sayOnce('warn' + i, 'Sim: ' + w, 'dim'));
   }
 
+  /** What the place does to everyone, said once when a mission is first seen: the wind, the gravity, the fog. */
+  function sayPlace(m) {
+    const site = m.lf && m.lf.site;
+    if (!site) return;
+    if (site.wind && (site.wind.dx || site.wind.dz)) {
+      const w = site.wind;
+      const dir =
+        Math.abs(w.dx) >= Math.abs(w.dz || 0)
+          ? w.dx > 0
+            ? 'east, away from where the squad arrived'
+            : 'west, back toward where the squad arrived'
+          : w.dz > 0
+            ? 'north'
+            : 'south';
+      say(
+        `Wind blows ${dir}. At each downbeat every unit not held or sheltered slides 1 space downwind; land within ${spaces(K('WIND_SHELTER', 0.12))} spaces upwind is shelter.`,
+        'warn',
+      );
+    }
+    if (site.grav === 'heavy') say('Heavy gravity: a shove or a pull deals 1 damage for each space moved.', 'warn');
+    else if (site.grav === 'light') say('Light gravity: every shove and pull goes 1 space further.', 'warn');
+    if (site.fog)
+      say(
+        `Fog: ranged reach is ${spaces(K('FOG_RANGE', 0.16))} spaces here, not ${spaces(K('RANGE', 0.256))}.`,
+        'warn',
+      );
+  }
+  /** A mission is seen for the first time since the HUD was put up: another one, or the same one come back to. */
+  function adopt(m) {
+    if (m === S.m) return;
+    S.dirty = true;
+    S.sig = {};
+    S.html = {};
+    S.lines = [];
+    S.lineN++;
+    S.said = {};
+    S.doneSent = false;
+    S.confirm = false;
+    S.onDone = null;
+    S.overAt = 0;
+    S.endShown = false;
+    S.names = {};
+    S.arrived = 0;
+    // with the core every line the engine logs comes as a `say`: the Terminal is that log from the first tick
+    S.narrated = typeof LF.step === 'function' && Array.isArray(m.log);
+    viewCache.clear();
+    S.m = m;
+    const kept = S.keep;
+    S.keep = null;
+    if (kept && kept.ref && kept.ref.deref() === m) {
+      // back from How to play or Settings: the Terminal is as it was left
+      S.lines = kept.lines;
+      S.said = kept.said;
+      S.names = kept.names;
+      S.narrated = kept.narrated;
+    } else sayPlace(m);
+    const h0 = (m.heroes || [])[0] || null;
+    readCasts();
+    S.has.shape = simHas(m, h0, { t: 'shape', cast: 'raise' });
+    S.has.board = simHas(m, h0, { t: 'board', vid: -1 });
+  }
+
   function frame(m, ui) {
     if (!S.root || !m) return;
     const t0 = S.measure ? now() : 0;
     if (!S.el.top || !S.el.top.isConnected) build(); // the shell redrew the screen under us
-    if (m !== S.m) {
-      // another mission: nothing of the last one is kept
-      S.dirty = true;
-      S.sig = {};
-      if (S.m) {
-        S.lines = [];
-        S.lineN++;
-        S.said = {};
-        S.doneSent = false;
-        S.confirm = false;
-      }
-      S.onDone = null;
-      S.overAt = 0;
-      S.endShown = false;
-      S.names = {};
-      S.narrated = false;
-      viewCache.clear();
-    }
-    S.m = m;
+    adopt(m);
     S.ui = ui = ui || {};
     S.n++;
     const h = flownOf(m, ui);
@@ -2508,13 +3099,13 @@
     drawBeat(m, ui);
     if (S.n % 15 === 0) warnings(m);
     drawPanels(m, ui, h);
+    if (S.again > 0) S.again--;
+    if (S.n % 20 === 1 || S.dirty || S.again > 0) measure();
     drawWorld(m, ui, h);
-    if (S.n % 6 === 0 || S.dirty) {
-      drawHints(m, ui, h);
-      if (S.no.text && now() > S.no.until) {
-        S.no.text = '';
-        S.el.no.classList.remove('is-on');
-      }
+    if (S.n % 6 === 0 || S.dirty) drawHints(m, ui, h);
+    if (S.no.text && now() > S.no.until) {
+      S.no.text = '';
+      S.el.no.classList.remove('is-on');
     }
     drawVeil(m, ui);
     S.dirty = false;

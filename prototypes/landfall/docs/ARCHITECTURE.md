@@ -15,7 +15,8 @@ about the others. If code and this file disagree, fix one of them in the same ch
   references shared between two places. `JSON.parse(JSON.stringify(m))` then `LF.attach(m)` must continue the
   mission exactly (a check proves it).
 - **Runtime that is not state** (the land's `DeepSet`, the base height grid, caches, this tick's events) lives
-  in `LF.rt(m)`, rebuilt by `LF.attach(m)` from `m.lf.site` and `m.lf.casts`.
+  in `LF.rt(m)`, rebuilt by `LF.attach(m)` from `m.lf.site` and `m.lf.casts`. `rt.world` is read only: copies
+  of a mission share it, which is why a copy and its `LF.attach` cost a fraction of a millisecond.
 - **Randomness**: only `T.stream(m.rngs, name)` with Landfall's own stream names (`'lf-site'`, `'lf-foes'`,
   `'lf-bot'`), or the engine's own calls. The engine's dice and hybrid streams are drawn only by engine code.
 - **Engine first.** If the engine has a function for it and `engine-mission-api.md` lists it under CALL AS IS or
@@ -23,7 +24,8 @@ about the others. If code and this file disagree, fix one of them in the same ch
 - **Registries, not switches.** Verbs, foe policies, objectives, vehicles and screens register themselves, so
   files can be written in parallel: `LF.verb(name, fn)`, `LF.policy(name, def)`, `LF.objective(kind, def)`,
   `LF.screen(name, def)`. Core calls through the registry and reports a missing entry once in `m.lf.warn`
-  instead of throwing.
+  instead of throwing. Only a registered name is an entry: read any table with a name that came from a command
+  through `LF.own(table, key)` (the table's own keys only), never `table[key]`.
 - Units: map units everywhere in the sim (x east, z north, y up; 1 = 100 m). Time in ticks; `LF.HZ = 30`.
 
 ## Constants (`LF.K`, in `lf-core.js`)
@@ -34,9 +36,10 @@ about the others. If code and this file disagree, fix one of them in the same ch
 `CLIMB 0.2` of speed), `LEDGE_H 0.035`, `FLOOD_STEP 0.012`, `SCOUR_R 0.036`, `FENCE 0.12`, `INTERACT_TICKS 45`,
 `SIGHT 0.08` (caches, veiled marks), `HOLD_R 0.08`, `WIND_SHELTER 0.12`, `EYE 0.014` (height of a line of sight).
 
-The core adds its own, listed in `docs/core.md`: `PROBE`, `WADE_Y`, `SWIM_Y`, `WADE`, `SWIM`, `FALL`, `HOVER_Y`,
-`SHOVE_TICKS`, `SEP`, `USE_R`, `WET`, `SCOUR_LIFT`, `SIGHT_STEP`, `LOG_MAX`; and `LF.BODY`, the radius and height
-of each kind of body. `LF.K` and `LF.BODY` are filled in place, never replaced, so a file may keep a reference.
+The core adds its own, listed in `docs/core.md`: `PROBE`, `STRIDE`, `FLOOR`, `WADE_Y`, `SWIM_Y`, `WADE`, `SWIM`,
+`FALL`, `HOVER_Y`, `SHOVE_TICKS`, `SEP`, `USE_R`, `WET`, `SCOUR_LIFT`, `SIGHT_STEP`, `LOG_MAX`; and `LF.BODY`, the
+radius and height of each kind of body. `LF.K` and `LF.BODY` are filled in place, never replaced, so a file may
+keep a reference.
 
 ## State
 
@@ -93,32 +96,39 @@ LF.attach(m)                    -> rt    rebuild runtime after a load or a copy;
 LF.step(m, cmds)                         advance one tick; cmds is this tick's list of commands
 LF.rt(m) = { set, world, ev, live, down }  set is the TL.DeepSet, always framed at tick m.lf.tick; ev is this
                                          tick's events, cleared each step; live: the land is still moving
-LF.ground(m, x, z, yHint)       -> y     height of the ground nearest yHint
+LF.ground(m, x, z, yHint)       -> y     height of the floor nearest yHint: K.FLOOR of air over it and of
+                                         ground under it, so a body set on it is never inside the land
 LF.sight(m, ax, ay, az, bx, by, bz) -> bool   a clear line over the land
 LF.dist(a, b), LF.near(m, x, z, r, filter) -> units, LF.unit(m, uid)
 LF.emit(m, ev)                           add an event for the view, HUD and sound
 LF.castLand(m, { cast, x, z, y, r, p, dx, dy, dz, mat })   the only way to change land. Landfall's axes in;
-                                         the TL intent is what is stored in m.lf.casts and cast into the DeepSet
-LF.moveBody(m, u, dx, dz, dist, opt)     walk a body over the land with slope tax and the fence; returns moved
+                                         the TL intent is what is stored in m.lf.casts and cast into the DeepSet;
+                                         null for an unknown cast, and once the mission is over
+LF.moveBody(m, u, dx, dz, dist, opt)     walk a body over the land with slope tax and the fence, in strides of
+                                         K.STRIDE (nothing thinner is stepped through); returns moved
 LF.shoveUnit(m, u, dx, dz, spaces, src, opt)  a push or pull over the land (Anchored, riders, gravity rules
                                          inside); opt { pull }; returns the spaces begun
-LF.hurt(m, src, tgt, n, opt)             the one door to T.damage (see engine-mission-api.md)
+LF.hurt(m, src, tgt, n, opt)             the one door to T.damage (see engine-mission-api.md); it refuses the
+                                         dead and the downed, and a blow from a foe that has died
 ```
 
 More that the core exports, all described in `docs/core.md`: `LF.exec(m, cmd)` (one command now), `LF.lookup` and
 `LF.warn` (the guarded registry read), `LF.gap`, `LF.units`, `LF.standing`, `LF.unmoved`, `LF.eye`, `LF.sees`,
 `LF.onHazard`, `LF.sheltered`, `LF.dashBody`, `LF.place`, `LF.zone` / `LF.zoneOf` / `LF.inZone`, `LF.field` /
 `LF.inField` / `LF.springField`, `LF.reveal`, `LF.objectiveOf`, `LF.policyOf`, `LF.foesRoundEnd`, `LF.wreck`,
-`LF.drain`, `LF.V`, and `LF.STRICT` (set it true and a verb that throws is not caught).
+`LF.drain`, `LF.flanked`, `LF.V`, `LF.own`, and `LF.STRICT` (set it true and a verb that throws is not caught).
 
 A tick, in order: (1) apply commands; (2) bodies move (pilots by wish velocity, foes by their plan, vehicles);
 (3) proximity rules (Fields "on enter", then `objective.tick` for sightings and docks); then `tick` and `bt`
 count up; (4) if `bt` reached `PLANT_AT`, plant; (5) if `bt` reached `beatTicks`: downbeat (foes resolve, then
 the round end in the engine's order), then, unless the mission is over, the next beat start (spawns, intents,
-each pilot's track slide, Engines and dice); (6) `objective.check`, then `T.checkEnd`; (7) while the land is
-still moving (`tick <= landUntil`), the DeepSet is framed at the new tick and every body is set back on it, so
-that between steps the land is always the land of tick `m.lf.tick`, as it is after `LF.attach`.
-`m.over`, `m.won`, `m.lost` are the engine's own flags. `docs/core.md` has the tick in detail.
+each pilot's track slide, Engines and dice); (6) `objective.check`, then `T.checkEnd`; (7) the zones of foes
+that no longer live go dead, and while the land is still moving (`tick <= landUntil`), the DeepSet is framed at
+the new tick and every body is set back on it, so that between steps the land is always the land of tick
+`m.lf.tick`, as it is after `LF.attach`.
+`m.over`, `m.won`, `m.lost` are the engine's own flags; a mission won and lost on the same tick is won
+(`m.lost` false, one `win` event). Once it is over nothing moves: no step, no command, no cast.
+`docs/core.md` has the tick in detail.
 
 ### Commands (plain objects; `uid` is the acting pilot)
 
@@ -142,13 +152,16 @@ that between steps the land is always the land of tick `m.lf.tick`, as it is aft
 The four plays (`face`, `basic`, `gear`, `vcard`) also take `ally` (the uid of the ally a flow chooses) and
 `choice` (`'push'` or `'pull'`, for a face that asks).
 
-Every command is validated by the sim; a refused command emits `{ t: 'no', uid, why, cmd }` and changes nothing.
+Every command is validated by the sim; a refused command emits `{ t: 'no', uid, why, cmd }` and changes nothing
+(whatever was sent: `uid` is a number or `null`, `cmd` a string or `null`).
 `LF.can(m, cmd) -> { ok, why }` answers without doing (HUD greying and the autopilot use it). A command whose
 file is not loaded (`shape` without `lf-shaper.js`, `board` / `leave` / `drive` without `lf-vehicles.js`) is
 refused with `why: 'not built'`.
 `LF.aim(m, uid, what, cursor) -> { ok, why, target, ally, x, z, y, reach, zone }` resolves what a click would
 hit: `what` is a command (`{ t: 'face', card, face }` ...) and `cursor` is `{ x, z, y, target, ally }`. A ground
-point beyond the reach is brought back to the reach; a unit beyond it is refused.
+point beyond the reach is brought back to the reach; a unit the cursor names (`target`, `ally`) and the play
+cannot reach is refused (`'out of reach'`, or `'no such target'`), never swapped for another. With no unit
+named, the play takes a unit within its reach, the one nearest the cursor's point first (`docs/core.md`).
 
 ### Events (`LF.rt(m).ev`, one tick's worth)
 

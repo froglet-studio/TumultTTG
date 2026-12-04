@@ -23,6 +23,13 @@
   const fin = (v) => typeof v === 'number' && v === v && v !== Infinity && v !== -Infinity;
   const st = (u) => u.states || {};
   const seen = (e) => !st(e).Hidden || !!st(e).Located; // a Hidden foe cannot be picked unless Located
+  /** o[k] only if o itself holds k: 'constructor' or 'toString' name no card, no basic, no gear. */
+  const own = (o, k) => (o != null && (typeof k === 'string' || typeof k === 'number') && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
+  /** The face of a card by its key, if the card has that face (T.faceKeys): never another field of the card. */
+  const faceOf = (T, cardId, fk) => {
+    const card = own(T.CARD, cardId);
+    return card && typeof fk === 'string' && T.faceKeys(cardId).includes(fk) && card[fk] && Array.isArray(card[fk].fx) ? card[fk] : null;
+  };
 
   /* ───────────────────────────── what is being played ───────────────────────────── */
   /**
@@ -44,8 +51,8 @@
     if (t === 'gear') {
       gi = typeof c.gear === 'number' ? c.gear : (h.gear || []).findIndex((x) => x.id === c.gear);
       const gr = (h.gear || [])[gi];
-      const def = gr ? T.GEAR_BY[gr.id] : null;
-      ai = c.i | 0;
+      const def = gr ? own(T.GEAR_BY, gr.id) : null;
+      ai = c.i === 1 ? 1 : c.i === 0 || c.i == null ? 0 : -1; // a piece of gear has two abilities: 0 (the default) and 1
       const ab = def ? def.abilities[ai] : null;
       if (!ab) return no('no such gear');
       if (T.onGearCard(ab)) {
@@ -63,8 +70,8 @@
       }
     }
     if (t === 'face') {
-      const card = T.CARD[cardId];
-      const face = card ? card[fk] : null;
+      const card = own(T.CARD, cardId);
+      const face = faceOf(T, cardId, fk);
       if (!face) return no('no such face');
       if (!h.cards.includes(cardId)) return no('not in your kit');
       if (!T.inHand(h, cardId)) return no('on track');
@@ -79,7 +86,7 @@
       };
     }
     if (t === 'basic') {
-      const b = T.BASIC_BY[c.key];
+      const b = own(T.BASIC_BY, c.key);
       if (!b) return no('unknown action');
       if (h.ride != null) return no('inside a vehicle: its cards, or a Mounted face');
       if (T.apValue(h) < b.ap) return no('need ' + b.ap + ' AP');
@@ -115,15 +122,13 @@
     ally: c.ally != null ? c.ally : null,
   });
   /**
-   * Pick one of `list` (units in reach) for a cursor: the one named, else the one nearest the cursor within
-   * 1.5 spaces of it, else the nearest in front of the pilot, else the nearest of all.
+   * Pick one of `list` (units in reach) for a cursor. A unit that is named is that unit or nobody: a play never
+   * lands on someone other than the one it named. With no name: the one nearest the cursor within 1.5 spaces of
+   * it, else the nearest in front of the pilot, else the nearest of all.
    */
   function pickUnit(h, list, cur, named) {
+    if (named != null) return list.find((x) => x.uid === named) || null;
     if (!list.length) return null;
-    if (named != null) {
-      const u = list.find((x) => x.uid === named);
-      if (u) return u;
-    }
     const by = (f) => list.slice().sort((a, b) => f(a) - f(b) || a.uid - b.uid);
     if (cur.x != null && cur.z != null) {
       const d = (u) => hyp(u.lf.x - cur.x, u.lf.z - cur.z);
@@ -184,10 +189,15 @@
     const { tgt, fxs, P, E } = A;
     const foes = T.liveEnemies(m).filter((e) => e.lf);
     const allies = m.heroes.filter((a) => a !== h && !a.downed && a.lf);
-    const pickAlly = (list) => pickUnit(h, list, cur, cur.ally != null ? cur.ally : cur.target);
+    // the ally a play names: `ally`, or `target` when that is a pilot (a click on an ally)
+    const namedAlly = cur.ally != null ? cur.ally : cur.target != null && m.heroes.some((a) => a.uid === cur.target) ? cur.target : null;
+    const pickAlly = (list) => pickUnit(h, list, cur, namedAlly);
     const foe = (list, reach, why) => {
       const u = pickUnit(h, list, cur, cur.target);
-      return u ? at(u, reach) : miss(foes.length ? why || 'out of reach' : 'no target', reach);
+      if (u) return at(u, reach);
+      // a foe was named and cannot be had: say so, whoever else is in reach
+      if (cur.target != null && list.length) return miss(foes.some((e) => e.uid === cur.target) ? 'out of reach' : 'no such target', reach);
+      return miss(foes.length ? why || 'out of reach' : 'no target', reach);
     };
     switch (tgt) {
       case 'self':
@@ -291,18 +301,18 @@
   function describe(m, h, c) {
     const T = g.T;
     if (c.t === 'face') {
-      const card = T.CARD[c.card];
-      const face = card ? card[c.face] : null;
+      const face = faceOf(T, c.card, c.face);
       return face ? { tgt: face.tgt, fxs: face.fx, P: T.heroP(h, c.card), E: T.heroE(h, c.card) } : null;
     }
     if (c.t === 'basic') {
-      const b = T.BASIC_BY[c.key];
+      const b = own(T.BASIC_BY, c.key);
       return b ? { tgt: b.tgt, fxs: b.fx, P: 0, E: 0 } : null;
     }
     if (c.t === 'gear') {
       const gi = typeof c.gear === 'number' ? c.gear : (h.gear || []).findIndex((x) => x.id === c.gear);
       const gr = (h.gear || [])[gi];
-      const ab = gr ? T.GEAR_BY[gr.id].abilities[c.i | 0] : null;
+      const def = gr ? own(T.GEAR_BY, gr.id) : null;
+      const ab = def ? def.abilities[c.i === 1 ? 1 : c.i === 0 || c.i == null ? 0 : -1] : null;
       return ab ? { tgt: ab.tgt, fxs: ab.fx, P: 0, E: 0 } : null;
     }
     if (c.t === 'vcard') {
@@ -524,8 +534,8 @@
   Play.dusk = function (m, d) {
     const T = g.T;
     const h = m.heroes.find((x) => x.uid === d.uid);
-    const card = T.CARD[d.card];
-    if (!h || !h.lf || !card || !card[d.face]) return;
+    const card = own(T.CARD, d.card);
+    if (!h || !h.lf || !card || !faceOf(T, d.card, d.face)) return;
     T.say(m, `At dusk, ${h.name}'s ${card[d.face].n} lands.`, 'hero');
     const A = { kind: 'face', h, name: card[d.face].n, tgt: card[d.face].tgt, fxs: card[d.face].fx, P: d.P, E: d.E, def: card[d.face], card, cardId: d.card, fk: d.face };
     runAll(makeCtx(m, h, A, d.lf || {}), A.fxs);

@@ -4,7 +4,8 @@ What `game/lf-core.js` and `game/lf-play.js` do, how the tick runs, and how to a
 objective. `ARCHITECTURE.md` is the contract; this is the detail behind it, and the last section lists every
 place where the core differs from what the contract first said (the contract has been amended to match).
 
-`node checks/core.check.js` proves what is written here (149 assertions, about 15 seconds).
+`node checks/core.check.js` proves what is written here (193 assertions, a little over two minutes; 192 in 35
+seconds with `--quick`). "The check" below says what it runs and how to narrow it.
 
 ## The files
 
@@ -32,9 +33,10 @@ const events = LF.step(m, [{ t: 'move', uid: m.heroes[0].uid, x: 1, z: 0 }]);
 1. **`m` is plain data and is all the state there is.** `JSON.parse(JSON.stringify(m))` then `LF.attach(copy)`
    carries on identically, tick for tick, event for event. The check copies missions at marked moments (a
    planted zone, a half-done Interact, a dash, a shove, land still moving) and at random ticks, and compares the
-   whole of `m` at the end.
+   whole of `m` at the end; its fuzz does the same to 360 missions of random commands and casts.
 2. **What is not state is in `LF.rt(m)`**: the land's `DeepSet`, the land's world, this tick's events. It is
-   rebuilt from `m.lf.site` and `m.lf.casts`.
+   rebuilt from `m.lf.site` and `m.lf.casts`. A copy is cheap: about 0.1 ms for the JSON and 0.2 ms for
+   `LF.attach` (2 ms with 340 casts in the log), because copies of a mission share the land's world.
 3. **No DOM, no `Math.random`, no clock.** Chance is the engine's own streams, drawn by the engine's own code
    (the dice, the wave draws). Nothing in the core or the starters draws a number of its own.
 
@@ -45,6 +47,8 @@ const events = LF.step(m, [{ t: 'move', uid: m.heroes[0].uid, x: 1, z: 0 }]);
 | Name | Value | Meaning |
 |---|---|---|
 | `PROBE` | 0.004 | a slope is measured over the step taken, or this, whichever is longer |
+| `STRIDE` | 0.006 | a body moves in strides of this at most: a Dash or a shove is several strides a tick |
+| `FLOOR` | 0.002 | a floor has this much air over it and this much ground under it (`LF.ground`) |
 | `WADE_Y`, `WADE` | 0.005, 0.6 | water deeper than 0.5 m slows a walk to 0.6 |
 | `SWIM_Y`, `SWIM` | 0.015, 0.3 | deeper than 1.5 m, to 0.3 |
 | `FALL` | 0.004 | a body in the air drops this far a tick; there is no fall damage |
@@ -110,15 +114,27 @@ runtime is attached; `objective.setup(m)`; then beat 1 begins.
 own tick, framed at `m.lf.tick`. `LF.rt(m)` returns it (attaching when it has to).
 `rt = { set, world, ev, live, down }`: the `TL.DeepSet`; the TL world; this tick's events; whether the land is
 still moving; whether the downbeat is running. **Nobody else may call `rt.set.frame` or `rt.set.cast`**: the
-land's clock is the mission's ticks, and the view must draw the land as the sim left it.
+land's clock is the mission's ticks, and the view must draw the land as the sim left it. **Nobody may write to
+`rt.world`**: the core keeps the last world it built and hands the same object to every mission on the same
+land (the same seed, water and base heights, number for number), which is what makes a copy cheap.
+
+`m.lf.casts` is never trimmed: it is the land's whole history, and `LF.attach` replays all of it. The land
+engine itself keeps the newest 256 casts (`TL.DEEP_MAX`); when a 257th is cast the oldest goes at once, and the
+ground it had shaped returns to what the others make of it within that tick (bodies are set back on it).
 
 `LF.step(m, cmds) -> events` advances one tick (below). `LF.exec(m, cmd)` carries out one command now;
 `LF.can(m, cmd)` says whether it would be, changing nothing.
 
 ### The land
 
-- `LF.ground(m, x, z, yHint) -> y`: the ground nearest `yHint` (the height a body stood at last: it keeps a
-  walker on a tunnel's floor). With no hint, the highest ground there.
+- `LF.ground(m, x, z, yHint) -> y`: the floor nearest `yHint` (the height a body stood at last: it keeps a
+  walker on a tunnel's floor). With no hint, the highest ground there. A floor is a change from ground to air
+  with `FLOOR` of air over it and `FLOOR` of ground under it: where the land engine's nearest surface has no
+  air over it (a pocket closing on a body, the sliver left at bedrock under a shaft that has been filled) the
+  answer is the next floor up, and where it has nothing under it (a film of ground) the next one down. So
+  `LF.ground(m, x, z, LF.ground(m, x, z, y))` is the same floor (to a millionth), and a body set on it is
+  never inside the land. Its cost is the land engine's: about 16 samples of the field, each a pass over the
+  live casts (0.02 ms with 256 of them).
 - `LF.sight(m, ax, ay, az, bx, by, bz) -> bool`: the line is marched through the land's field every
   `SIGHT_STEP`. `LF.sees(m, a, b)` is eye to eye (`LF.eye(u)`: `EYE` above the feet, or 0.8 of a short body).
   Range is the caller's business.
@@ -128,7 +144,9 @@ land's clock is the mission's ticks, and the view must draw the land as the sim 
   0.5); `dx, dy, dz` the bolt's direction (default straight down); `mat` 0 rock, 1 sand, 2 mud. It stores the
   land engine's own intent in `m.lf.casts` (`{ s, m, x, y, h, dx, dy, dz, r, p, tick }`, where TL's `y` is
   Landfall's `z` and TL's `h` is Landfall's `y`), casts it, sets `m.lf.landUntil` and emits `land`. An unknown
-  cast returns `null` and notes `'cast:<name>'`.
+  cast returns `null` and notes `'cast:<name>'`; a mission that is over takes no cast (`null`, nothing noted).
+  Call it from inside a step (a verb, a policy, an objective, the Shaper): `LF.step` empties the event list
+  when it begins, so the `land` event of a cast made between steps is never seen.
 - `LF.onHazard(m, u)`: under the flood's water (on a site that floods), or in a scour disc that has not been
   raised by `SCOUR_LIFT`. `LF.sheltered(m, u, wind)`: land stands within `WIND_SHELTER` upwind, at half the
   body's height.
@@ -139,11 +157,14 @@ land's clock is the mission's ticks, and the view must draw the land as the sim 
 - `LF.units(m)` every body in play; `LF.unit(m, uid)`; `LF.near(m, x, z, r, filter)` nearest first, then by uid.
 - `LF.standing(u)`: a foe alive, a pilot not downed. `LF.unmoved(u)`: Anchored, Hovering, Weightless, riding,
   or a decoy.
-- `LF.moveBody(m, u, dx, dz, dist, opt) -> moved`: one step over the land. The slope ahead taxes it: full speed
+- `LF.moveBody(m, u, dx, dz, dist, opt) -> moved`: a move over the land, walked in strides of `STRIDE` at most,
+  each judged where it lands, so nothing thinner than a stride is stepped through (a jog is one stride a tick, a
+  Dash three, a shove of one space three and of four spaces nine). The slope ahead taxes each stride: full speed
   up to a rise over run of `SLOPE_FREE`, falling in a straight line to `CLIMB` (0.2) of it at `SLOPE_MAX` and
   steeper. Water slows it. The fence stops it. `opt.free`: no slope tax (a climb, a hover). `opt.shove`: a
   forced move, with no tax and no wading, which slides along ground steeper than `SLOPE_MAX` and stops against
-  it rather than climbing it.
+  it rather than climbing it. A body in the air (falling, hovering) is not stopped by a slope: it comes down on
+  whatever floor is nearest its height where it arrives, so a shove carries a body over a trench.
 - `LF.dashBody(m, u, dx, dz, dist, opt)`: starts the `dash` act (the Dash command and a face's Move are both
   this): `DASH_LEN` takes `DASH_TICKS`. It cancels a channel and breaks the pilot's own Hidden.
 - `LF.shoveUnit(m, u, dx, dz, spaces, src, opt) -> spaces begun`: the engine's `pushAway` / `pullToward`. A unit
@@ -151,17 +172,21 @@ land's clock is the mission's ticks, and the view must draw the land as the sim 
   light gravity adds a space; heavy gravity deals 1 true damage for each space moved, when the shove ends; being
   moved breaks Hidden. `opt.pull` stops the unit beside `src`. The move is the `shoved` act, `SHOVE_TICKS`
   long; on the downbeat it is carried out at once, because the round end that follows reads where units stand.
+  A shove ends where it is if its unit becomes `unmoved` on the way (Anchored, Hovering, aboard), with no crash
+  damage. A shove that interrupts an Interact emits the channel's closing event (`on: false, done: false`).
 - `LF.place(m, u, x, z, yaw, yHint)`: set a unit the engine has just made (`T.spawnEnemy`, a decoy) on the land.
 
 ### Damage
 
 `LF.hurt(m, src, tgt, n, opt) -> dealt` is the only call to `T.damage`. `opt` is `T.damage`'s
 (`{ kind, pierce, trueDmg, strike, label, ambush }`; `strike: true` lets the engine add Empower and a weapon).
-It refuses a dead or downed target. The four things in `T.damage` that read the board are lifted off the unit
-before the call and done on the land after it: the Thorns push (`LF.shoveUnit` on the striker), the Preempt
-step away, a rider's hull (and `LF.wreck`), and a carried crate. Then the engine's events are turned into
-Landfall's, the zones of a foe that died go dead, and `objective.down(m, h)` is called for a pilot who went
-down. It does not call `T.checkEnd`: the play, the foe's resolve and the tick do.
+It refuses a dead or downed target, and a blow whose `src` is a foe that has died (a blow in flight dies with
+its foe; it would otherwise spring Thorns on a corpse). The four things in `T.damage` that read the board are
+lifted off the unit before the call and done on the land after it: the Thorns push (`LF.shoveUnit` on the
+striker), the Preempt step away, a rider's hull (and `LF.wreck`; the engine's own `hull` event is passed on as
+`fx`), and a carried crate. Then the engine's events are turned into Landfall's, the zones of a foe that died
+go dead, and `objective.down(m, h)` is called for a pilot who went down. It does not call `T.checkEnd`: the
+play, the foe's resolve and the tick do.
 
 `LF.drain(m, by)` turns `m.fx` into events and empties it; anything that calls the engine directly and wants its
 events seen this tick may call it (the tick does anyway).
@@ -170,7 +195,9 @@ events seen this tick may call it (the tick does anyway).
 
 - `LF.zone(m, by, kind, o) -> zone`: lock ground for a foe's blow. `'disc'` `{ x, z, r }`, `'band'`
   `{ x, z, x2, z2, w }`, `'ring'` `{ x, z, r, w }`. `LF.zoneOf(m, id)`; `LF.inZone(zone, x, z, pad)`. Zones are
-  cleared at each beat start and go dead (`live: false`) once the downbeat has resolved them.
+  cleared at each beat start and go dead (`live: false`) once the downbeat has resolved them. The zone of a foe
+  that no longer lives goes dead too, however the foe died: after every `LF.hurt`, every command carried out,
+  and every step (so a foe an engine verb killed directly leaves no live zone behind).
 - `LF.field(m, rec, at) -> field`: lay a Field: the engine's record, with `at = { x, z }` for one on the ground or
   `null` for one `around` a pilot. A Field on the ground reaches `(radius + 0.5)` spaces; one around a pilot
   `(radius || 1) + 0.5`. `on: 'enter'` springs when a unit crosses its edge (not on whoever stands in it the
@@ -184,6 +211,11 @@ events seen this tick may call it (the tick does anyway).
 `LF.screen(name, def)`: each sets an entry, or with one argument reads it. They are guarded, so whichever file
 loads first makes the table. The sim reads through `LF.lookup(m, what, name)`, which returns the entry or `null`
 with `'what:name'` written once in `m.lf.warn` (`LF.warn(m, text)` writes any other soft error once).
+A name is an entry only if it was registered: `LF.verb('constructor')` is `null`. The same holds wherever a
+command names something (a command's `t`, a card, a face key, a basic action, a gear id): the core and
+`lf-play.js` read tables through `LF.own(table, key)`, which answers for the table's own keys only. The
+engine's tables (`T.CARD`, `T.BASIC_BY`, `T.GEAR_BY`, `T.VEHICLE_BY`) are plain objects, so a file that reads
+one with a name that came from a command should do the same.
 `LF.objectiveOf(m)` is the mission's objective definition; `LF.policyOf(m, e)` a foe's policy, falling back to
 `'*'`.
 
@@ -191,9 +223,9 @@ with `'what:name'` written once in `m.lf.warn` (`LF.warn(m, text)` writes any ot
 
 | `t` | Fields | Refused when |
 |---|---|---|
-| `move` | `uid, x, z` (length 0 to 1; stays until the next `move`) | downed |
+| `move` | `uid, x, z` (length 0 to 1, longer is 1; stays until the next `move`; `0, 0` halts) | downed; `x` or `z` not a finite number |
 | `look` | `uid, yaw` | downed |
-| `dash` | `uid, x, z` | downed, resting, riding, Anchored, already dashing or shoved, no free move and under 1 AP |
+| `dash` | `uid, x, z` | downed, resting, riding, Anchored, already dashing or shoved, no direction (zero, or not a number), no free move and under 1 AP |
 | `interact` | `uid` | downed, resting, riding, busy, no usable prop within `USE_R`, cannot pay |
 | `rally` | `uid, target?` | no downed ally beside the pilot, under 2 AP |
 | `pick` | `uid, el` | not one of the pilot's element dice |
@@ -204,9 +236,14 @@ with `'what:name'` written once in `m.lf.warn` (`LF.warn(m, text)` writes any ot
 
 A Dash costs `T.RULES.MOVE_AP` (1), or one of the pilot's free moves. An Interact is a channel of
 `INTERACT_TICKS`; moving cancels it and keeps no progress; the cost (`T.RULES.INTERACT_AP`, or what
-`objective.cost` says) is taken when it completes and `objective.interact` returns true. A refusal returns
-`{ ok: false, why }`, emits `{ t: 'no', uid, why, cmd }` and changes nothing (the check compares the whole of
-`m` before and after 22 refused commands).
+`objective.cost` says) is taken when it completes and `objective.interact` returns true. If the pilot can no
+longer pay then, or the objective returns false, nothing is paid and the channel's closing event says
+`done: false`, followed by a `no`. The pilot's reach is not measured again at the end: a channelling pilot
+cannot walk, and a shove ends the channel. A refusal returns `{ ok: false, why }`, emits
+`{ t: 'no', uid, why, cmd }` and changes nothing (the check compares the whole of `m` before and after 22
+refused commands, and the fuzz after every refused command of every eleventh tick). `uid` is the command's if
+it is a number, `cmd` its `t` if it is a string, else `null`: anything at all may be sent as a command
+(`null`, a number, a name every object has) and is refused with a reason.
 
 ## The tick
 
@@ -231,8 +268,9 @@ A Dash costs `T.RULES.MOVE_AP` (1), or one of the pilot's free moves. An Interac
 4. `m.lf.tick` and `m.lf.bt` count up. If `bt` has reached `round(PLANT_AT * beatTicks)`: **plant**.
 5. If `bt` has reached `beatTicks`: the **downbeat**, then, unless the mission is over, the **next beat start**.
 6. `objective.check(m)`, then `T.checkEnd(m)`.
-7. The engine's events are drained. While `tick <= landUntil` the land is framed at the new tick and every body
-   is set back on it (ground that rose lifts it; ground that fell away leaves it in the air, to fall).
+7. The engine's events are drained and the zones of foes that no longer live go dead. While `tick <= landUntil`
+   the land is framed at the new tick and every body is set back on it (ground that rose lifts it, out of a
+   pocket that closed over it too; ground that fell away leaves it in the air, to fall).
 8. One `say` event for each line the engine logged this tick; `m.log` is cut to its newest `LOG_MAX` lines.
 
 Step 7 is why a copy carries on identically: between steps the land is always the land of tick `m.lf.tick`,
@@ -293,6 +331,9 @@ x, y, z, r }`, `prop { id, state }`, `flood { y, step }`, `wind { dx, dz, moved 
 `shove { uid, x, z, dx, dz, dist, wind }`, `channel { uid, prop, on, done }`, `trap { uid, x, z }`, `say { text,
 tone }`, `no { uid, why, cmd }`, `win`, `lose`, and `fx { fx }` for an engine event the core has no name for.
 
+A mission ends with exactly one `win` or `lose`. If it is won and lost on the same tick (the last pilot falls as
+the target dies) it is won: `m.won` is true, `m.lost` false, the event is `win`.
+
 ## Playing a face, end to end
 
 The four plays share one pipeline in `lf-play.js`:
@@ -310,16 +351,20 @@ Take `{ t: 'basic', uid, key: 'strike', tx, tz }`, sent in `LF.step`'s list:
 
 1. `LF.exec` finds no core command named `basic` and hands it to `LF.Play.can(m, cmd)`, then `LF.Play.exec`.
 2. **What is it?** `LF.Play.action(m, cmd)` describes the play as `A = { kind, h, name, tgt, fxs, P, E, ap, elt,
-   eln, def, card, cardId, fk, ... }` and runs the engine's own gate: for a trait face, in the kit
+   eln, def, card, cardId, fk, ... }`. What the command names must be there: a card of `T.CARD`, a face key
+   `T.faceKeys(card)` lists whose face has an `fx` list, a key of `T.BASIC_BY`, a gear the pilot carries and its
+   ability `i` 0 or 1 (nothing given is 0). Then it runs the engine's own gate: for a trait face, in the kit
    (`h.cards`), in hand (`T.inHand`), awake (`T.faceAwake`), Mounted if the pilot rides, affordable
    (`T.canPay`); for a basic, the AP and its element; for gear, `T.canUseGear`, or its card's face if the ability
    has a cooldown; for a vehicle card, the seat, once a beat, the cost. Strike is `tgt: 'foe_melee'`,
    `fx: [{ v: 'strike', kind: 'melee', dmg }]`, 2 AP.
 3. **What would it hit?** `LF.aim(m, uid, A, cmd)` resolves the flow against the cursor in land distances. For
-   `foe_melee`: the foes within `K.MELEE` of touch; of those, the one named by `target`, else the one nearest the
-   cursor (within a space and a half of it), else the nearest in front of the pilot, else the nearest. None in
-   reach: refused, `why: 'out of reach'`. A ground flow (`node_move`, `node_r2` ...) brings a point beyond the
-   reach back to the reach.
+   `foe_melee`: the foes within `K.MELEE` of touch. If the cursor names a unit (`target`, or `ally` for an ally
+   flow) it is that unit or nobody: out of the flow's reach it is refused with `why: 'out of reach'`, and a uid
+   that is no foe with `'no such target'`; no other unit is taken in its place. With no unit named: the one
+   nearest the cursor's point (within a space and a half of it), else the nearest in front of the pilot, else
+   the nearest. None in reach: refused, `why: 'out of reach'`. A ground flow (`node_move`, `node_r2` ...) brings
+   a point beyond the reach back to the reach.
 4. **Pay and commit.** `T.pay(h, ap, elt, eln)`; for a trait face `T.commit(h, card, dur, cd, name)` puts the
    card on the track (a burn face is burnt). A gear ability sets its cooldown; a vehicle card is marked used.
    Event `play`. The pilot turns to face the aim.
@@ -450,7 +495,11 @@ target, and handles an ambush from hiding.)
   (`shooter` tests `LF.sees` again at the resolve). The check shows both: a pilot who jogs out of a Biter's disc
   after the plant is missed, and a pilot behind a mound raised after the plant is missed by a Stinger.
 - `LF.Foes.hit(m, e, ab, t, opt)` is one blow of an ability on one unit: the damage through `LF.hurt`, then its
-  push, Anchor or Weaken on a pilot still standing, and its heal.
+  push, Anchor or Weaken on a pilot still standing, and its heal. A pilot in Stasis takes none of it (the
+  engine drops such a target before the blow).
+- At the downbeat `policy.resolve(m, e)` is called for every living foe with an intent, also when the intent's
+  `key` is no ability of the bestiary (the engine skips such a foe; here the policy decides what its own intent
+  means). `T.enemyAbility(e, I.key)` is `null` then: test it, as `rush` does.
 - Order between foes is `m.enemies` order; ties between targets break by uid. If a policy needs chance, draw from
   `T.stream(m.rngs, 'lf-foes')`.
 - `LF.policy('*', def)` is what a foe does when its own policy is not written: the starter makes it a rusher with
@@ -521,16 +570,57 @@ when its card resolves (`intent.hy`).
 
 ## What is not built
 
-The starters are starters. From the check's run of every sample (400 idle ticks each), `m.lf.warn` names:
+The starters are starters. `m.lf.warn` names what a mission asked for and did not find; from the check's runs:
 
-- **verbs** (seen when the scripted player plays its kit): `weaken`, `empower`, `blink`, `execute`,
-  `stripShield`, `mark`; and every other verb in `docs/samples/verbs-needed.md` but `strike`, `shield`, `move`
-  and `force`. In `strike`: `stripShield`, `revealTarget` and a striking form's own push. In `move`: `trample`,
-  `carryAlly`, `exact`.
-- **policies**: `kiter`, `brute`, `binder`, `lurker`, `guardian`, `bulwark`, `heart`, `spawner` (each behaves as
-  a rusher meanwhile).
-- **objectives**: `valve`, `survey`, `find`, `salvage`, `vault` (the mission runs, and cannot be won).
-- `lf-vehicles.js`, `lf-shaper.js`, `lf-bot.js` do not exist: their commands are refused with `'not built'`.
+- **verbs**: the scripted pair's kit asks for `weaken`, `empower`, `stripShield`, `blink` and `execute` (the
+  soak's five notes); `mark` is asked for by the play section and, with `hidden`, by the vehicle cards. Every
+  other verb in `docs/samples/verbs-needed.md` but `strike`, `shield`, `move` and `force` is missing too. In
+  `strike`: `stripShield`, `revealTarget` and a striking form's own push. In `move`: `trample`, `carryAlly`,
+  `exact`.
+- **policies** (every sample, 400 idle ticks each): `kiter`, `brute`, `binder`, `lurker`, `guardian`, `bulwark`,
+  `heart`, `spawner` (each behaves as a rusher meanwhile).
+- **objectives** (the same runs): `valve`, `survey`, `find`, `salvage`, `vault` (the mission runs, and cannot be
+  won).
+- `lf-vehicles.js`, `lf-shaper.js` and `lf-bot.js` were being written while the core was under review.
+  `checks/load.js` loads whichever of them exist (`from.sim`; `from.skipped` names the rest), so the core's
+  check, its fuzz included, runs with them in place; a command whose file is missing is refused with
+  `'not built'`.
+
+## The check
+
+`node checks/core.check.js [--quick] [-v] [--only name[,name]] [--seeds n] [--from n]`
+
+Nineteen sections, each of which can be run alone with `--only` (its exact name; several with commas): `loading`,
+`a mission begins`, `work scene`, `cascade`, `wind`, `bore`, `bodies`, `shoves`, `hurt`, `parity`, `fields`,
+`foes`, `play`, `refusals`, `every sample`, `speed`, `review`, `fuzz`, `soak`. The first sixteen are scenes
+with a known answer. The last three are the review's:
+
+- **`review`**: one or two assertions for each defect the review of the core fixed (the list is at the end of
+  this page), so that none comes back.
+- **`fuzz`**: for each of the 18 samples, 20 seeds (3 with `--quick`; `--seeds n --from k` runs seeds k to k + n
+  - 1) of 900 ticks. The squad, its gear, the place's gravity and weather and the beat's length are drawn from
+  the seed. Every tick: up to three commands, a third of them ones `LF.can` would allow, the rest junk (numbers
+  that are not numbers, names every object has, the dead and the absent as targets); now and then a land cast
+  under a unit (one seed in ten casts every third tick, past the 256 the land engine keeps), a state dressed on
+  a unit, a Field, a decoy, a blow from anyone on anyone, a shove, a reveal, minted dice. After every tick: the
+  dice add up to 15 and no minted die outlives the downbeat; nobody acts, moves or is struck while dead or
+  downed; no live zone belongs to a foe that does not live; the mission is over exactly when it is won or lost,
+  never both, with one event; the clock moves only at a downbeat and never on a mission that is won; hazard
+  damage falls only at a downbeat; an Anchored unit has not moved; every body is inside the fence, on a floor or
+  falling (and not for ever), its numbers finite; `m.fx` is drained; the log is capped; every note in
+  `m.lf.warn` is of a kind expected. Every eleventh tick: `LF.can` changes nothing, and a command it refuses
+  changes nothing when sent. Every twentieth: `m` is plain data (every number finite, no `undefined`, no
+  function) with nothing held in two places. Then the same seed is run again from the JSON text of its opening
+  mission (every fifth seed builds it anew), copied through JSON once more on the way (twice when the land is
+  busy), and must be the same mission at every sixtieth tick and at the end, with the same events. The last full
+  run: 640,680 ticks, 14,365 plays, dashes and channels carried out, 187,040 refusals, 20,375 casts, 40 missions
+  ended, two minutes. Seeds 21 to 60 have been run as well, and are clean.
+- **`soak`**: the pair Swarm held open for 40 beats (12 with `--quick`): the hold and the clock are wound back
+  and the squad patched up at each beat start, land is cast under a unit every beat. Every tick keeps the
+  fuzz's invariants; a second run through JSON three times is the same at every beat; nothing piles up (zones,
+  Fields, dusk plays, notes, the log); the mission without its dead is no bigger than its log and tallies make
+  it; the last ten beats step no slower than four times the second ten (they step as fast: the 7,200 ticks take
+  about a quarter of a second).
 
 ## Where the core differs from the contract
 
@@ -561,14 +651,15 @@ The starters are starters. From the check's run of every sample (400 idle ticks 
 12. More is exported than the contract listed (`LF.exec`, `LF.lookup`, `LF.warn`, `LF.gap`, `LF.units`,
     `LF.standing`, `LF.unmoved`, `LF.eye`, `LF.sees`, `LF.onHazard`, `LF.sheltered`, `LF.dashBody`, `LF.place`,
     `LF.zone`, `LF.zoneOf`, `LF.inZone`, `LF.field`, `LF.inField`, `LF.springField`, `LF.reveal`,
-    `LF.objectiveOf`, `LF.policyOf`, `LF.foesRoundEnd`, `LF.wreck`, `LF.drain`, `LF.flanked`, `LF.V`, `LF.BODY`,
-    `LF.STRICT`) and fourteen constants were added to `LF.K`.
+    `LF.objectiveOf`, `LF.policyOf`, `LF.foesRoundEnd`, `LF.wreck`, `LF.drain`, `LF.flanked`, `LF.V`, `LF.own`,
+    `LF.BODY`, `LF.STRICT`) and sixteen constants were added to `LF.K`.
 
 **Commands and events**
 13. A `drive` command is handed to `LF.Vehicles.drive`. `gear` and `vcard` take an index or an id. The four plays
     take `ally` and `choice`. `channel` keys are `valve`, `asAP`, `dump`, `reroll`.
 14. `LF.aim` also returns `why` and `ally`; it brings a ground point back to the reach rather than refusing it;
-    with no unit under the cursor it falls back to the nearest in reach, in front of the pilot first.
+    with no unit named by the cursor it falls back to the nearest in reach, in front of the pilot first. A unit
+    the cursor names is that unit or a refusal, as the contract says.
 15. `foe_melee` can pick a Hidden foe within touch, as on the board; the ranged flows cannot unless it is Located.
 16. Events added: `shielded`, `dash`, `shove`, `channel`, `trap`, `fx`. Events with more fields: `roll.kinds`,
     `play.kind/x/y/z/target`, `flood.step`, `wind.dx/dz/moved`, `miss.src/x/z`, `spawn.uid/x/y/z`, `no.cmd`.
@@ -591,3 +682,31 @@ The starters are starters. From the check's run of every sample (400 idle ticks 
     beside the Spawner; the engine's graph filtered occupied nodes.
 24. Pets are not fielded (`m.pets` is emptied).
 25. A pilot who is downed keeps its body where it fell; a Rally reaches it from `K.MELEE`.
+26. A downbeat calls `policy.resolve` for a foe whose intent names no ability of the bestiary; the engine skips
+    such a foe.
+
+**What the review changed** (each has an assertion in the check's `review` section, or in the one named; 31
+and the Wound of 30 are held by the fuzz's invariants)
+27. `LF.ground` answers with a floor: `FLOOR` of air over it, `FLOOR` of ground under it. Before, a body at the
+    bottom of a shaft that was filled again stayed at bedrock inside the land (the fuzz found pilots, foes and a
+    decoy up to 0.06 from their floor while the land moved).
+28. `LF.moveBody` walks in strides of `STRIDE`. Before, a shove's step of a tick (up to 0.053) was judged only
+    where it landed, and went through a steep ridge thinner than that.
+29. A shove under way ends when its unit is Anchored, begins to hover or boards. Before, it ran its course.
+30. `LF.hurt` refuses a blow from a foe that has died, and the Wound of a foe that has died bites with no
+    source. Before, such a blow on a pilot with Thorns took hit points off the dead foe.
+31. The zones of a foe that no longer lives go dead after every command and every step, not only in `LF.hurt`.
+32. Won and lost on the same tick is won, with one `win` event. Before, `m.won` and `m.lost` were both true.
+33. `LF.castLand` refuses a mission that is over.
+34. A command, card, face key, basic action, gear or registry entry named like a method of every object
+    (`constructor`, `toString`, `__proto__`) is not found. Before, `{ t: 'constructor' }` threw, and
+    `{ t: 'face', card, face: 'n' }` was paid for and then threw.
+35. A unit the cursor names and the play cannot reach is refused; before, the play went to another unit
+    (the `play` section). A gear ability's `i` is 0 or 1; before, any other value played ability 0.
+36. A Dash whose direction cannot be measured is refused unpaid; a `move` longer than can be measured is a wish
+    of 1; a refusal's event carries a number and a name or `null`, whatever was sent.
+37. A foe's blow does nothing to a pilot in Stasis (`lf-foes.js`); before, its push, Anchor and Weaken landed.
+38. An Interact that completes and cannot be paid for, or that the objective turns down, closes its channel
+    with `done: false`; before, `done: true` and then a `no`.
+39. A rider's hull damage is reported once (the engine's own event); before, twice.
+40. `LF.attach` shares the land's world between copies of a mission: 0.2 ms instead of 40.

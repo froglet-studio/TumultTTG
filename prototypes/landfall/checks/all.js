@@ -7,7 +7,7 @@
  * exits non-zero if any check did.
  *
  *   --browser   also run the checks that need a browser (those that load Playwright); they are skipped otherwise
- *   --quick     passed on to the checks, for those that have a shorter run (site.check.js)
+ *   --quick     passed on to the checks, for those that have a shorter run (site.check.js, core.check.js)
  *   -v          passed on to the checks; and show every line, not only the failures and the last line
  *   name ...    run only the checks whose file name contains one of these (`node checks/all.js core site`)
  *

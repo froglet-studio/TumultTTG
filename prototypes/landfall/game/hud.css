@@ -9,7 +9,7 @@
   --ink-0: #050a14;
   --ink-1: #08101e;
   --ink-2: #0e182a;
-  --panel: rgba(10, 18, 33, 0.9);
+  --panel: rgba(10, 18, 33, 0.96);
   --panel-2: #14233b;
   --line: #1c2c47;
   --line-2: #2a4266;
@@ -308,6 +308,14 @@
   gap: 5px;
   padding-left: 8px;
   min-width: 0;
+  /* in a low window the column scrolls inside its own space; it never lies over the dice */
+  max-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.lfh-left > * {
+  flex: none;
 }
 .lfh-term {
   grid-area: term;
@@ -323,12 +331,22 @@
   padding: 0 8px 8px;
   min-width: 0;
 }
+/* A hint stands in the right column under the Terminal, off the land the foes and their marks are on. When
+   the Terminal leaves it no room there (lf-hud.js measures), it moves to the foot of the middle. */
 .lfh-hint {
+  grid-area: term;
+  align-self: end;
+  justify-self: end;
+}
+.lfh-hint.is-squeezed {
+  grid-area: mid;
+}
+.lfh[data-w='narrow'] .lfh-hint {
   grid-area: mid;
   align-self: start;
   justify-self: center;
 }
-.lfh-hint.at-bottom {
+.lfh[data-w='narrow'] .lfh-hint.at-bottom {
   align-self: end;
 }
 .lfh-fold {
@@ -696,6 +714,19 @@
   padding: 3px 5px;
   background: var(--line-2);
   color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: pre;
+}
+.lfh-chip-t .lfh-i {
+  width: 11px;
+  height: 11px;
+  opacity: 0.85;
+}
+/* under 700 px a pilot's box is a third of the window: the clock stands for the word */
+.lfh[data-w='narrow'] .lfh-chip-w {
+  display: none;
 }
 
 /* ───────────── the Terminal ───────────── */
@@ -1036,7 +1067,7 @@
 }
 .lfh-basic-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   gap: 4px;
 }
 .lfh-basicb {
@@ -1085,7 +1116,8 @@
 }
 .lfh-vstat {
   display: grid;
-  gap: 3px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
   padding: 2px 3px;
 }
 .lfh-vstat .lfh-vit {
@@ -1107,6 +1139,29 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
   line-clamp: 4;
+}
+/* a crowd: the labels nearest the flown pilot keep their words, the rest fold to a bar and a number */
+.lfh-u.is-tight .lfh-u-intent,
+.lfh-u.is-tight .lfh-u-name {
+  display: none;
+}
+.lfh-u:not(.is-tight) {
+  z-index: 1;
+}
+/* a pilot or a vehicle in a crowd keeps one line: the name and the health, or who is aboard */
+.lfh-u-hpn {
+  display: none;
+}
+.lfh-u-pilot.is-tight .lfh-u-name {
+  display: flex;
+}
+.lfh-u-pilot.is-tight .lfh-u-hpn {
+  display: inline;
+}
+.lfh-u-pilot.is-tight .lfh-u-name ~ .lfh-u-row,
+.lfh-u-veh.is-tight .lfh-u-vhull,
+.lfh-u-veh.is-tight .lfh-u-riders + .lfh-u-vname {
+  display: none;
 }
 .lfh-u.is-low .lfh-u-in {
   bottom: auto;
@@ -1132,9 +1187,13 @@
   align-items: center;
 }
 .lfh-ride-fact {
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.25;
   color: var(--dim);
-  white-space: nowrap;
+  min-width: 0;
+}
+.lfh-ride-fact b {
+  color: #fff;
 }
 
 /* ───────────── the card bar ───────────── */
@@ -1355,6 +1414,13 @@
   inset: 0;
   pointer-events: none;
 }
+/* numbers fly over the labels, and the prompt is read over both */
+.lfh-floats {
+  z-index: 2;
+}
+.lfh-prompt {
+  z-index: 3;
+}
 .lfh-u,
 .lfh-float,
 .lfh-prompt {
@@ -1407,6 +1473,25 @@
 .lfh-u-s .lfh-i {
   width: 12px;
   height: 12px;
+  margin-right: 2px;
+}
+.lfh-u-states {
+  gap: 8px;
+  font-size: 12px;
+}
+.lfh-u-states .lfh-u-s {
+  gap: 3px;
+}
+.lfh-u-states .lfh-u-s .lfh-i {
+  margin-right: 0;
+}
+/* in a crowd a state keeps its symbol and its number, and gives up its name */
+.lfh-u.is-tight .lfh-u-states .lfh-u-s > span {
+  display: none;
+}
+/* a unit standing behind a panel: its label is not drawn through the panel's words */
+.lfh-u.is-hid {
+  visibility: hidden;
 }
 .lfh-u-s.tone-good .lfh-i {
   color: var(--good);
@@ -1483,8 +1568,38 @@
   box-shadow: inset 0 0 0 1px var(--glow);
   min-height: 34px;
 }
+/* under a downed pilot's label, which hangs below the body */
+.lfh-promptb.is-under {
+  top: 30px;
+}
 .lfh-promptb.is-off {
   box-shadow: inset 0 0 0 1px var(--line-2);
+}
+/* work under way at a prop: how far along, how long is left, and what stops it */
+.lfh-promptb.is-work {
+  display: grid;
+  grid-template-columns: auto 72px auto;
+  align-items: center;
+  gap: 3px 8px;
+  padding: 6px 10px;
+  font: 600 13px/1.1 var(--hd);
+  color: #fff;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.lfh-promptb.is-work .lfh-why {
+  grid-column: 1 / -1;
+  font: 12px/1.2 var(--sans);
+}
+.lfh-work {
+  height: 7px;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.lfh-work > i {
+  display: block;
+  height: 100%;
+  background: var(--glow);
 }
 .lfh-aim {
   position: absolute;
@@ -1527,7 +1642,7 @@
 .lfh-hint {
   pointer-events: auto;
   width: min(420px, calc(100% - 16px));
-  margin: 4px 8px;
+  margin: 4px 8px 4px 0;
   padding: 9px 12px 10px;
   background: rgba(8, 20, 30, 0.97);
   box-shadow:
@@ -1747,7 +1862,7 @@
   gap: 4px;
 }
 .lfh[data-w='narrow'] .lfh-dice {
-  padding-top: 4px;
+  padding-top: 5px;
   padding-bottom: 4px;
 }
 .lfh[data-w='narrow'] .lfh-dice .lfh-note {
