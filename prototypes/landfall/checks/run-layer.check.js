@@ -775,6 +775,7 @@ function playRun(cfg, opts) {
       must(S.secondLossSeen, 'the second-loss branch was never tried');
       must(S.took >= 1 && S.skipped >= 1, `traits taken ${S.took}, passed ${S.skipped}`);
       must(S.upSpent > 0, 'no upgrade point was spent');
+      must(S.gear >= 1 && S.pets >= 1, `gear bought ${S.gear}, pets adopted ${S.pets}`);
       eq(run.map.all[run.nodeId].type, 'boss', 'the last stop is the Heart');
       eq(run.history[run.history.length - 1].archetype, 'boss', 'the last mission is the Heart');
     }
@@ -942,7 +943,9 @@ function eventChecks() {
         const cost = (opt.cost && opt.cost.crystals) || 0;
         if (fx.audit) eq(run.purses, [5, 4], `${what}: ten or more crystals are halved, purse by purse`);
         else eq(T.totalCrystals(run), had.crystals - cost + (fx.crystals || 0), `${what} crystals`);
-        eq(run.heroes.map((h) => h.upUnspent - (fx.respec ? 0 : 0)).slice(fx.respec ? 1 : 0), had.up.map((u) => u + (fx.up || 0)).slice(fx.respec ? 1 : 0), `${what} upgrade points`);
+        // (a respec hands pilot 0 its spent points back: it is checked with the follow-up below)
+        const from = fx.respec ? 1 : 0;
+        eq(run.heroes.map((h) => h.upUnspent).slice(from), had.up.map((u) => u + (fx.up || 0)).slice(from), `${what} upgrade points`);
         const heal = (hp) => (fx.healAll === 'full' ? 26 : fx.healAll === 'half' ? hp + Math.ceil((26 - hp) / 2) : typeof fx.healAll === 'number' ? Math.min(26, hp + fx.healAll) : hp);
         eq(run.heroes.map((h) => h.hp), [Math.max(1, heal(had.hp[0]) - (fx.damageOne || 0)), heal(had.hp[1])], `${what} vitality`);
         eq([run.nextElite, run.skipNext, run.bossBonusHp], [!!fx.nextElite, !!fx.skipNext, fx.bossBonusHp || 0], `${what} flags`);
@@ -1004,6 +1007,77 @@ function eventChecks() {
   });
 }
 
+/* ───────────────────────── the kit between missions; the docs' driver ───────────────────────── */
+
+function kitChecks(finished) {
+  check('kit: a reserve trait is swapped into the kit, and worn gear is sold for half', () => {
+    const src = finished.find((r) => r.heroes.some((h) => h.reserve.length && h.gear.length));
+    must(src, 'no finished run has a pilot with a reserve trait and gear');
+    const run = T.deserializeRun(T.serializeRun(src));
+    const i = run.heroes.findIndex((h) => h.reserve.length && h.gear.length);
+    const h = run.heroes[i];
+    const inId = h.reserve[0];
+    const outs = T.loadOuts(h, inId);
+    must(outs.length > 0, 'nothing in the kit can make room');
+    const points = h.up[outs[0]].slice();
+    eq(exec(run, { op: 'loadCard', hero: i, card: inId, out: outs[0] }).ok, true, 'loadCard');
+    must(h.cards.includes(inId) && h.reserve.includes(outs[0]) && h.cards.length <= T.RULES.MAX_CARDS, 'the kit after the swap');
+    eq(h.up[outs[0]], points, 'the trait left behind keeps its points');
+    const g = T.GEAR_BY[h.gear[0].id];
+    const seat = T.purseSeat(run, i);
+    const purse = run.purses[seat];
+    eq(exec(run, { op: 'sellGear', hero: i, gi: 0 }).ok, true, 'sellGear');
+    eq(run.purses[seat], purse + Math.floor(g.price / 2), 'gear sells for half');
+    must(!h.gear.some((x) => x.id === g.id) && !(g.card && T.holds(h, g.card)), 'the gear sold is still worn, or its card held');
+    // the kit is set while a mission lasts
+    const live = pairOnTheRoad(92);
+    T.chooseNode(live, live.available[0]);
+    eq(T.changeLoadout(live, 0, 'x', null), { ok: false, why: 'the kit is set for this mission' }, 'a swap in a mission');
+    return `${h.name}: ${inId} in for ${outs[0]}; ${g.name} sold for ${Math.floor(g.price / 2)} ◇`;
+  });
+}
+
+/** The driver listing in docs/engine-run-api.md is run as it is printed there, so the document cannot go stale. */
+function driverCheck() {
+  check('docs: the driver listing in docs/engine-run-api.md plays a run to its summary', () => {
+    const fs = require('fs');
+    const file = path.join(__dirname, '..', 'docs', 'engine-run-api.md');
+    if (!fs.existsSync(file)) return 'skipped: the document is not written yet';
+    const found = /```js\n(\/\/ DRIVER[\s\S]*?)```/.exec(fs.readFileSync(file, 'utf8'));
+    must(found, 'no ```js block starting "// DRIVER" in the document');
+    const lines = found[1].trim().split('\n').length;
+    const { startRun, step, endMission } = new Function('T', found[1] + '\nreturn { startRun, step, endMission };')(T);
+    let run = startRun(61, [T.PREBUILTS[3], T.PREBUILTS[4]], { players: 2 });
+    eq(run.phase, 'map', 'the driver’s run starts on the route');
+    let missions = 0;
+    const ui = {
+      stop: (stops) => stops[stops.length - 1].id,
+      vehicles: (r) => r.heroes.map((h, i) => (i ? null : 'runner')),
+      trait: (r, i, offer) => (i ? null : offer[0]),
+      drop: (r, i, card, drops) => drops[0],
+      train: (r) => r.heroes.forEach((h) => T.autoAllocate(h)),
+      haven: (r) => T.havenRest(r, false),
+      option: (r, def) => def.options.findIndex((o) => !(o.cost && o.cost.crystals) || T.totalCrystals(r) >= o.cost.crystals),
+      followup: (r, f) => {
+        if (f.kind === 'tradeCard') T.tradeCard(r, f.heroIdx, r.heroes[f.heroIdx].cards[0]);
+      },
+    };
+    for (let guard = 0; guard < 40 && run.phase !== 'summary'; guard++) {
+      if (run.phase === 'mission') {
+        missions++;
+        const bonus = {};
+        run.mission.bonus.forEach((b) => (bonus[b.id] = true));
+        run.heroes.forEach((h) => (h.hp = 17));
+        endMission(run, { won: true, beats: 6, kills: 3, bonus });
+      } else step(run, ui);
+      run = T.deserializeRun(T.serializeRun(run));
+    }
+    eq([run.phase, run.won, run.over, run.stats.missions], ['summary', true, true, missions], 'the driver’s run');
+    must(lines <= 75, `the listing has grown to ${lines} lines`);
+    return `${lines} lines; won after ${missions} missions`;
+  });
+}
+
 function saveChecks(run) {
   check('saves: T.saveRun / T.loadRun / T.clearSave use localStorage["tumult_v2_run"] and fail soft without it', () => {
     const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
@@ -1045,8 +1119,8 @@ function saveChecks(run) {
 
 const RUNS = [
   { name: 'solo', seed: 11, players: 1, pilots: [{ prebuilt: 'cavitt' }], loseMission: 2, eventOption: 0, ends: 'won' },
-  { name: 'pair', seed: 21, players: 2, playNow: true, rounds: 'live', pilots: [{ prebuilt: 'cavitt' }, { prebuilt: 'ossa' }], loseMission: 1, eventOption: 1, fullRest: true, ends: 'won' },
-  { name: 'trio', seed: 37, players: 3, online: true, tide: 'flood', pilots: [{ prebuilt: 'marish' }, { name: 'Wren', species: ['otter', 'owl'] }, { prebuilt: 'kess' }], loseMission: 3, eventOption: 2, ends: 'won' },
+  { name: 'pair', seed: 21, players: 2, playNow: true, rounds: 'live', pilots: [{ prebuilt: 'cavitt' }, { prebuilt: 'ossa' }], loseMission: 2, eventOption: 1, fullRest: true, ends: 'won' },
+  { name: 'trio', seed: 37, players: 3, online: true, tide: 'flood', pilots: [{ prebuilt: 'marish' }, { name: 'Wren', species: ['otter', 'owl'] }, { prebuilt: 'kess' }], loseMission: 1, eventOption: 2, ends: 'won' },
   { name: 'wipe', seed: 41, players: 2, length: 'short', pilots: [{ prebuilt: 'veil' }, { prebuilt: 'mycel' }], loseMission: 99, wipeMission: 2, eventOption: 0, ends: 'wiped' },
   { name: 'heart', seed: 53, players: 1, length: 'short', pilots: [{ prebuilt: 'ossa' }], loseMission: 99, loseBoss: true, eventOption: 0, ends: 'lost at the Heart' },
 ];
@@ -1061,6 +1135,7 @@ function main() {
     throw new Halt('Date.now was called');
   };
   const covered = new Set();
+  const finished = [];
   let lastWon = null;
   try {
     check('bundle: one require defines T with the run layer', () => {
@@ -1073,6 +1148,7 @@ function main() {
       const at = new Set(covered);
       try {
         const first = playRun(cfg, { covered });
+        finished.push(first.run);
         if (cfg.ends === 'won') lastWon = first.run;
         // the same seed and the same choices are the same run, to the byte
         check(`${cfg.name}: played again from its seed, it is the same run to the byte`, () => {
@@ -1094,6 +1170,8 @@ function main() {
     });
     fieldChecks();
     eventChecks();
+    kitChecks(finished);
+    driverCheck();
     if (lastWon) saveChecks(lastWon);
   } finally {
     Math.random = realRandom;
