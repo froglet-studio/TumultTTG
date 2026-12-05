@@ -137,6 +137,8 @@ function main() {
       `${b.files.length} files, commit ${b.commit}${b.dirty}`,
   );
   console.log(`built ${relUi}: ${Buffer.byteLength(ui.text)} bytes (${uiKb} KB), ${ui.files.length} files`);
+  // the art and sound the game shows, copied beside it (game/assets/, generated)
+  require('./build-assets.js').main();
 }
 
 if (require.main === module) main();

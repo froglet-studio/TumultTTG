@@ -14,22 +14,23 @@ Nothing covers the middle of the screen. `data-w` on the root says which layout 
 |---|---|---|
 | Top, full width | **The beat**: beat number, a bar that fills through the beat, the plant point as a notch at 65%, the downbeat as the end cap, the mission clock as "N beats left" with the spec's label under it | Sand while pilots may still move freely, pink once foes have planted (the word becomes "Planted"), white in the last 15%. The hatched third after the notch is the planted stretch. Pause button at the right. `Focus 20%` shows while Focus slows the world. |
 | Top left | **Objective** and **bonus goals** with progress numbers | Lines come from `LF.objective(kind).hud(m)` when the registry has the kind; otherwise from the engine's counters on `m.objective`. Folds. |
-| Left, under it | **Squad**: each pilot's name, vitality bar with numbers, AP banked, Shield and every state as a chip with its beats left, "Down", and which one is flown | A pilot is a button: click to fly it. Chips and pilots have tooltips in plain words (`T.describeState`). |
-| Top right | **Terminal**: the last 6 lines (4 when narrow) | When the sim narrates (`say` events, the engine's own log) the Terminal is that log; otherwise the HUD words the events itself. A repeated line is counted (`×2`). Folds to its last line. Warnings appear once, such as the land forgetting its oldest mark. |
+| Left, under it | **Squad**: each pilot's painted portrait (where `LF.art` has one), name, vitality bar with numbers, AP banked, Shield and every state as a chip with its beats left, "Down", and which one is flown | A pilot is a button: click to fly it. Chips and pilots have tooltips in plain words (`T.describeState`). |
+| Top right | **Terminal**: folded to its last line until opened; then the last 6 lines (4 when narrow) | When the sim narrates (`say` events, the engine's own log) the Terminal is that log; otherwise the HUD words the events itself. A repeated line is counted (`×2`). Folds to its last line. Warnings appear once, such as the land forgetting its oldest mark. |
 | Bottom, first row | **Dice**: AP total, every banked die in its element's colour with its symbol, minted dice dashed with "gone at the downbeat", dice left in the pool, the element die of the next roll with a button for each of the pilot's kinds | A die from an element die has one corner cut. More than 8 dice use smaller tiles. Notices: pool empty, or fewer dice left than a roll. |
-| | **Track**: six columns, the beat each stands for, and the cards away in each with their key number | Two rows of three so a card's whole name fits. A sand chip is a card still in effect. |
-| | **The Shaper**: eight casts in four element groups, keys Z X C V and Shift | Greyed when no die of that element and no Omni is banked; the reason is said when clicked. |
+| | **Track** button: opens six columns, the beat each stands for, and the cards away in each with their key number | A popover at every width: each card already shows Away N on the bar. |
+| | **Shaper** button: opens eight casts in four element groups, keys Z X C V and Shift | A popover at every width; the keys work with it shut. Greyed when no die of that element and no Omni is banked; the reason is said when clicked. |
 | | **Actions** button (B): the 12 basic actions with name, cost and text | A popover beside the middle, never over it. |
 | Bottom row | **The card bar**: the kit in key order 1 to 9, then gear cards | See below. Scrolls sideways inside itself when it does not fit. |
 | Over the world | A label on every unit: name, vitality bar and number, Shield, state icons; a foe's intent in words above it, dashed while it can still change and solid once planted; floating numbers for hits, heals and Shield; a prompt at the nearest usable prop, vehicle or downed ally (`E  Board the Skiff  1 AP`); beside the cursor, what the armed action would do | Placed with `LF.Mission.project`. A Hidden foe is labelled only when the view draws it. Riders have no label of their own: the vehicle's label names them. In a crowd, labels that would lie on top of each other fold: pilots and vehicles keep theirs, the foes nearest the flown pilot keep their words, and the rest show a bar and a number until there is room. |
 | Centre, only when asked for | **Pause menu** (Resume, How to play, Settings, leave) and the **end banner** (won or lost, why, bonus goals met) | The world dims; the HUD stays lit and reachable. |
-| Top or bottom centre, once each | **Hints**: the beat, the dice, Focus, the Shaper, two faces | Only while the `hints` preference is on. "Got it" or 14 seconds closes one for good. |
+| Top or bottom centre, once each | **Hints**: moving, playing a card, the beat, the dice, Focus, the Shaper, two faces | Only while the `hints` preference is on. "Got it" or 14 seconds closes one for good. |
 
 ### A card
 
 Each card shows both faces, always: face letter (P or E) with level pips, the face's name, its cost as pips (a
-hollow square is 1 AP, a symbol is 1 etherion of that element), cooldown and duration, and one line of text. The
-third line gives way to the reason when the face cannot be played:
+hollow square is 1 AP, a symbol is 1 etherion of that element), and cooldown and duration. The face's text is in
+its tooltip, to keep the bar low; a third line appears only with the reason a face cannot be played (a sleeping
+face says `Asleep · E 1` where its cooldown goes):
 
 | State | Looks like | Words |
 |---|---|---|
@@ -50,8 +51,8 @@ cards (keys G and H).
 
 | `data-w` | Width | Changes |
 |---|---|---|
-| `wide` | 1200 px and up | everything open |
-| `mid` | 700 to 1199 | the Shaper becomes a button with a popover |
+| `wide` | 1200 px and up | everything open but the Track and the Shaper (buttons with popovers at every width) |
+| `mid` | 700 to 1199 | as wide, narrower columns |
 | `narrow` | under 700 | one column; Objective and Terminal folded; the squad in a row; Track, Shaper and Actions are buttons that open a sheet over the dice and the kit; cards keep their size and the bar scrolls |
 
 Text is never under 12 px. Every control is a real `<button>` with a visible focus ring. Tooltips open on focus

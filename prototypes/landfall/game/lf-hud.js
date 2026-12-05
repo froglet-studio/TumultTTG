@@ -640,16 +640,12 @@
 
   /* ───────────────────────────── panels: a signature, and the markup when it changes ───────────────────────────── */
   const folded = (name) =>
-    S.fold[name] != null ? !!S.fold[name] : (S.w === 'narrow' || S.short) && (name === 'obj' || name === 'term');
-  /* which panels are popovers at this size: the Shaper below 1200 px, the track below 700 px wide or 640 px high */
-  const asPop = (name) =>
-    name === 'basic'
-      ? true
-      : name === 'shaper'
-        ? S.w !== 'wide'
-        : name === 'track'
-          ? S.w === 'narrow' || S.short
-          : false;
+    S.fold[name] != null
+      ? !!S.fold[name]
+      : name === 'term' || ((S.w === 'narrow' || S.short) && name === 'obj');
+  /* which panels are popovers: the Shaper, the track and the basic actions open from the strip beside the dice at
+     every size, so the kit and the world keep the screen (each card already says when it is away) */
+  const asPop = (name) => name === 'basic' || name === 'shaper' || name === 'track';
   const foldBtn = (name, label, extra) =>
     `<button class="lfh-fold" data-act="hud.fold" data-arg="${name}" aria-expanded="${folded(name) ? 'false' : 'true'}"><span class="lfh-kick">${label}</span>${extra || ''}${ic('hud.chev', 'lfh-chev')}</button>`;
 
@@ -804,8 +800,10 @@
             : '') + (carry ? `<span class="lfh-chip tone-neutral">${ic('obj.crate')}<span>Crate</span></span>` : '');
         const cant = p.downed && !flown;
         const label = `${p.name}, vitality ${Math.max(0, p.hp)} of ${p.maxHp}${p.downed ? ', down' : ''}${flown ? ', you fly this pilot' : cant ? ', look at this pilot: it cannot act until Rallied' : many ? ', fly this pilot' : ''}`;
-        return `<button class="lfh-pilot${flown ? ' is-flown' : ''}${p.downed ? ' is-down' : ''}${p.hp * 2 < p.maxHp ? ' is-low' : ''}" data-act="hud.fly" data-arg="${p.uid}" aria-pressed="${flown ? 'true' : 'false'}"aria-label="${esc(label)}" data-tip="pilot:${p.uid}">
-          <span class="lfh-pilot-top">${flown ? ic('hud.you', 'lfh-you') : ''}<b>${esc(p.name)}</b>${flown ? '<span class="lfh-tag">You fly</span>' : ''}${p.downed ? `<span class="lfh-tag lfh-tag-down">${ic('hud.down')}Down</span>` : `<span class="lfh-pilot-ap">${T.apValue(p)} AP</span>`}</span>
+        const src = g.LF && LF.art ? LF.art.pilot(p.id) : null;
+        const face = src ? `<img class="lfh-portrait" src="${src}" alt="" width="40" height="40" onerror="this.remove()">` : '';
+        return `<button class="lfh-pilot${flown ? ' is-flown' : ''}${p.downed ? ' is-down' : ''}${p.hp * 2 < p.maxHp ? ' is-low' : ''}${face ? ' has-face' : ''}" data-act="hud.fly" data-arg="${p.uid}" aria-pressed="${flown ? 'true' : 'false'}"aria-label="${esc(label)}" data-tip="pilot:${p.uid}">
+          ${face}<span class="lfh-pilot-top">${flown ? ic('hud.you', 'lfh-you') : ''}<b>${esc(p.name)}</b>${flown ? '<span class="lfh-tag">You fly</span>' : ''}${p.downed ? `<span class="lfh-tag lfh-tag-down">${ic('hud.down')}Down</span>` : `<span class="lfh-pilot-ap">${T.apValue(p)} AP</span>`}</span>
           <span class="lfh-vit"><span class="lfh-hp"><i style="width:${pct}%"></i></span><span class="lfh-num">${Math.max(0, p.hp)} / ${p.maxHp}</span></span>
           ${chips || extra ? `<span class="lfh-chips">${chips}${extra}</span>` : ''}
         </button>`;
@@ -992,7 +990,7 @@
     const away = h ? (h.track || []).length : 0;
     return (
       (asPop('track') ? b('track', 'Track', '', `<span class="lfh-num">${away} away</span>`) : '') +
-      (asPop('shaper') ? b('shaper', 'Shaper', '') : '') +
+      (asPop('shaper') ? b('shaper', 'Shaper', 'Z X C V') : '') +
       b('basic', 'Actions', 'B')
     );
   }
@@ -1193,9 +1191,15 @@
   function faceBtn(o) {
     // o: { act, arg, cls, tag, name, ap, eln, elt, cd, dur, txt, st, armed, label }
     const st = o.st;
-    const cd = `<span class="lfh-cd">${o.once ? 'once a beat' : o.cd ? 'cd ' + o.cd : 'no cd'}${o.dur ? ` · lasts ${o.dur}` : ''}</span>`;
+    // a sleeping face says so in a word where its cooldown goes (its tooltip and label give the level it wakes at)
+    const asleep = st.s === 'asleep';
+    const cd = asleep
+      ? `<span class="lfh-cd lfh-zz">${esc(st.why.replace(/^Asleep: awakens at /, 'Asleep · '))}</span>`
+      : `<span class="lfh-cd">${o.once ? 'once a beat' : o.cd ? 'cd ' + o.cd : 'no cd'}${o.dur ? ` · lasts ${o.dur}` : ''}</span>`;
     const third =
-      st.s === 'ok' || st.s === 'away'
+      asleep || st.s === 'over'
+        ? ''
+      : st.s === 'ok' || st.s === 'away'
         ? `<span class="lfh-l3${o.wrap ? ' is-wrap' : ''}">${esc(o.txt)}</span>`
         : `<span class="lfh-l3 lfh-why">${ic('hud.warn')}${esc(st.why)}</span>`;
     return `<button class="lfh-face ${o.cls} s-${st.s}${o.armed ? ' is-armed' : ''}" data-act="${o.act}" data-arg="${esc(o.arg)}" aria-pressed="${o.armed ? 'true' : 'false'}"${st.s === 'ok' || o.armed ? '' : ' aria-disabled="true"'} aria-label="${esc(o.label + ' Costs ' + costWords(o.ap, o.eln, o.elt) + '. ' + (o.once ? 'Once a beat' : o.cd ? 'Cooldown ' + o.cd : 'No cooldown') + (o.dur ? ', lasts ' + o.dur : '') + '. ' + (o.armed ? 'Armed.' : st.s === 'ok' ? 'Ready.' : st.why + '.'))}">
@@ -2494,6 +2498,20 @@
 
   /* ───────────────────────────── first-time hints, each once ───────────────────────────── */
   const HINTS = [
+    {
+      id: 'move',
+      at: 'top',
+      title: 'Moving',
+      text: 'W A S D moves your pilot, who faces the cursor. Hold the right mouse button and drag to turn the camera; the wheel zooms out to see the whole site.',
+      when: () => true,
+    },
+    {
+      id: 'play',
+      at: 'bottom',
+      title: 'Playing a card',
+      text: 'Press 1 to 9, or click a card, to arm it; then click a foe or the ground to play it. Right click disarms. Hover a card to read it.',
+      when: (m, ui, h) => !!h && h.held.length > 0,
+    },
     {
       id: 'beat',
       at: 'top',

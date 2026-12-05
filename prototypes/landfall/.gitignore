@@ -3,3 +3,5 @@ game/tumult-engine.js
 # screenshots from the render checks
 checks/shots/
 game/tumult-ui-data.js
+# copied from the repository's assets/: node prototypes/landfall/tools/build-assets.js (build-engine.js runs it)
+game/assets/

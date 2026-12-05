@@ -112,7 +112,7 @@ function sameAsEngine(twin, run) {
     const o = JSON.parse(R.serialize(x));
     o.heroes.forEach((h) => delete h.lf);
     const m = o.mission;
-    o.mission = [m.archetype, m.tier, m.seed, m.round, m.enemies.map((e) => [e.type, e.hp, e.maxHp, e.pos]), (m.vehicles || []).map((v) => [v.type, v.owner]), m.bonus.map((b) => b.id), m.clock && m.clock.value];
+    o.mission = [m.archetype, m.tier, m.seed, m.round, m.enemies.map((e) => [e.type, e.hp, e.maxHp, e.pos]), (m.vehicles || []).map((v) => [v.type, v.owner]), m.bonus.map((b) => b.id), m.clock && m.clock.value - ((m.lf && m.lf.clockPlus) || 0)];
     return J(o);
   };
   return bare(twin) === bare(run);

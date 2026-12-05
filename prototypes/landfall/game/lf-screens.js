@@ -125,7 +125,7 @@
       ${ps
         .map(
           (p) => `<div class="mate">
-          <h3>${esc(p.name)} <span class="sub">${esc(p.title)}</span></h3>
+          <div class="tile-top">${face(p.id, 'face face-s')}<h3>${esc(p.name)} <span class="sub">${esc(p.title)}</span></h3></div>
           ${hpBar(p)}
           <p class="mate-line">${p.up ? `<b class="todo">${plural(p.up, 'upgrade point')} to spend</b>` : 'No upgrade points to spend'} · ${p.cards.length} cards${p.reserve.length ? ', ' + p.reserve.length + ' in reserve' : ''}</p>
           <p class="mate-line">Gear: ${p.gear.length ? p.gear.map((x) => esc(x.name)).join(', ') : 'none'}</p>
@@ -153,7 +153,7 @@
           : ''
       }</section>`;
     const foes = `<section class="panel"><h2>Foes</h2>
-      <ul class="plain foes">${b.foes.map((f) => `<li><b>${f.n} × ${esc(f.name)}</b> <span class="sub">vitality ${f.hp}${f.elite ? ', elite' : ''}${f.boss ? ', the Heart' : ''}</span></li>`).join('')}</ul>
+      <ul class="plain foes">${b.foes.map((f) => `<li>${foeArt(f.type)}<b>${f.n} × ${esc(f.name)}</b> <span class="sub">vitality ${f.hp}${f.elite ? ', elite' : ''}${f.boss ? ', the Heart' : ''}</span></li>`).join('')}</ul>
       ${b.spawns.map((s) => `<p>${esc(s.text)}</p>`).join('')}
       ${b.scale.foeHp !== 100 ? `<p class="sub">Scaled for a squad of ${R().squad(app.run).length}: foe vitality at ${b.scale.foeHp}%.</p>` : ''}
     </section>`;
@@ -164,9 +164,18 @@
         : '';
     return `<div class="cols">${goal}${place}${foes}${veh}</div>`;
   }
+  /* a pilot's painted face, or nothing (the name carries on alone); a foe kind's painting likewise */
+  function face(id, cls) {
+    const src = LF.art && LF.art.pilot(id);
+    return src ? `<img class="${cls || 'face'}" src="${src}" alt="" width="64" height="64" loading="lazy" onerror="this.remove()">` : '';
+  }
+  function foeArt(type) {
+    const src = LF.art && LF.art.foe(type);
+    return src ? `<img class="foe-art" src="${src}" alt="" width="56" height="56" loading="lazy" onerror="this.remove()">` : '';
+  }
   function pilotTile(p, opts) {
     return `<article class="tile${opts.on ? ' on' : ''}${opts.view ? ' viewing' : ''}">
-      <h3>${esc(p.name)} <span class="sub">${esc(p.title)}</span></h3>
+      <div class="tile-top">${face(p.id, 'face')}<h3>${esc(p.name)} <span class="sub">${esc(p.title)}</span></h3></div>
       <p class="tile-role">${esc(p.role)} · ${p.clades.map(esc).join(', ')}</p>
       <p class="tile-line">${esc(p.line)}</p>
       <p class="tile-line">Vitality ${p.maxHp} · element dice ${p.dice.elements.map((k) => elTag(k)).join(' ')}</p>
@@ -204,9 +213,9 @@
       const saved = app.hasSave();
       return `<main class="lf-screen lf-title">
         <header class="lf-brand">
-          <p class="kick">A real-time prototype</p>
+          <p class="kick">An expedition on living land</p>
           <h1 data-focus tabindex="-1"><span class="brand-a">Tumult</span><span class="brand-b">Landfall</span></h1>
-          <p class="lede">The Tumult expedition played in real time, on land the squad and its foes reshape. The dice, the track, the cards and every number are the tabletop's.</p>
+          <p class="lede">Lead a squad of pilots across land that you and your foes reshape. Roll your dice, play your cards and get clear before the downbeat lands.</p>
         </header>
         <nav class="menu" aria-label="Main menu">
           ${saved ? btn('Continue the expedition', 'continue', null, 'btn-primary btn-big') : ''}
@@ -223,7 +232,7 @@
             .map((p) => esc(p.name))
             .join(' and ')} on the full route in a Steady wind.</li>
           <li><b>Skirmish</b> is one mission of any kind. <b>Proving Ground</b> has no clock: walk, drive and dig.</li>
-          <li>Prototype. Nothing here is settled design.${app.store.ok ? '' : ' This browser refused storage, so nothing is kept after the page closes.'}</li>
+          ${app.store.ok ? '' : '<li>This browser refused storage, so nothing is kept after the page closes.</li>'}
         </ul>
       </main>`;
     },

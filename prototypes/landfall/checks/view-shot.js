@@ -669,6 +669,7 @@ async function main() {
           heroes: m.heroes.map((x) => ({ uid: x.uid, down: !!x.downed })),
           keys: Object.keys(LF.Input.keys),
           packs: LF.View.stats.packs,
+          moving: m.lf.tick <= m.lf.landUntil, // the land is still moving from some cast (the autopilot's too)
         };
       });
     const drain = () => page.evaluate(() => ({ cmds: window.__log.cmds.splice(0), no: window.__log.no.splice(0) }));
@@ -718,7 +719,11 @@ async function main() {
     const l3 = await state();
     await pause(400);
     const l4 = await state();
-    say(l4.packs === l3.packs, 'and no longer once it has settled');
+    // the other pilot is flown by the autopilot, which may cast into the land in the meantime: then it moves again
+    say(
+      l4.packs === l3.packs || l4.moving,
+      l4.packs === l3.packs ? 'and no longer once it has settled' : 'and only again when another cast moves the land',
+    );
     say(
       (await page.evaluate(() => window.__log.viewFrames)) === 0,
       "the view never moves the clock of the core's land (no rt.set.frame from LF.View.frame)",

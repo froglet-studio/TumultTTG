@@ -1098,9 +1098,24 @@
     m.fx.length = 0;
     const ob = objectiveOf(m);
     if (ob && ob.setup) ob.setup(m);
+    landClock(m);
     beatBegin(m, true);
     return m;
   };
+  /* On the land a carry is a walk there and back, which the board's clock counted as one move each way. A squad of
+     fewer than three has fewer hands to share the round trips, so a mission whose whole work is carrying or
+     travelling gives it beats more for each pilot short of three (two a pilot for Salvage, one for Survey and the Crossing) (from playtests: a pilot alone, or a pair, ran
+     out of beats on every tier 3 Salvage however well it played). */
+  const LAND_CLOCK = { salvage: 2, survey: 1 };
+  function landClock(m) {
+    const ob = m.objective || {};
+    const per = LAND_CLOCK[ob.kind];
+    if (!per || !m.clock || m.clock.onZero !== 'lose') return;
+    const short = Math.max(0, 3 - (m.heroes || []).length);
+    if (!short) return;
+    m.clock.value += per * short;
+    m.lf.clockPlus = per * short; // what the land added to the board's clock, so a check can take it off again
+  }
 
   /* ───────────────────────────── the beat ───────────────────────────── */
   function senses(m, h) {

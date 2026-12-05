@@ -99,10 +99,12 @@
     quake: 'M',
   };
   const WHITE = [1, 1, 1];
+  const HELMET = [0.92, 0.94, 0.97];
+  const VISOR = [0.45, 0.95, 1.0];
   const C_FOE = [0.86, 0.36, 0.5]; // the tabletop's foe rose
   const C_FOE_DARK = [0.4, 0.17, 0.3];
   const SELF_LIT = 0.16; // how much of its own colour a pilot or a foe shows unlit, so shade never hides whose it is
-  const C_FOE_PALE = [0.97, 0.8, 0.82];
+  const C_FOE_PALE = [1.0, 0.72, 0.68];
   const C_FOE_GLOW = [1.0, 0.32, 0.44];
   const C_THREAT = [0.98, 0.28, 0.52]; // a foe's zone on the ground: the HUD's foe rose, stronger
   const C_REACH = [0.72, 0.94, 0.42]; // in reach
@@ -118,7 +120,9 @@
   const C_SAND = [0.8, 0.71, 0.54];
   const C_CLAY = [0.75, 0.54, 0.43];
   const C_DECOY = [0.66, 0.71, 0.77];
-  const FOE_TINT = {
+  /* a foe's body is a dark carapace in its kind's rose; its eyes and crest (the pale parts) glow */
+  const CHITIN = [0.13, 0.09, 0.13];
+  const FOE_TINT_BASE = {
     biter: C_FOE,
     stinger: [0.76, 0.36, 0.62],
     brute: [0.62, 0.25, 0.35],
@@ -133,6 +137,11 @@
     rival: [0.8, 0.26, 0.4],
     heart: [0.84, 0.2, 0.36],
   };
+  const FOE_TINT = {};
+  Object.keys(FOE_TINT_BASE).forEach((k) => {
+    const c = FOE_TINT_BASE[k];
+    FOE_TINT[k] = [0, 1, 2].map((i) => c[i] * 0.58 + CHITIN[i] * 0.42);
+  });
   /* Standing height of each foe kind, map units (1 = 100 m), when the sim gives none in u.lf.h. */
   const FOE_H = {
     biter: 0.01,
@@ -313,10 +322,10 @@
   const camS = {
     yaw: 0,
     pitch: 0,
-    zoom: 0.3,
+    zoom: 0.24,
     sYaw: 0,
     sPitch: 0,
-    sZoom: 0.3,
+    sZoom: 0.24,
     boom: 0.1,
     tx: 0.5,
     ty: 0.1,
@@ -471,8 +480,8 @@
       sYaw: yaw,
       pitch: 0,
       sPitch: 0,
-      zoom: 0.3,
-      sZoom: 0.3,
+      zoom: 0.24,
+      sZoom: 0.24,
       boom: 0.1,
       has: false,
       shake: 0,
@@ -780,22 +789,27 @@
 
   /* ───────────────────────────── building with primitives ───────────────────────────── */
   /** A body's own frame: f forward, h up, d to its right. fl0 is added to every flag (2 = a ghost). */
-  function local(x, y, z, yaw, fl0, base) {
+  function local(x, y, z, yaw, fl0, base, lit) {
     const c = Math.cos(yaw);
     const s = Math.sin(yaw);
     fl0 = fl0 || 0;
     base = base || 0;
     // base: a little of every part's own colour unlit, so a body in shade keeps its colour (a part that asks
-    // for a ghost itself, such as a Shield's shell, is left as it is)
-    const flag = (fl) => ((fl || 0) >= 2 ? fl : Math.min(0.99, (fl || 0) + base) + fl0);
+    // for a ghost itself, such as a Shield's shell, is left as it is). lit: one colour (a foe's pale eyes and
+    // crest) that glows wherever a part is drawn in it
+    const flag0 = (fl) => ((fl || 0) >= 2 ? fl : Math.min(0.99, (fl || 0) + base) + fl0);
+    let want = null;
+    const flag = (fl) => (want && want === lit && (fl || 0) < 2 ? Math.max(flag0(fl), 0.72 + fl0) : flag0(fl));
     return {
       x,
       y,
       z,
       sph(f, h, d, r, col, fl) {
+        want = col;
         n = g.LFR.sphere(prims, n, x + c * f + s * d, y + h, z + s * f - c * d, r, col, flag(fl));
       },
       cap(f1, h1, d1, f2, h2, d2, r, col, fl) {
+        want = col;
         n = g.LFR.capsule(
           prims,
           n,
@@ -1269,7 +1283,7 @@
       const sh = shieldOf(h) > 0;
       items.push({
         imp: h.uid === flown ? 1000 : 900,
-        cost: [(h.downed ? 4 : 8) + (carry ? 1 : 0) + (sh ? 1 : 0), h.downed ? 2 : 8],
+        cost: [(h.downed ? 4 : 10) + (carry ? 1 : 0) + (sh ? 1 : 0), h.downed ? 2 : 8],
         draw(lod) {
           const c = flash ? mix(col, WHITE, 0.6) : col;
           if (h.downed) {
@@ -1293,9 +1307,17 @@
             crouch: act === 'channel' || act === 'board' ? 0.4 : 0,
             armUp: act === 'cast' || act === 'channel' ? 1 : casting,
             flags: ghost + (flash ? 0.5 : SELF_LIT),
+            head: mix(c, HELMET, 0.78),
           });
           if (lod < 2) return;
           const L = local(p.x, p.y, p.z, p.yaw, ghost, SELF_LIT);
+          // a lit visor on the helmet and a pack on the back, leaning as the figure leans (render.js figure)
+          const lean = (act === 'dash' ? 0.35 : 0) + 0.2 * (act === 'dash' ? 1.2 : stride) + 0.25 * (act === 'channel' || act === 'board' ? 0.4 : 0);
+          const sl = Math.sin(lean);
+          const cl = Math.cos(lean);
+          const bob = H * 0.0; // the figure lifts its lower foot to the ground; the head sits near 0.95 H standing
+          L.sph(sl * 0.43 * H + 0.06 * H, 0.5 * H + cl * 0.43 * H + 0.03 * H + bob, 0, 0.052 * H, VISOR, 0.9);
+          L.cap(sl * 0.12 * H - 0.12 * H, 0.5 * H + cl * 0.12 * H, 0, sl * 0.32 * H - 0.12 * H, 0.5 * H + cl * 0.32 * H, 0, 0.075 * H, mul(c, 0.42));
           if (carry) L.cap(-0.2 * H, 0.64 * H, -0.07 * H, -0.2 * H, 0.64 * H, 0.07 * H, 0.13 * H, C_SAND);
           if (sh) L.sph(0, 0.52 * H, 0, 0.64 * H, C_SHIELD, 2.2);
         },
@@ -1324,7 +1346,8 @@
         imp: (e.type === 'heart' ? 860 : e.elite ? 640 : 520) + (mine ? 80 : 0) - 400 * dist(p.x, p.z),
         cost: [full, low],
         draw(lod) {
-          const L = local(p.x, p.y, p.z, p.yaw, ghost, SELF_LIT);
+          const pale = mix(col, C_FOE_PALE, 0.75);
+          const L = local(p.x, p.y, p.z, p.yaw, ghost, SELF_LIT, pale);
           const o = {
             t: clock + e.uid * 0.7,
             ph: t.phase || 0,
@@ -1333,7 +1356,7 @@
             lod,
             e,
             dark: mix(col, C_FOE_DARK, 0.7),
-            pale: mix(col, C_FOE_PALE, 0.75),
+            pale,
           };
           if (e.type === 'rival') {
             n = g.LFR.figure(prims, n, [p.x, p.y, p.z], p.yaw, H, col, {

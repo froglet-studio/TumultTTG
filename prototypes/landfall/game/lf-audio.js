@@ -9,8 +9,14 @@
      LF.Audio.quiet()             stop what sustains (the screen was left, or the game is paused)
      LF.Audio.unlock()            make or resume the context; called on the first key or click
 
+     LF.Audio.music(mood)         'menu' | 'mission' | 'after' | null: the soundtrack follows the screen
+
    Browsers allow sound only after a gesture: the context is made on the first pointerdown or keydown.
    Where there is no AudioContext every call is a harmless no-op.
+
+   Recorded effects and music (Cosmic Shore's, copied to assets/ by tools/build-assets.js and listed in LF.ASSETS)
+   are used where they are there and have loaded; every sound has its synthesised voice below as the fallback,
+   so the game is never silent and never waits for a file.
    ========================================================================== */
 (function (g) {
   'use strict';
@@ -24,8 +30,171 @@
   let volume = 0.7;
   let failed = false;
   const lastAt = {}; // sound name -> context time it last began (a flood of one sound is thinned)
+  const buf = {}; // effect file name -> decoded AudioBuffer, once loaded
+  let loading = false;
+  const ASSET_DIR = 'assets/';
+  const listed = (name) => !!(LF.ASSETS && LF.ASSETS.sfx && LF.ASSETS.sfx.indexOf(name) >= 0);
+
+  /* Each sound a recording can stand in for: the files (one picked in turn), a level and a rate. A sound not here,
+     or whose files have not loaded, is synthesised. */
+  const REC = {
+    hit: { files: ['impact'], v: 0.8 },
+    heavy: { files: ['creature-hit'], v: 0.9 },
+    blocked: { files: ['shield-up'], v: 0.6 },
+    heal: { files: ['energy'], v: 0.6 },
+    shield: { files: ['shield-up'], v: 0.55, rate: 1.1 },
+    castM: { files: ['ally-mass'], v: 0.75 },
+    castC: { files: ['ally-charge'], v: 0.75 },
+    castS: { files: ['ally-space'], v: 0.75 },
+    castT: { files: ['ally-time'], v: 0.75 },
+    play: { files: ['speed-burst'], v: 0.45 },
+    dash: { files: ['skim'], v: 0.6 },
+    spawn: { files: ['spawn'], v: 0.5 },
+    down: { files: ['shield-down'], v: 0.8 },
+    up: { files: ['upgrade'], v: 0.6 },
+    die: { files: ['kill-1', 'kill-2', 'kill-3', 'kill-4', 'kill-5', 'kill-6'], v: 0.75 },
+    prop: { files: ['small-reward'], v: 0.6 },
+    win: { files: ['big-reward'], v: 0.9 },
+    lose: { files: ['game-over'], v: 0.8 },
+    click: { files: ['click'], v: 0.5 },
+    arm: { files: ['hover'], v: 0.55 },
+    flip: { files: ['switch'], v: 0.45 },
+    swap: { files: ['switch-2'], v: 0.5 },
+    pause: { files: ['close'], v: 0.45 },
+    no: { files: ['denied'], v: 0.5 },
+    bump: { files: ['bump'], v: 0.6 },
+    boom: { files: ['explosion'], v: 0.7 },
+    go: { files: ['lets-go'], v: 0.8 },
+  };
+  const turn = {}; // sound name -> how many times it has played, to take its files in turn (no Math.random)
+
+  /** Fetch and decode every listed effect, once, after the context exists. Failures leave the synth in place. */
+  function loadSamples() {
+    if (loading || !ctx || !g.fetch || !LF.ASSETS || !LF.ASSETS.sfx) return;
+    loading = true;
+    const want = {};
+    Object.keys(REC).forEach((k) => REC[k].files.forEach((f) => listed(f) && (want[f] = 1)));
+    Object.keys(want).forEach((f) => {
+      g.fetch(ASSET_DIR + 'sfx/' + f + '.mp3')
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))))
+        .then((ab) => new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no)))
+        .then((b) => (buf[f] = b))
+        .catch(() => {
+          /* that one stays synthesised */
+        });
+    });
+  }
+  /** Play the recording for a sound, if it has one loaded. True when it did. */
+  function sample(name) {
+    const r = REC[name];
+    if (!r || !ctx) return false;
+    const n = (turn[name] = (turn[name] || 0) + 1);
+    const f = r.files[n % r.files.length];
+    const b = buf[f];
+    if (!b) return false;
+    const src = ctx.createBufferSource();
+    src.buffer = b;
+    if (r.rate) src.playbackRate.value = r.rate;
+    const gain = ctx.createGain();
+    gain.gain.value = r.v;
+    src.connect(gain);
+    gain.connect(master);
+    src.start();
+    return true;
+  }
+
+  /* ── the soundtrack: one <audio> element a track, through a gain of the context once there is one, so that a
+     crossfade is an AudioParam ramp (no timers); follows the volume setting ── */
+  const MUS = { el: null, gain: null, mood: null, track: 0 };
+  const MUSIC_LEVEL = 0.32;
+  function musicFor(mood) {
+    const M = LF.ASSETS && LF.ASSETS.music;
+    if (!M || !mood) return null;
+    if (mood === 'mission') {
+      // the two mission tracks in turn, mission by mission
+      const ids = [M.mission, M.mission2].filter(Boolean);
+      return ids.length ? ids[MUS.track++ % ids.length] : null;
+    }
+    return M[mood] || null;
+  }
+  /** Route an element through a gain of the context (once a gesture has made it). Null without a context. */
+  function routed(el) {
+    if (!ctx || failed) return null;
+    try {
+      const src = ctx.createMediaElementSource(el);
+      const gain = ctx.createGain();
+      gain.gain.value = 0.0001;
+      src.connect(gain);
+      gain.connect(comp);
+      el.volume = 1;
+      return gain;
+    } catch (e) {
+      return null;
+    }
+  }
+  const musicLevel = () => Math.max(0.0001, volume * MUSIC_LEVEL);
+  function music(mood) {
+    if (!g.Audio || !LF.ASSETS || !LF.ASSETS.music) return;
+    if (mood === MUS.mood && MUS.el) return;
+    if (mood === 'mission' && MUS.mood === 'after') return; // the win's track plays out over the end banner
+    MUS.mood = mood || null;
+    stopTrack();
+    const id = musicFor(mood);
+    if (!id) return;
+    try {
+      const el = new g.Audio(ASSET_DIR + 'music/' + id + '.mp3');
+      el.loop = mood !== 'after';
+      el.preload = 'auto';
+      MUS.el = el;
+      MUS.gain = routed(el);
+      if (MUS.gain) MUS.gain.gain.setTargetAtTime(musicLevel(), ctx.currentTime, 0.4);
+      else el.volume = Math.min(1, volume * MUSIC_LEVEL);
+      const p = el.play();
+      if (p && p.catch) p.catch(() => {}); // before the first gesture: unlock() starts it
+    } catch (e) {
+      MUS.el = null;
+      MUS.gain = null;
+    }
+  }
+  /** The playing track fades out over about a second and is let go (a node that ends then pauses it). */
+  function stopTrack() {
+    const el = MUS.el;
+    const gain = MUS.gain;
+    MUS.el = null;
+    MUS.gain = null;
+    if (!el) return;
+    if (gain && ctx) {
+      try {
+        const t = ctx.currentTime;
+        gain.gain.setTargetAtTime(0.0001, t, 0.25);
+        const tick = ctx.createConstantSource();
+        tick.connect(ctx.destination);
+        tick.offset.value = 0;
+        tick.onended = () => {
+          el.pause();
+          el.removeAttribute('src');
+          tick.disconnect();
+        };
+        tick.start(t);
+        tick.stop(t + 1.2);
+        return;
+      } catch (e) {
+        /* fall through: stop at once */
+      }
+    }
+    el.pause();
+    el.removeAttribute('src');
+  }
+  function musicVolume() {
+    if (MUS.gain && ctx) MUS.gain.gain.setTargetAtTime(musicLevel(), ctx.currentTime, 0.05);
+    else if (MUS.el) MUS.el.volume = Math.min(1, volume * MUSIC_LEVEL);
+  }
 
   function unlock() {
+    if (MUS.el && MUS.el.paused) {
+      const p = MUS.el.play();
+      if (p && p.catch) p.catch(() => {});
+    }
     if (!AC || failed) return false;
     try {
       if (!ctx) {
@@ -229,6 +398,10 @@
     no() {
       tone({ f: 150, d: 0.09, v: 0.12, type: 'square' });
     },
+    /* setting out */
+    go() {
+      [392, 523, 784].forEach((f, i) => tone({ at: i * 0.07, f, d: 0.18, v: 0.14, type: 'triangle' }));
+    },
   };
   const GAP = {
     hit: 0.04,
@@ -246,7 +419,11 @@
   };
   function play(name, arg) {
     if (!S[name] || !may(name, GAP[name] == null ? 0.02 : GAP[name])) return;
+    if (!loading) loadSamples();
     try {
+      // a heavy blow has its own recording
+      if (name === 'hit' && (arg | 0) >= 4 && sample('heavy')) return;
+      if (sample(name)) return;
       S[name](arg);
     } catch (e) {
       /* a context that was closed under us: stay quiet */
@@ -295,8 +472,13 @@
       else if (k === 'prop') play('prop');
       else if (k === 'flood') play('flood');
       else if (k === 'wind') play('wind');
-      else if (k === 'win') play('win');
-      else if (k === 'lose') play('lose');
+      else if (k === 'win') {
+        play('win');
+        music('after');
+      } else if (k === 'lose') {
+        play('lose');
+        music(null);
+      }
       else if (k === 'board' || k === 'leave') play('prop');
       else if (k === 'drive') mine(ev) && play('play');
       else if (k === 'no') mine(ev) && play('no'); // a refusal is heard by the one who asked: not the autopilot's
@@ -352,6 +534,7 @@
     volume = Math.max(0, Math.min(1, (+v || 0) / 100));
     if (master && ctx) master.gain.setTargetAtTime(volume * 0.6, ctx.currentTime, 0.02);
     if (volume <= 0) quietRiser();
+    musicVolume();
   }
 
   /* the first gesture starts the sound */
@@ -383,6 +566,7 @@
     events,
     frame,
     ui: (name) => play(S[name] ? name : 'click'),
+    music,
     play,
     setVolume,
     quiet: quietRiser,

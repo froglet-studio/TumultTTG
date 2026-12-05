@@ -9,7 +9,7 @@
   --ink-0: #050a14;
   --ink-1: #08101e;
   --ink-2: #0e182a;
-  --panel: rgba(10, 18, 33, 0.96);
+  --panel: rgba(8, 15, 28, 0.84);
   --panel-2: #14233b;
   --line: #1c2c47;
   --line-2: #2a4266;
@@ -608,6 +608,30 @@
   background: var(--panel) !important;
   box-shadow: inset 0 0 0 1px var(--line);
   clip-path: var(--chamfer);
+}
+/* a painted face at the left of the row: the rest of the row moves over for it */
+.lfh-pilot.has-face {
+  position: relative;
+  padding-left: 58px;
+}
+.lfh-portrait {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  width: 40px;
+  height: 40px;
+  margin-top: -20px;
+  object-fit: cover;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+.lfh-pilot.is-down .lfh-portrait {
+  filter: grayscale(1) brightness(0.6);
+}
+.lfh[data-w='narrow'] .lfh-pilot.has-face {
+  padding-left: 9px;
+}
+.lfh[data-w='narrow'] .lfh-portrait {
+  display: none;
 }
 .lfh-pilot:hover {
   background: rgba(20, 35, 59, 0.94) !important;
@@ -1279,9 +1303,9 @@
   gap: 2px;
   width: 100%;
   min-width: 0;
-  min-height: 52px;
+  min-height: 0;
   padding: 3px 6px 4px;
-  background: #13213a;
+  background: rgba(19, 33, 58, 0.9);
   box-shadow: inset 0 0 0 1px var(--line-2);
 }
 .lfh-face:hover {
@@ -1341,6 +1365,15 @@
   font: 600 12px/1 var(--hd);
   color: var(--dim);
   white-space: nowrap;
+}
+.lfh-cd.lfh-zz {
+  color: #7f8ba0;
+  font-style: italic;
+}
+/* a face's text lives in its tooltip (hover or focus): the bar shows the name, the cost and, when it cannot be
+   played, why */
+.lfh-l3:not(.lfh-why) {
+  display: none;
 }
 .lfh-l3 {
   font: 400 12px/1.25 var(--sans);
@@ -2014,4 +2047,12 @@
 .lfh-float.is-shield > span {
   color: var(--glow);
   font-size: 13px;
+}
+
+/* behind the pause menu and the end banner, the kit steps back */
+.lfh.is-veiled .lfh-cards,
+.lfh.is-veiled .lfh-dice,
+.lfh.is-veiled .lfh-acts {
+  opacity: 0.35;
+  filter: saturate(0.4);
 }

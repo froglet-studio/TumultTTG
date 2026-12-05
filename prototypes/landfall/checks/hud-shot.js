@@ -470,7 +470,10 @@ async function main() {
       () => page.click('.lfh-basicb:not([aria-disabled="true"])'),
       (s) => s.armed && s.armed.kind === 'basic' && s.basics === false,
     );
-    const greyed = await page.$('.lfh-cast[aria-disabled="true"]');
+    // the Shaper opens from its button beside the dice: its casts are inside
+    const shaperBtn = await page.$('[data-act="hud.open"][data-arg="shaper"]');
+    if (shaperBtn && !(await page.$('.lfh-cast:visible'))) await shaperBtn.click();
+    const greyed = await page.$('.lfh-cast[aria-disabled="true"]:visible');
     if (greyed) {
       await step(
         'a greyed cast is refused, and what was armed stays armed',
@@ -562,6 +565,9 @@ async function main() {
     const kept = await page.evaluate(() => {
       const H = window.__hud;
       const lines = () => [...document.querySelectorAll('.lfh-term-lines li')].map((l) => l.textContent);
+      // the Terminal starts folded to its last line: open it, so that every line it keeps is shown
+      const fold = document.querySelector('[data-act="hud.fold"][data-arg="term"]');
+      if (fold && fold.getAttribute('aria-expanded') === 'false') fold.click();
       window.LF.Hud.say('A line said before the visit.', 'plain');
       for (let i = 0; i < 12; i++) window.LF.Hud.frame(H.m, H.ui);
       const before = lines();

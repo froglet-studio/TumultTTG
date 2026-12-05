@@ -178,7 +178,7 @@ a seed, steps at a fixed 30 Hz, never calls `Math.random()`, and runs in Node.
 | `lf-run.js` | sim: the run driver around the real run layer |
 | `lf-view.js` | browser: turns sim state into primitives, decals, particles and the camera |
 | `lf-hud.js`, `lf-screens.js` | browser: mission HUD; title, map, rewards, haven, event, garage, summary |
-| `lf-input.js`, `lf-audio.js`, `lf-main.js` | browser: input to commands, synthesised sound, the frame loop |
+| `lf-input.js`, `lf-audio.js`, `lf-main.js` | browser: input to commands, sound (recordings with a synthesised fallback), the frame loop |
 
 ## 12. Rulings on what the engine contracts left open
 

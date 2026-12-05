@@ -226,6 +226,14 @@ state and never writes to `m`. `lf-hud.js` is DOM over the canvas; `lf-screens.j
 not the mission; both use string templates and one delegated click handler on `data-act` / `data-arg`, as the
 tabletop UI does.
 
+`lf-attract.js` flies a camera over one dusk coast behind the menus (same renderer, one world, no units; it
+leaves a still frame on a device too slow to animate it, or under reduced motion). `assets/index.js` and the
+files beside it are copied from the repository's `assets/` by `tools/build-assets.js` (which
+`tools/build-engine.js` runs): each pre-made pilot's painting and scene, each foe kind's painting, four of Cosmic
+Shore's tracks and its effects, all Froglet's and licensed for this repository (`assets/README.md`). `LF.ASSETS`
+lists what is there and `LF.art` gives a painting's address; anything missing falls back to drawn art and
+synthesised sound.
+
 ## Checks (`checks/`, run by `node checks/all.js`)
 
 Every check is `*.check.js`, exits non-zero on failure and prints one line per assertion. Nothing in this

@@ -313,6 +313,11 @@
       }
       const canvasScreen = !!(def && def.canvas);
       doc.body.classList.toggle('lf-playing', canvasScreen);
+      if (LF.Attract && canvasScreen) LF.Attract.stop();
+      else if (LF.Attract) LF.Attract.start();
+      // the soundtrack follows the screen: the mission's own track while one is played (the mission screen
+      // turns it to the win's when the squad wins), the menus' everywhere else
+      if (LF.Audio && LF.Audio.music) LF.Audio.music(canvasScreen ? 'mission' : 'menu');
       root.setAttribute('data-screen', App.screen || '');
       let html = body || '';
       if (App.notice) html += `<div class="lf-notice" role="status"><span>${esc(App.notice)}</span><button class="btn btn-small" data-act="app.notice">Dismiss</button></div>`;
@@ -404,6 +409,9 @@
       if (ev.detail > 1 && App.lastClick !== key) return;
       App.lastClick = key;
       App.onControl = true;
+      // a menu's buttons click (the mission's HUD has its own sounds); setting out says so
+      const def = screenDef(App.screen);
+      if (LF.Audio && !(def && def.canvas)) LF.Audio.ui(name === 'begin' ? 'go' : 'click');
       App.act(name, arg, el);
     },
     /* The second press of a double click that began on a control must not select a word of the screen the
