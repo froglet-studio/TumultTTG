@@ -13,6 +13,41 @@ python3 evolve.py sweep                              # every preset, seeded and 
 python3 evolve.py report                             # RESULTS.md and figures/ from results/
 ```
 
+## What we found (2026-12-09, 24 runs, `RESULTS.md` has every number)
+
+Errors are held-out (target seeds the search never saw), mean relative error over all 22 targets and both budgets.
+
+| family | held-out error | smooth | spread | where it comes from |
+|---|---|---|---|---|
+| Fourier | 0.189 | C-infinity | 1.00 (global) | baseline |
+| DCT | 0.169 | C-infinity | 0.99 | baseline: Fourier's even extension |
+| Haar | 0.273 | a jump | 0.09 (local) | baseline |
+| evolved, `fidelity` / `smooth` | **0.165** | C-infinity | 0.97 | `cos(u + gauss(u + 0.13))`, DCT ladder |
+| evolved, `compact` | 0.193 | C-infinity | **0.08** | a smooth wavelet grown from Haar's dyadic lattice |
+
+1. **Fourier is the easiest baseline to beat, and mostly by a neighbour.** Landfall's crops are not periodic, so the
+   DCT already beats Fourier by 11%. Every seeded run (9 of 9, spread +-0.001) went on past the DCT to a cosine
+   ladder with a bent phase near the edge, `psi = cos(u + gauss(u + 0.13))`: 13% under Fourier, 2% under the DCT.
+2. **Smoothness is free here.** With and without the smoothness price the winners are C-infinity. The one time it
+   was not free the search cheated: it parked a kink just outside the window the measure looked at (fixed: the
+   measure now covers every argument the atoms use).
+3. **Locality has a price, and the search finds the right point once you name it.** At 0.05 x spread the global
+   waves still win. At 0.2 the search turned Haar into a smooth, nearly orthogonal wavelet (log10 cond 0.7) whose
+   train error (0.186) is below Fourier's (0.203). Where Landfall's land is local it wins big: craters 0.21 vs
+   Fourier's 0.33, battle-scarred land 0.23 vs 0.32, crops 0.09 vs 0.20. It loses on the quake ring (0.57 vs 0.31)
+   and rifts, which are waves. Two of three random starts found a local family too; the plainest is
+   `psi = tanh(tanh(gauss(u) (u + 0.31)))`, a Gaussian-derivative wavelet (held-out 0.200).
+4. **Random starts are the hard case.** For `fidelity`, `smooth` and `local`, two of three random starts
+   rediscovered a Fourier-like ladder from nothing and one stalled near 0.31-0.35 on a multiscale structure it never
+   left. Error-led runs converge in 100-200 generations (10-20k evaluations). The `compact` runs are slower: two of
+   six, including the best one, were still improving at the 400-generation cap, so that preset has headroom.
+5. **The 3D fields barely separate the families** (all within ~0.01 on `land` and `tunnel`): truncated distance
+   fields are smooth, so the choice of basis matters for height fields and their scars, not for the deep field.
+
+The next step that the numbers point at: a genome with two lattices in one dictionary (a wave ladder for quakes and
+rifts, a wavelet tiling for craters), since no single family wins both; then a parsimony pass, since the winners
+carry dead weight (`RESULTS.md` lists the cheapest family within 1% of each winner, which reads cleanly).
+
 ## The question
 
 Fourier's sines and cosines are a great basis: orthogonal, infinitely differentiable, cheap, and complete as the
