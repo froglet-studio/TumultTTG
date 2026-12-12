@@ -4,9 +4,8 @@
    text it shows about places, pilots, foes and events sits a small mark:
    "Correct this". A player can say it is wrong, add a detail, or say they love
    it, and that becomes a proposed canon record (src/engine/canon.js). When a
-   pilot is drafted, the game asks one question about the Cosmic Shore pilot
-   whose painting they wear. Every question can be skipped, and the asking can
-   be turned off; the marks never pop up on their own.
+   player opts in, the story box (src/ui/storybox.js) asks questions; nothing
+   waits on one (2.150), and the marks never pop up on their own.
    Records stay on this device until copied (title screen → Canon).
    ========================================================================== */
 (function (T) {
@@ -29,7 +28,7 @@
 
   /** Whether the game should ask questions as it goes (the marks are always there). */
   U.canonAsks = function () {
-    return T.loadMeta().askCanon !== false;
+    return !!(U.story && U.story.ask);
   };
 
   /** Where the player is, kept with every record so a reviewer can see what they saw. */
@@ -160,108 +159,9 @@
       if (key && U.canonPrompts[key]) U.canonPrompts[key].text = e.target.value;
     });
 
-  /** The draft: a question about the Cosmic Shore pilot whose painting this hero wears. */
-  U.pilotQuestion = function (hero, d) {
-    const a = U.pilotOf && U.pilotOf(hero);
-    if (!a || !U.canonAsks()) return '';
-    const key = 'draft' + d.heroIdx;
-    const subject = 'pilot:' + a.key;
-    let q = U.canonPrompts[key];
-    if (!q || q.subject !== subject) {
-      const clade = (c) => String(c).replace(/_/g, ' ');
-      const p = T.canonPrompt(subject, {
-        answered: answered(),
-        turn: T.loadMeta().runs + d.heroIdx,
-        noClades: !U.isExact(a, hero),
-        who: { name: a.name, a: clade(a.clades[0]), b: clade(a.clades[1]) },
-      });
-      if (!p) return '';
-      q = U.canonPrompts[key] = {
-        p,
-        subject,
-        where: 'draft:question',
-        text: '',
-        context: { hero: hero.name, painting: U.isExact(a, hero) ? 'exact' : 'stand-in' },
-        head: `<div class="row">${U.portrait(hero, 'xs')}<b>${esc(a.name)}</b><span class="dim small">${esc(U.callsignOf(a))} · ${U.isExact(a, hero) ? '' : `the pilot whose painting ${esc(hero.name)} wears · `}tell us about them</span></div>`,
-      };
-    }
-    return promptHTML(key);
-  };
-  /** On confirming a hero: keep their answer, if one was typed and not sent. */
-  U.savePilotAnswer = function (d) {
-    sendPrompt('draft' + d.heroIdx);
-    delete U.canonPrompts['draft' + d.heroIdx];
-  };
+  // The draft, the end of a mission and Make a pilot used to ask a question here; since 2.150 nothing waits on
+  // a question: the story box (src/ui/storybox.js) asks, on every screen, only when the player opts in.
 
-  /** The end of a mission: a question about the place it was played on. */
-  U.placeQuestion = function (m) {
-    const page = m && m.page && T.PAGE_BY[m.page];
-    if (!page || !U.canonAsks()) return '';
-    const key = 'place';
-    const subject = 'place:' + page.id;
-    if (!U.canonPrompts[key] || U.canonPrompts[key].subject !== subject) {
-      const run = U.run;
-      const p = T.canonPrompt(subject, {
-        answered: answered(),
-        turn: T.loadMeta().runs + ((run && run.history && run.history.length) || 0),
-      });
-      if (!p) return '';
-      U.canonPrompts[key] = {
-        p,
-        subject,
-        where: 'mission:end',
-        text: '',
-        head: `<div class="kick">While the dust settles · ${esc(page.name)}</div>`,
-      };
-    }
-    return promptHTML(key);
-  };
-
-  /**
-   * The end of a mission: if something happened to a painted pilot (down, rallied, a close call...), say what
-   * happened and ask what it meant to them. One moment per mission, the most dramatic.
-   */
-  U.momentQuestion = function (m) {
-    if (!m || !U.canonAsks() || !U.pilotOf) return '';
-    const key = 'moment';
-    const place = (m.page && T.PAGE_BY[m.page] && T.PAGE_BY[m.page].name) || m.title || 'the route';
-    const clade = (c) => String(c).replace(/_/g, ' ');
-    const nameOf = (h) => {
-      const a = h && U.pilotOf(h);
-      return a ? a.name : h ? h.name : 'the squad';
-    };
-    for (const mo of T.canonMoments(m)) {
-      const hero = m.heroes[mo.hero];
-      const a = U.pilotOf(hero);
-      if (!a) continue;
-      const subject = 'pilot:' + a.key;
-      const q = U.canonPrompts[key];
-      if (!q || q.subject !== subject || q.kind !== mo.kind) {
-        const other = m.heroes.length === 2 ? m.heroes[1 - mo.hero] : null;
-        const p = T.canonMomentPrompt(subject, mo, {
-          name: a.name,
-          other: nameOf(other),
-          place,
-          a: clade(a.clades[0]),
-        });
-        if (!p) continue;
-        U.canonPrompts[key] = {
-          p,
-          subject,
-          kind: mo.kind,
-          where: 'mission:moment',
-          text: '',
-          context: { hero: hero.name, moment: mo.kind, round: m.round, result: m.won ? 'won' : 'lost' },
-          head: `<div class="row">${U.portrait(hero, 'xs')}<span class="kick">A moment on ${esc(place)}</span></div>`,
-        };
-      }
-      return promptHTML(key);
-    }
-    return '';
-  };
-
-  /* ───────────── the list, from the title ───────────── */
-  let clearing = false;
   function listHTML() {
     const list = T.loadCanon();
     const asks = U.canonAsks();
@@ -276,7 +176,7 @@
       .join('');
     return `<div class="row"><h3>Canon from play</h3><span class="right small dim">${list.length} note${list.length === 1 ? '' : 's'} on this device</span></div>
       <p class="dim small">Answers and corrections you have written while playing. Each is a proposal until the lore lead approves it. Copy them to send them on.</p>
-      <div class="row"><button class="sm ${asks ? 'primary' : 'ghost'}" data-act="canonAsk">${asks ? 'Asking questions as I play: on' : 'Asking questions as I play: off'}</button><span class="small dim">The ✎ marks stay either way.</span></div>
+      <div class="row"><button class="sm ${asks ? 'primary' : 'ghost'}" data-act="canonAsk">${asks ? 'Story box questions: on' : 'Story box questions: off'}</button><span class="small dim">The ✎ marks stay either way.</span></div>
       ${U.canonListExtra ? U.canonListExtra() : ''}
       <div class="canon-list">${rows || '<p class="dim small">Nothing yet. Look for ✎ beside field notes, pilots, foes and events.</p>'}</div>
       <textarea class="pt-report canon-out" id="canonOut" readonly spellcheck="false">${esc(T.canonLines(list))}</textarea>
@@ -431,9 +331,7 @@
         U.openModal(listHTML());
         return true;
       case 'canonAsk': {
-        const meta = T.loadMeta();
-        meta.askCanon = meta.askCanon === false;
-        T.saveMeta(meta);
+        if (U.storySetAsk) U.storySetAsk(!U.canonAsks());
         if (U.screen === 'canon' && !U.modal) U.render();
         else U.openModal(listHTML());
         return true;

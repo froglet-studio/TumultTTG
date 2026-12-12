@@ -269,118 +269,65 @@ test(
 );
 
 test(
-  'canon UI: the draft asks about the pilot, keeps an embellished answer, and asks nothing once turned off',
+  'story UI: the draft asks nothing, and the story box sits on every screen (2.150)',
   { skip, timeout: 60_000 },
   async () => {
-    const { d, click, errors, records } = await page();
-    click('[data-act="pickPlayers"][data-arg="2"]'); // two pilots to draft: the second skips the question
+    const { w, d, click, errors, records } = await page();
+    assert.ok(d.getElementById('storydock'), 'the box is there from the first screen');
     click('[data-act="newRun"]');
     click('[data-act="spotPilot"][data-arg="cavitt"]');
     click('[data-act="prebuilt"][data-arg="cavitt"]');
-    assert.ok(d.querySelector('.canon-ask .canon-detail'), 'the question sits under the upgrades');
-    const key = 'draft0';
-    click(`[data-act="canonAngle"][data-arg="${key}|1"]`);
-    const box = d.getElementById('cp-' + key);
-    assert.ok(box.value.length > 3, 'an opening is put in the box');
-    box.value += 'they never speak of it.';
-    box.dispatchEvent(new d.defaultView.Event('input', { bubbles: true }));
-    click('[data-act="up"]'); // any redraw keeps what was typed
-    assert.match(d.getElementById('cp-' + key).value, /never speak of it/);
-    click('[data-act="confirmHero"]');
+    assert.ok(!d.querySelector('.canon-ask'), 'the draft asks nothing');
+    assert.ok(d.getElementById('storydock'), 'the box stays through the draft');
+    assert.ok(d.querySelector('#storydock .sd-panel').hidden, 'folded until opened');
+    // typed into, without any question: kept as a note about the pilot in view
+    click('[data-act="storyOpen"]');
+    assert.ok(!d.querySelector('#storydock .sd-panel').hidden);
+    assert.ok(d.querySelector('#storydock .sd-q').hidden, 'no question unless asked for');
+    d.getElementById('storyText').value = 'Cavitt hums when the wind turns.';
+    click('[data-act="storyKeep"]');
     const [r] = records();
-    assert.match(r.subject, /^pilot:[A-Z0-9]+$/);
+    assert.equal(r.where, 'story:box');
+    assert.equal(r.kind, 'detail');
+    assert.equal(r.claim, 'Cavitt hums when the wind turns.');
+    assert.equal(d.getElementById('storyText').value, '', 'the box is empty again');
+    const kept = JSON.parse(w.localStorage.getItem('tumult_v2_story'));
+    assert.equal(kept.journal.answers.length, 1);
+    assert.deepEqual(errors, []);
+  },
+);
+
+test(
+  'story UI: switched on, the box asks the most interesting question, and an answer shapes the next one',
+  { skip, timeout: 60_000 },
+  async () => {
+    const { w, d, click, errors, records } = await page();
+    const U = w.T.UI;
+    const T = w.T;
+    // a moment the box noticed: a pilot on the brink
+    U.story.journal = T.storyKeepBeats(T.newStoryJournal(), [{ kind: 'brink', hero: 0, hp: 2, round: 3, score: 8 }], {
+      names: ['Rosh'],
+      place: 'Kelp Lagoon',
+      at: '2026-12-12T00:00:00Z',
+    });
+    click('[data-act="storyOpen"]');
+    click('[data-act="storyAsk"]');
+    const q = d.querySelector('#storydock .sd-qt').textContent;
+    assert.match(q, /Rosh was down to 2 vitality on Kelp Lagoon/);
+    d.getElementById('storyText').value = 'She thought of Imra, who taught her to land in a gale.';
+    click('[data-act="storyKeep"]');
+    const [r] = records();
     assert.equal(r.kind, 'answer');
-    assert.ok(
-      T.CANON_PROMPTS.some((p) => r.prompt.split(':')[0] === p.id),
-      r.prompt,
-    );
-    assert.equal(r.context.hero, 'Rosh');
-    assert.match(r.claim, /never speak of it\.$/);
-    assert.ok(r.shown.endsWith('?'), 'the detail and the question travel with the answer');
-    // skipping is answering nothing
-    click('[data-act="spotPilot"][data-arg="marish"]');
-    click('[data-act="prebuilt"][data-arg="marish"]');
-    click('[data-act="confirmHero"]');
-    assert.equal(records().length, 1);
-    // the list on the title screen turns the asking off
-    click('[data-act="quitToTitle"]');
-    click('[data-act="tab"][data-arg="canon"]'); // the Canon tab holds the list
-    click('[data-act="canonList"]');
-    assert.equal(d.querySelectorAll('.canon-row').length, 1);
-    click('[data-act="canonAsk"]');
-    click('[data-act="closeModal"]');
-    d.defaultView.T.UI.startDraft(); // a new expedition's draft, however Home is laid out
-    click('[data-act="spotPilot"][data-arg="ossa"]');
-    click('[data-act="prebuilt"][data-arg="ossa"]');
-    assert.ok(!d.querySelector('.canon-ask'), 'no question once turned off');
-    assert.deepEqual(errors, []);
-  },
-);
-
-test(
-  'canon UI: the end of a mission asks what a moment meant to the pilot it happened to',
-  { skip, timeout: 60_000 },
-  async () => {
-    const { w, d, click, errors, records } = await page();
-    const U = w.T.UI;
-    const heroes = [w.T.makeHero(w.T.PREBUILTS[0]), w.T.makeHero(w.T.PREBUILTS[1])];
-    heroes.forEach((h, i) => (h.uid = i + 1));
-    heroes[1].hp = 0;
-    heroes[1].downed = true;
-    const m = { won: false, page: 'quarry', title: 'x', round: 5, heroes, fx: [{ t: 'down', ent: 2 }] };
-    U.openModal(U.momentQuestion(m));
-    const a = U.pilotOf(heroes[1]);
-    assert.match(d.querySelector('.canon-ask').textContent, new RegExp(a.name + ' went down'));
-    click('[data-act="canonAngle"][data-arg="moment|0"]');
-    const box = d.getElementById('cp-moment');
-    box.value += 'turned back for anyone.';
-    click('[data-act="canonPromptSend"]');
-    const [r] = records();
-    assert.equal(r.subject, 'pilot:' + a.key);
-    assert.equal(r.where, 'mission:moment');
-    assert.equal(r.prompt, 'moment.fell:pilot:' + a.key);
-    assert.equal(r.context.moment, 'fell');
-    assert.equal(r.context.result, 'lost');
-    assert.match(r.claim, /^After .+, .+ never again turned back for anyone\.$/);
-    // nothing worth asking: no panel
-    U.canonFlush();
-    heroes.forEach((h) => ((h.hp = 12), (h.downed = false)));
-    assert.equal(
-      U.momentQuestion({
-        won: true,
-        heroes,
-        fx: [
-          { t: 'dmg', ent: 1 },
-          { t: 'dmg', ent: 2 },
-        ],
-      }),
-      '',
-    );
-    assert.deepEqual(errors, []);
-  },
-);
-
-test(
-  'canon UI: the end of a mission asks about its place, and Send keeps the answer once',
-  { skip, timeout: 60_000 },
-  async () => {
-    const { w, d, click, errors, records } = await page();
-    const U = w.T.UI;
-    U.openModal(U.placeQuestion({ page: 'lagoon' }));
-    assert.match(d.querySelector('.canon-ask').textContent, /Kelp Lagoon/);
-    click('[data-act="canonPromptSend"]');
-    assert.equal(records().length, 0, 'nothing typed, nothing sent');
-    const box = d.querySelector('.canon-ask textarea');
-    box.value = 'A song about the floats.';
-    click('[data-act="canonPromptSend"]');
-    const [r] = records();
-    assert.equal(r.subject, 'place:lagoon');
-    assert.equal(r.where, 'mission:end');
-    assert.ok(d.querySelector('.canon-ask.sent'), 'the panel says it was sent');
-    U.render();
-    assert.ok(d.querySelector('.canon-ask.sent'), 'and still does after a redraw');
-    U.canonFlush();
-    assert.equal(records().length, 1, 'sent once');
+    assert.match(r.shown, /down to 2 vitality/);
+    // the next question carries the answer on: the name it brought in, or the answer quoted back
+    const next = d.querySelector('#storydock .sd-qt').textContent;
+    assert.match(next, /Imra|taught her to land/);
+    click('[data-act="storyAnother"]');
+    assert.notEqual(d.querySelector('#storydock .sd-qt').textContent, next, 'Another question moves on');
+    // the box's switch, Settings' and the Canon page's are one switch
+    click('[data-act="storyAsk"]');
+    assert.equal(U.canonAsks(), false);
+    assert.ok(d.querySelector('#storydock .sd-q').hidden);
     assert.deepEqual(errors, []);
   },
 );

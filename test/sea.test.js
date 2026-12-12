@@ -136,10 +136,9 @@ test('Calm: one menu, one conditions chip, the story box and More on request', {
     click('#mtop [data-act="conds"]');
     assert.ok(d.querySelector('#mtop .conds.open'));
     if (m.clock) assert.match(d.querySelector('#mtop .clock').textContent, /round 1/);
-    // the story box waits behind ✎
-    assert.ok(!d.querySelector('#mtop .endgrp.note-open'));
-    click('#mtop [data-act="noteOpen"]');
-    assert.ok(d.querySelector('#mtop .endgrp.note-open #turnNote'));
+    // the story box waits in the corner (2.150), not in the top bar
+    assert.ok(!d.querySelector('#mtop #turnNote'));
+    assert.ok(d.querySelector('#storydock.in-mission'));
     // the enemy plans are a heading, no sentence
     assert.match(d.querySelector('#mside .intents-panel .fold-head b').textContent, /^Enemy plans$/);
     // every action that can be taken now is in view; the ones that cannot wait behind the fold (2.143)

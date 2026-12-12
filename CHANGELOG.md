@@ -1,14 +1,23 @@
 # Changelog
 
-## 2.150.0 — 2026-12-12 — Instincts and Resonance show when they act
+## 2.151.0 — 2026-12-12 — Actions by clade; Resonance is gone
 
-Garrett watched a game on the website and saw neither. Both were in play, but silently: an instinct changed a number and said nothing, and Resonance showed only as a pill in the top bar.
+Garrett, 2026-12-12: "lets put the basic actions that use ap elements etc. under human, and then have two more sections in the same region for the other two clades, so they add to the list of anytime actions. and you can put passives there too. resonance is not fun to track and not in line with our lore and mechanics. lets remove it." Then: "instincts should be an extension of the basic actions that are unique to that species … do this for all species … and include passives".
 
-- **Instincts speak up.** When a clade's instinct changes what happens, the log says so ("✦ Nedira's Spines: adds 1 to the Thorns.") and its name floats over the pilot. Each instinct has a short `does` line for this (`src/data/instincts.js`). Gear on the same hook stays quiet.
-- **Instincts by name.** A pilot's instincts are named beside it in the mission (✦ Spines · Shell), not just a ✦ with a hover tip.
-- **Resonance shows on the cards.** A face that draws on an element in the air wears ≋ in its element's colour: dim while that element is not up, lit while it is. When a face draws, the log says "≋ Resonance: …" and the element floats over the pilot. The pill in the top bar glows.
-- Instincts still cover only the twelve clades of the pre-made pilots.
-- No rules changed, so no balance run. No save change.
+- **Actions by clade.** Beside the hand, the actions are grouped: **Human** holds the basics anyone can take (steps, Strike, Brace, Shove, Interact, Rally, the channels), and each of the pilot's other two clades has a section of its own. A clade's action that cannot be taken now shows as a quiet label with the reason, never a greyed button in view.
+- **Every clade has its own action** (87 of them, `src/data/instincts.js`, in `T.BASIC` with `clade` and `once`): an extension of a basic action that only that animal has, once a round. A cheetah Dashes (run exactly 3), an eel Jolts (Charge: 2 damage and Weakened), a tiger Mauls (3 damage for 2 AP), a wolf Harries (push 1 and Mark), an otter Cracks Open (interact for 1 AP). Only a pilot of that clade can take it (`T.canUseBasic`); the look-ahead player weighs them like any basic action.
+- **Every clade has its passive** (the instinct, ✦): the twelve from 2.122 stay, and the other 75 clades have one now. Five new passive hooks carry them: `forceBonus`, `healBonus`, `woundBonus`, `climb` and `hiddenStart` (`docs/reference/EXTENDING.md`). When a passive changes what happens, the log says so ("✦ Nedira's Spines: adds 1 to the Thorns.") and its name floats over the pilot.
+- **Resonance is removed.** No element is left in the air, nothing to track, no ≋. Recoil Slam, Pop, Pick the Weak and Cavitation are back to what they did before 2.118. Saves raise to version 34: a save with elements in the air loads without them (`test/fixtures/save-2.149.json`).
+- **Balance** (`node tools/sim.js 40`, full runs): before, heuristic 2/40 runs and 66% of missions, look-ahead 20/40 and 86%; after, heuristic 0/40 and 66%, look-ahead 22/40 and 87%. The new actions and passives make up for what Resonance gave, so foe vitality stays at 185%.
+
+## 2.150.0 — 2026-12-12 — The story box
+
+Garrett, 2026-12-12: "remove all times where the game gates you behind superfluous story questions. still accept them all the time with a static story box for adding story. and have that box ask a question if players opt in … so players can freely type, opt into questions, or ignore it all together … the new questions should be based on the previous answers, so the players answers matter the more they answer."
+
+- **Nothing waits on a story question.** The draft's question about the pilot, the place and moment questions on the mission-over panel, and Make a pilot's *three questions* step are gone; Make a pilot goes Clades, Name, Reveal.
+- **A story box on every screen** (`src/ui/storybox.js`): folded to a pill in the corner (under End Round in a mission), it opens to a box to type into at any time. What is kept goes to the canon notes as before (`where: 'story:box'`), and in a mission it is also the round's line of story for the pilot in view (`T.addNote`), so the chronicle tells it. It replaces the ✎ line-of-story box in the mission's top bar.
+- **Questions only when a player opts in** (“Ask me questions”, in the box, in Settings and on the Canon page: one switch, off at first). The box notices moments as they happen (`src/engine/storybox.js`): a pilot on the brink (down to a fifth of their vitality), down, back up; a play the world itself remarked on (the lines the ✦ combo marks read), a crowd felled at once, an elite or the Heart brought down, a huge blow; a win by a thread, a mission lost, a mission without a scratch. Asked, it picks the most interesting and most personal question: the most dramatic and newest moment, about the pilot answered about most; a moment about a pilot you have answered about comes with your answer quoted back; a name your answer brought in comes back as its own question; an answer is carried on a few times (*What happened next?*). *Another question* passes one by.
+- **Kept on the device**: `localStorage` `tumult_v2_story` (the moments, the answers, the switch). Nothing changes in play, and no save changes.
 
 ## 2.149.1 — 2026-12-03 — Play data reaches the analytics console
 

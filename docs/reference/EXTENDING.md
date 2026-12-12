@@ -57,9 +57,14 @@ Add a bestiary entry in `T.ENEMIES` (hp/dmg arrays by tier, speed, shield, hidde
 
 Add a generator to `T.MISSIONS`: build a board with `boardFor(rng, page, cols, rows)` (the atlas page it is played on, or a grid when there is none; + `addHeight`), place things by their space names through `b.at['c,r']` (column A–E = 0–4, row 1–3 = 0–2), place `starts`, `enemies`, special nodes (`objective`, `spawn`, `hazard`), and return `{board, starts, enemies, objective, clock, spawns, hazardSpread, bonus}`. The entry itself also needs `title` (an array of names to pick from — `T.launchMission` throws without it) and `blurb`. Objective kinds the engine resolves: `hold`, `vault` (+lever/ramp), `find` (caches), `valve`, `kill`. New kinds need a branch in `doInteract`/`roundEnd`/`checkEnd`. Then add the archetype to `genTideMap`'s row tables, to the UI's `NODE_ICON/NODE_NAME`, and to `ARCHETYPES` in `tools/harness.js` so the simulators and tests cover it.
 
-## Adding a clade instinct
+## Adding a clade's action and passive
 
-An instinct (2.121) is one always-on rule a clade brings to every pilot of it: an entry in `T.INSTINCTS` (`src/data/instincts.js`) with a `hook` from `T.BOON_HOOKS`, its `val`, and the sentence a player reads. `T.boonVals` reads gear, boons and instincts alike, so a new instinct on an existing hook needs no engine code. Keep it small and a twist on a keyword: no instinct may be what a mission needs.
+Every clade other than human brings two things to a pilot of it (2.151), both in `src/data/instincts.js`:
+
+- **Its passive** (the instinct, ✦): one always-on rule, an entry in `T.INSTINCTS` with a `hook` from `T.BOON_HOOKS`, its `val`, the sentence a player reads (`txt`) and the short line the log prints when it acts (`does`). `T.boonVals` reads gear, boons and instincts alike, so a new passive on an existing hook needs no engine code. The hooks added for clades in 2.151 are `forceBonus`, `healBonus`, `woundBonus`, `climb` and `hiddenStart`. A hook's site calls `instinctActs` so the passive announces itself.
+- **Its action**: an extension of a basic action only that animal has, pushed into `T.BASIC` with `clade` (only a pilot of that clade may take it) and `once: true` (once a round, kept in `h.roundFlags.used`). It uses the same verb recipes as a card face, with an AP cost and optionally an element (`el`) to channel. `T.cladeAction(clade)` finds it; the mission screen lists it under the clade's own heading, after Human's basics.
+
+Keep both small and a twist on a keyword: neither may be what a mission needs.
 
 ## Adding gear and events
 
