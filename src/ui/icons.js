@@ -526,7 +526,7 @@
       'lobster',
       'mantis_shrimp',
     ],
-    ['beetle', 'butterfly', 'firefly', 'mantis', 'scorpion', 'wolf', 'raccoon'],
+    ['beetle', 'butterfly', 'firefly', 'mantis', 'scorpion', 'wolf', 'raccoon', 'kestrel'],
   ];
   const PORTRAIT = {};
   U.PORTRAIT_SHEETS.forEach((ids, s) => ids.forEach((id, i) => (PORTRAIT[id] = { sheet: s + 1, i, n: ids.length })));

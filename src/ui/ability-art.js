@@ -129,7 +129,8 @@
     ['sco_pincers.P', 'sco_pincers.E', 'sco_sense.P', 'sco_sense.E', 'sco_sting.E'],
     ['wol_relay.P', 'wol_relay.E', 'wol_test.P', 'wol_test.E', 'wol_scent.P', 'wol_scent.E', 'wol_harry.P', 'wol_harry.E', 'wol_pair.P'],
     ['wol_pair.E', 'rac_paws.P', 'rac_paws.E', 'rac_latch.P', 'rac_latch.E', 'rac_mask.P', 'rac_mask.E', 'rac_hands.P', 'rac_hands.E'],
-    ['rac_wash.P', 'rac_wash.E', 'rac_climb.P', 'rac_climb.E'],
+    ['rac_wash.P', 'rac_wash.E', 'rac_climb.P', 'rac_climb.E', 'kes_fierce.P', 'kes_fierce.E', 'kes_hover.P', 'kes_hover.E', 'kes_ledge.P'],
+    ['kes_ledge.E', 'kes_notch.P', 'kes_notch.E', 'kes_trail.P', 'kes_trail.E'],
   ];
   const AT = {};
   U.ABILITY_SHEETS.forEach((keys, s) => keys.forEach((k, i) => (AT[k] = { sheet: s + 1, i })));
