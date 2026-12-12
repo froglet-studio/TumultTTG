@@ -22,7 +22,7 @@
     version: '2.152.0',
     items: [
       {
-        text: "Each pilot's actions are now listed by clade, beside the hand: Human holds the basics anyone can take (steps, Strike, Brace, Shove, Interact, Rally, channels), and each of the pilot's other two clades has its own section with one action of its own, once a round (a cheetah Dashes, an eel Jolts, a wolf Harries, an otter Cracks Open), and its passive, always on (✦, hover it). All 87 clades have both now. When a passive changes what happens, its name floats over the pilot and the log says so. Resonance is gone: nothing to track in the air.",
+        text: "Each pilot's actions are now listed by clade, beside the hand: Human holds the basics anyone can take (steps, Strike, Brace, Shove, Interact, Rally, channels), and each of the pilot's other two clades has its own section with one action of its own, once a round (a cheetah Dashes, an eel Jolts, a wolf Harries, an otter Cracks Open), and its passive, always on (✦, hover it). All 88 clades have both now. When a passive changes what happens, its name floats over the pilot and the log says so. Resonance is gone: nothing to track in the air.",
         cards: [],
       },
       {
