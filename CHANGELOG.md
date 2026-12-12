@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.150.0 — 2026-12-12 — Instincts and Resonance show when they act
+
+Garrett watched a game on the website and saw neither. Both were in play, but silently: an instinct changed a number and said nothing, and Resonance showed only as a pill in the top bar.
+
+- **Instincts speak up.** When a clade's instinct changes what happens, the log says so ("✦ Nedira's Spines: adds 1 to the Thorns.") and its name floats over the pilot. Each instinct has a short `does` line for this (`src/data/instincts.js`). Gear on the same hook stays quiet.
+- **Instincts by name.** A pilot's instincts are named beside it in the mission (✦ Spines · Shell), not just a ✦ with a hover tip.
+- **Resonance shows on the cards.** A face that draws on an element in the air wears ≋ in its element's colour: dim while that element is not up, lit while it is. When a face draws, the log says "≋ Resonance: …" and the element floats over the pilot. The pill in the top bar glows.
+- Instincts still cover only the twelve clades of the pre-made pilots.
+- No rules changed, so no balance run. No save change.
+
 ## 2.149.1 — 2026-12-03 — Play data reaches the analytics console
 
 - **The web version sends its anonymous play data to Froglet Analytics itself** (Shombith, 2026-12-03: "I want the froglet analytics to do both, a simple switch ... from cosmic shore to tumult"). It sent to a second server at `tumult-analytics.130-210-34-146.sslip.io` that was never set up, so no play data arrived. It now sends to `analytics.130-210-34-146.sslip.io`, which keeps Tumult apart from Cosmic Shore by its key, and the console's Cosmic Shore / Tumult switch shows it (`docs/analytics/ingest.json`, `docs/reference/ANALYTICS.md`).

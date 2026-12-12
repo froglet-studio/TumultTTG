@@ -19,8 +19,12 @@
    * `cards` names the trait cards a note is about; the panel says which pre-made hero carries them.
    */
   const NOTES = {
-    version: '2.149.1',
+    version: '2.150.0',
     items: [
+      {
+        text: "Instincts and Resonance now show when they act. A pilot's instincts are named beside it (✦), and when one changes what happens its name floats over the pilot and the log says what it did. A face that draws on an element in the air wears ≋, lit while that element is up; when it draws, the element floats over the pilot. Did you notice them this time? Did they change how you planned a turn? (Only the six pre-made pilots' clades have instincts so far.)",
+        cards: ['oct_jet', 'heh_burst', 'msh_punch', 'rav_carrion'],
+      },
       {
         text: 'Every pilot Cosmic Shore has painted can be flown now: 108 more paintings came over, so a pilot you draft whose two clades match one of them wears that painting, either way round. Try a mantis shrimp and cheetah (Isoro Driftmore). Does the pilot you make look like the one you meant?',
       },

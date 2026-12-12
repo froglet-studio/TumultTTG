@@ -30,6 +30,10 @@ test('resonance: Recoil Slam draws on Charge in the air to Anchor, and spends it
   assert.ok(s.adj.states.Anchored, 'Anchored, from the Charge in the air');
   assert.equal(s.m.air.C, 0, 'the Charge is spent');
   assert.equal(s.m.air.M, 2, 'and the face leaves its own Mass');
+  assert.ok(
+    s.m.fx.some((f) => f.t === 'resonance' && f.el === 'C' && f.ent === s.h.uid),
+    'the draw shows over the pilot (2.150)',
+  );
 
   const t = H.arena('oct_jet', { up: [1, 1] });
   sturdy(t.adj);

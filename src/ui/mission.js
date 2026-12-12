@@ -1202,7 +1202,13 @@
           const f = c[fk];
           const elt = f.elt || c.el;
           const cost = `${f.ap}AP${f.el ? ' +' + f.el + '<span style="color:' + EL[elt].color + '">◆</span>' : ''}${f.cd ? ' cd' + f.cd : ''}`;
-          const body = `<span class="fic" style="color:${T.isEthFace(fk) ? EL[elt].color : 'var(--txt)'}">${U.icFace(f, c.el)}</span><span>${esc(f.n)}</span><span class="fcost">${cost}</span>`;
+          // Resonance (2.150): a face that draws on an element in the air wears ≋, lit while that element is up
+          const airFx = (f.fx || []).find((x) => x.ifAir);
+          const lit = airFx && T.inAir(m, airFx.ifAir);
+          const reso = airFx
+            ? `<span class="reso${lit ? ' lit' : ''}" style="--c:${EL[airFx.ifAir].color}">≋</span>`
+            : '';
+          const body = `<span class="fic" style="color:${T.isEthFace(fk) ? EL[elt].color : 'var(--txt)'}">${U.icFace(f, c.el)}</span><span>${esc(f.n)}</span>${reso}<span class="fcost">${cost}</span>`;
           const tip = U.faceTipHTML(c, fk, P, E).replace(/"/g, '&quot;');
           // a card on the track still reads in full: its faces stay at full strength, only not pressable
           if (onTrack)
@@ -1245,7 +1251,15 @@
     const inst = T.instinctsOf(h)
       .map((x) => `✦ ${x.name}: ${x.txt}`)
       .join(' · ');
-    const head = `<div class="hh">${U.portrait(h, 'md')}<span class="nm"${inst ? ` data-tip="${esc(inst)}"` : ''}>${esc(h.name)}${inst ? ' <small class="dim">✦</small>' : ''}</span>${U.seatTag ? U.seatTag(i) : ''}<span class="tt">${esc(h.title)}</span><span class="hp">${h.downed ? 'DOWNED' : h.hp + '/' + h.maxHp}${heading(i)}</span></div>
+    const head = `<div class="hh">${U.portrait(h, 'md')}<span class="nm"${inst ? ` data-tip="${esc(inst)}"` : ''}>${esc(h.name)}${
+      inst
+        ? ` <small class="inst">✦ ${esc(
+            T.instinctsOf(h)
+              .map((x) => x.name)
+              .join(' · '),
+          )}</small>`
+        : ''
+    }</span>${U.seatTag ? U.seatTag(i) : ''}<span class="tt">${esc(h.title)}</span><span class="hp">${h.downed ? 'DOWNED' : h.hp + '/' + h.maxHp}${heading(i)}</span></div>
       <div class="hpbar" style="margin-top:4px"><i style="width:${(100 * Math.max(0, h.hp)) / h.maxHp}%"></i></div>
       <div class="states">${T.petsOf(m, h)
         .concat((m.pets || []).filter((p) => p.dead && p.owner === h.uid))
@@ -2376,6 +2390,14 @@
           break;
         case 'heal':
           if (node != null && f.amount > 0) floater(node, '+' + f.amount, 'heal', delay);
+          delay += 120;
+          break;
+        case 'instinct':
+          if (node != null) floater(node, '✦ ' + f.name, 'instinct', delay);
+          delay += 120;
+          break;
+        case 'resonance':
+          if (node != null) floater(node, '≋ ' + T.ETHERIONS[f.el].name, 'air', delay);
           delay += 120;
           break;
         case 'shielded':

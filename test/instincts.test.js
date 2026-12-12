@@ -43,3 +43,22 @@ test('instincts: Spines adds 1 to every Thorns its pilot gains', () => {
   T.runEffects(m, h, [{ v: 'thorns', val: 2, dur: 1 }], { P: 0, E: 0 });
   assert.equal(h.states.Thorns.v, 3, 'with it');
 });
+
+test('instincts are seen when they act: a log line and a floating name over the pilot (2.150)', () => {
+  const { m, h } = H.arena('heh_spines', { up: [1, 1] });
+  h.species = ['human', 'hedgehog', 'eel'];
+  m.fx = [];
+  const before = m.log.length;
+  T.runEffects(m, h, [{ v: 'thorns', val: 2, dur: 1 }], { P: 0, E: 0 });
+  assert.ok(m.log.slice(before).some((l) => /✦ .*Spines: adds 1 to the Thorns/.test(l.text)));
+  assert.ok(m.fx.some((f) => f.t === 'instinct' && f.ent === h.uid && f.name === 'Spines'));
+  // a pilot without the instinct says nothing
+  h.species = ['human', 'owl', 'eel'];
+  const n = m.log.length;
+  T.runEffects(m, h, [{ v: 'thorns', val: 2, dur: 1 }], { P: 0, E: 0 });
+  assert.ok(!m.log.slice(n).some((l) => l.text.includes('✦')));
+});
+
+test('instincts: every one says what it does when it acts', () => {
+  for (const [id, x] of Object.entries(T.INSTINCTS)) assert.ok(x.does && !/\.$/.test(x.does), id);
+});

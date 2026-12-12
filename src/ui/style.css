@@ -1812,6 +1812,39 @@ button:disabled .acost {
   color: #aab;
   font-size: 12px;
 }
+/* a pilot's instincts beside its name (2.150) */
+.nm .inst {
+  color: #ffd98a;
+  font-weight: 400;
+  font-size: 11px;
+}
+/* an instinct acting, and an element drawn from the air (2.150) */
+.floater.instinct {
+  color: #ffd98a;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.floater.air {
+  color: #b9a6ff;
+  font-size: 13px;
+  white-space: nowrap;
+}
+/* Resonance: the elements in the air, and the faces that draw on them */
+.pill.air-pill {
+  border-color: #b9a6ff;
+  color: #d9ceff;
+  box-shadow: 0 0 8px rgba(185, 166, 255, 0.45);
+}
+.fbtn .reso {
+  color: var(--c, #b9a6ff);
+  opacity: 0.45;
+  font-weight: 700;
+  margin-left: 2px;
+}
+.fbtn .reso.lit {
+  opacity: 1;
+  text-shadow: 0 0 6px var(--c, #b9a6ff);
+}
 @keyframes float {
   0% {
     opacity: 0;
