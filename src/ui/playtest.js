@@ -640,7 +640,7 @@
     return `${when} · ${r.type} t${r.tier} · seed ${r.seed} · ${r.squad.join(' + ')} · ${kit} · ${r.won ? 'WON' : 'LOST'} in ${r.rounds} rounds · hp ${r.hp.join(', ')} · ${r.kills} kills · bonus ${r.bonus} · faces P ${r.P} / E ${r.E} (${r.E0} at E 0)${r.play ? ' · ' + r.play : r.minE != null ? ' · rule E≥' + r.minE : ''} · v${r.v}`;
   }
   function reportText() {
-    const out = [`TUMULT playtest report — build ${T.BUILD.version}`, 'Rounds with friends: ' + roundsText()];
+    const out = [`WINDRIFT playtest report — build ${T.BUILD.version}`, 'Rounds with friends: ' + roundsText()];
     const run = U.run;
     const m = run && run.mission;
     if (m && (U.screen === 'mission' || !m.over)) {

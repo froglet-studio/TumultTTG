@@ -4,7 +4,7 @@ You do not need to write code to help. The most useful contributions right now, 
 
 - **Play it and say what happened.** A short playtest note (template below) is worth more than a long opinion. The playtest build (`npm run build:playtest`) starts any mission from a seed and writes a report you can paste under your note.
 - **Propose abilities, missions and boards** that fit the rules in [`docs/design/00-pillars.md`](docs/design/00-pillars.md).
-- **Write.** Event text, mission briefings, clade taglines and card flavour all live in plain data files.
+- **Write.** Event text, mission briefings, clade taglines and card flavour all live in plain data files. Story text is welcome as a proposal: the Hypersea's canon is Froglet's, and words become canon only through Froglet's canon gates, after you have agreed to the canon contributor terms (being prepared). Until then a proposal may inspire canon but is not copied into it. Your own fan works stay yours to share either way.
 - **Draw.** The art direction, and a proposed pipeline for dropping in finished art, are described in [`docs/design/07-art-and-ux.md`](docs/design/07-art-and-ux.md).
 - **Build.** Pick an item from [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
@@ -13,8 +13,8 @@ You do not need to write code to help. The most useful contributions right now, 
 Install [Node.js](https://nodejs.org) 22 or newer, then:
 
 ```
-git clone https://github.com/froglet-studio/TumultTTG.git
-cd TumultTTG
+git clone https://github.com/froglet-studio/Windrift.git
+cd Windrift
 npm install
 npm run dev          # http://localhost:5173
 ```

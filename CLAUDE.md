@@ -1,6 +1,8 @@
 # Tumult — working notes for Claude Code
 
-Tumult is a tabletop RPG crossed with a board game, playable in a browser. It has two jobs, and both matter in every decision:
+**Froglet's first rule (LOCKED, Garrett, 2026-12-12; outranks everything in this file):** the canon of the Hypersea is Froglet's. Code is open (MIT), fan works are welcome and their makers never need to fear trouble, but the Hypersea's story, world, characters, names and marks are Froglet's alone: never put them under an open license (no Creative Commons, no CC0, no MIT on lore), keep unreleased canon out of this public repo, and remember that nothing a player, tester or session writes is canon until Froglet's final canon gate says so. Full text, said once for every Froglet repo: [Cosmic Shore `Docs/Canon/OWNERSHIP.md`](https://github.com/froglet-studio/Cosmic-Shore/blob/bleeding-edge/Docs/Canon/OWNERSHIP.md). When a change would break it, stop and ask Garrett.
+
+Tumult is a tabletop RPG crossed with a board game, playable in a browser. Its players know it as **Windrift** (Garrett, 2026-12-12); Tumult is the world it is set on. Player-facing text names the game Windrift, and so does the repository, `froglet-studio/Windrift` (renamed from TumultTTG, Garrett, 2026-12-12); the code, file names and storage keys keep `tumult`. It has two jobs, and both matter in every decision:
 
 1. **Be a good game** — fun to replay, at a table or on a screen.
 2. **Be a character workshop** — playing it should help Froglet create and understand its pilots and their backstories.
@@ -125,6 +127,7 @@ Litmus test for any new card, gear, enemy or mission: *can you describe it witho
 
 Run like Cosmic Shore (Garrett, 2026-11-11): open by default, with the same security rules.
 
+- The canon is Froglet's (the first rule, top of this file): the MIT license covers code only; story, world, characters, names and marks are all rights reserved, and `README.md` says so.
 - No secrets: no keys, tokens, passwords, signing material or `.env` files. `.gitignore` blocks the common ones; never force-add past it.
 - Changes under `.github/` need a code owner's review (`.github/CODEOWNERS`). Keep workflow tokens read-only unless a job needs more, give extra permissions to that job alone, and pin third-party actions to a commit SHA with the version in a comment.
 - No internal material: no links to or text pasted from Froglet's internal notes, no unreleased story beats or named canon characters, no business or schedule details, no personal data. Summarise only what the game needs — `docs/LORE.md` is the working subset.

@@ -170,7 +170,7 @@ export function build({ playtest = false, fragment = false } = {}) {
   // Function replacers: the sources contain "$" sequences that String.replace would otherwise interpret.
   const html = read(fragment ? 'fragment.template.html' : 'index.template.html')
     .replace('__VERSION__', () => s.pkg.version)
-    .replace('__TITLE__', () => (playtest ? 'Tumult Playtest' : 'TUMULT'))
+    .replace('__TITLE__', () => (playtest ? 'Windrift Playtest' : 'WINDRIFT'))
     .replace('/*__CSS__*/', () => css)
     .replace('/*__JS__*/', () => js);
   return { html, js, beside };
@@ -228,7 +228,7 @@ export function buildWeb({ playtest = false } = {}) {
   const version = createHash('sha256').update(core.join('|')).digest('hex').slice(0, 10);
   const html = read('web/index.template.html')
     .replace('__VERSION__', () => s.pkg.version)
-    .replace('__TITLE__', () => (playtest ? 'Tumult Playtest' : 'Tumult'))
+    .replace('__TITLE__', () => (playtest ? 'Windrift Playtest' : 'Windrift'))
     .replace(
       '<!--__HEAD__-->',
       () =>

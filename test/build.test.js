@@ -31,10 +31,10 @@ test('build variants: the playtest panel is only in the playtest build; the frag
     assert.ok(!plain.html.includes(`───── ${rel} ─────`), `${rel} leaked into the ordinary build`);
     for (const b of [playtest, fragment]) assert.ok(b.html.includes(`───── ${rel} ─────`), `${rel} is missing`);
   }
-  assert.match(plain.html, /<title>TUMULT<\/title>/);
-  assert.match(playtest.html, /^<!doctype html>[^]*<title>Tumult Playtest<\/title>/);
+  assert.match(plain.html, /<title>WINDRIFT<\/title>/);
+  assert.match(playtest.html, /^<!doctype html>[^]*<title>Windrift Playtest<\/title>/);
   // a host page supplies the wrapper: the fragment is a title, a style, the mount point and the script
-  assert.ok(fragment.html.startsWith('<title>Tumult Playtest</title>'));
+  assert.ok(fragment.html.startsWith('<title>Windrift Playtest</title>'));
   assert.doesNotMatch(fragment.html, /<!doctype|<(html|head|body)[\s>]/i);
   assert.match(fragment.html, /<div id="app"><\/div>/);
   for (const b of [plain, playtest, fragment]) {

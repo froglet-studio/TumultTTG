@@ -229,7 +229,7 @@
       ([, l], i) => `<li class="${i === at ? 'on' : i < at ? 'done' : ''}"><i>${i + 1}</i><span>${l}</span></li>`,
     ).join('');
     const pp = STEPS.map((s, i) => `<li class="${i === at ? 'on' : i < at ? 'done' : ''}"></li>`).join('');
-    return `<header class="dr-top"><span class="dr-brand">TUMULT</span><span class="dr-brand2">THE DRAFT</span><nav class="dr-seats" aria-label="Squad">${seats.join('')}</nav><ol class="dr-prog">${prog}</ol><ol class="dr-pprog" aria-hidden="true">${pp}</ol><span class="dr-tools"><button class="dr-ib" data-act="toggleSound" aria-label="Sound">${U.sound ? '🔊' : '🔇'}</button><button class="dr-ib" data-act="help" aria-label="Help">?</button></span></header>`;
+    return `<header class="dr-top"><span class="dr-brand">WINDRIFT</span><span class="dr-brand2">THE DRAFT</span><nav class="dr-seats" aria-label="Squad">${seats.join('')}</nav><ol class="dr-prog">${prog}</ol><ol class="dr-pprog" aria-hidden="true">${pp}</ol><span class="dr-tools"><button class="dr-ib" data-act="toggleSound" aria-label="Sound">${U.sound ? '🔊' : '🔇'}</button><button class="dr-ib" data-act="help" aria-label="Help">?</button></span></header>`;
   }
 
   /* ── step 1: how to build this pilot ── */

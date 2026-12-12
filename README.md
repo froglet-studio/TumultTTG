@@ -1,6 +1,6 @@
-# Tumult
+# Windrift
 
-A character-driven tabletop game about completing missions on Tumult — a tabletop RPG crossed with a board game, playable in a browser today.
+**Windrift** (until December 2026 just "Tumult") is a character-driven tabletop game about completing missions on Tumult, the world — a tabletop RPG crossed with a board game, playable in a browser today.
 
 You command a small squad. Each member is human plus two other bloodlines, and every trait they carry is a two-faced card: a cheap **Physical** face that hits harder as you train it, and an **Ethereal** face that spends an etherion to do what bodies cannot. You roll three dice a turn from a pool of fifteen, cards cool down on a six-column track, and enemies show you what they are about to do before you act — so every round is a small puzzle with more than one answer.
 
@@ -70,3 +70,5 @@ Designers, writers, artists and programmers are all welcome — see [`CONTRIBUTI
 ## Copyright and License
 
 Copyright 2026 Froglet Inc. Code released under the [MIT](LICENSE) license.
+
+**The story is Froglet's.** The MIT license covers the code. The Hypersea's story, history, world, places, creatures, characters, names and logos are © Froglet Inc., all rights reserved, and are not licensed by this repository. Fan art, fiction, videos, homebrew and mods are welcome: make them, share them, and don't worry. They are yours, and they are not canon; only Froglet decides what is canon. Third-party assets (such as Cosmic Shore's music) keep their own licenses. Details: [Froglet's canon rule](https://github.com/froglet-studio/Cosmic-Shore/blob/bleeding-edge/Docs/Canon/OWNERSHIP.md).

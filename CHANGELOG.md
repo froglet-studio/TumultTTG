@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — the game is called Windrift
+
+Garrett, 2026-12-12: the turn-based game is now **Windrift**. Tumult stays the name of the world it is set on (and of this repository, its code and its storage keys).
+
+- The title, the logos on Home, the app bar, the draft and the mission screens, the page title, the boot screen and the playtest report say Windrift. Lines about the world ("across Tumult by land, sea and air", "Atlas of Tumult") are unchanged.
+- No rule, card, balance or save change. Built files keep their names (`dist/TUMULT.html`), and the web version keeps its address (`/tumult/play/`).
+- The repository is now `froglet-studio/Windrift` (it was `froglet-studio/TumultTTG`; GitHub forwards the old address). `package.json`, CONTRIBUTING and the hosting docs point at the new name; the live page, the previews and the game server keep their addresses.
+
 ## 2.151.0 — 2026-12-12 — Actions by clade; Resonance is gone
 
 Garrett, 2026-12-12: "lets put the basic actions that use ap elements etc. under human, and then have two more sections in the same region for the other two clades, so they add to the list of anytime actions. and you can put passives there too. resonance is not fun to track and not in line with our lore and mechanics. lets remove it." Then: "instincts should be an extension of the basic actions that are unique to that species … do this for all species … and include passives".

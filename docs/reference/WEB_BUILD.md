@@ -37,7 +37,7 @@ npm run dev:web                   http://localhost:5173, the web version as Page
 Addresses, workflows and the admin setup are in `HOSTING.md`. In short:
 
 - **Pull requests and `bleeding-edge`:** `.github/workflows/preview.yml` deploys `dist/web` to the Cloudflare Pages project `tumult` (`bleeding-edge` at tumult.pages.dev, each pull request at its branch's address, linked on the PR). It needs the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; until they exist it builds and skips the deploy.
-- **`main`:** `.github/workflows/site.yml` copies `dist/web` into the Froglet website's `tumult/play/` folder on every push, and GitHub Pages serves it at www.froglet.games/tumult/play/. `pages.yml` is a manual fallback at froglet-studio.github.io/TumultTTG/.
+- **`main`:** `.github/workflows/site.yml` copies `dist/web` into the Froglet website's `tumult/play/` folder on every push, and GitHub Pages serves it at www.froglet.games/tumult/play/. `pages.yml` is a manual fallback at froglet-studio.github.io/Windrift/.
 - **`development`:** `.github/workflows/playtest.yml` builds the playtest file; a Claude session puts it on the claude.ai page with `/playtest-publish`.
 
 ## The backend seam
