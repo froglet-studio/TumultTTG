@@ -2,6 +2,8 @@
 
 Playing the web game helps write the world (Garrett, 2026-11-13). The game asks for a little flavour at natural pauses and lets a player correct what it shows; every answer becomes a **canon record** for the lore lead to approve. The table-top edition does not do this: it is the web version's own job.
 
+Every record is a **proposal**. The canon of the Hypersea is Froglet's (Garrett, 2026-12-12, [Froglet's first rule](https://github.com/froglet-studio/Cosmic-Shore/blob/bleeding-edge/Docs/Canon/OWNERSHIP.md)): only Froglet's final canon gate makes canon, and the lore lead's approval here is that gate in small. Before a player's own words can be copied into canon, the player must have agreed to the canon contributor terms, which counsel is preparing; until then an approved record may inspire Froglet's canon text but is not copied in as written. Showing those terms once before a player's first note is the next step for this feature.
+
 Nothing here changes the rules. Answering, skipping or correcting never costs or pays anything in play.
 
 ## What players can say
