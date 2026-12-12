@@ -755,18 +755,18 @@ test('online: a player writes a line of story while another takes their turn', {
   const { A, B } = await toGuestTurn(db);
   assert.equal(A.T.turnSeat(A.U.run), 1, "the guest's turn");
   A.U.updateMission();
-  const box = A.d.getElementById('turnNote');
-  assert.ok(box, 'the host still has the story box');
-  box.value = 'Cavitt watches the ledge while Bo climbs.';
-  box.dispatchEvent(new A.w.Event('input', { bubbles: true }));
-  box.dispatchEvent(new A.w.Event('change', { bubbles: true }));
+  const keep = (S, text) => {
+    const click = (sel) => S.d.querySelector(sel).dispatchEvent(new S.w.MouseEvent('click', { bubbles: true }));
+    if (S.d.querySelector('#storydock .sd-panel').hidden) click('[data-act="storyOpen"]');
+    S.d.getElementById('storyText').value = text;
+    click('[data-act="storyKeep"]');
+  };
+  assert.ok(A.d.getElementById('storydock'), 'the host still has the story box');
+  keep(A, 'Cavitt watches the ledge while Bo climbs.');
   assert.ok(A.T.notesOf(A.U.run.mission).some((n) => n.hero === 0 && /watches the ledge/.test(n.text)));
   // and the guest, its turn ended, writes one while the round goes on elsewhere
-  await until(() => B.d.getElementById('turnNote'), "the guest's story box");
-  const gb = B.d.getElementById('turnNote');
-  gb.value = 'Bo hums to the rope.';
-  gb.dispatchEvent(new B.w.Event('input', { bubbles: true }));
-  gb.dispatchEvent(new B.w.Event('change', { bubbles: true }));
+  await until(() => B.d.getElementById('storydock'), "the guest's story box");
+  keep(B, 'Bo hums to the rope.');
   await until(
     () => A.T.notesOf(A.U.run.mission).some((n) => n.hero === 1 && /hums/.test(n.text)),
     "the guest's line on the host",

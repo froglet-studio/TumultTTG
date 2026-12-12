@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.150.0 — 2026-12-12 — The story box
+
+Garrett, 2026-12-12: "remove all times where the game gates you behind superfluous story questions. still accept them all the time with a static story box for adding story. and have that box ask a question if players opt in … so players can freely type, opt into questions, or ignore it all together … the new questions should be based on the previous answers, so the players answers matter the more they answer."
+
+- **Nothing waits on a story question.** The draft's question about the pilot, the place and moment questions on the mission-over panel, and Make a pilot's *three questions* step are gone; Make a pilot goes Clades, Name, Reveal.
+- **A story box on every screen** (`src/ui/storybox.js`): folded to a pill in the corner (under End Round in a mission), it opens to a box to type into at any time. What is kept goes to the canon notes as before (`where: 'story:box'`), and in a mission it is also the round's line of story for the pilot in view (`T.addNote`), so the chronicle tells it. It replaces the ✎ line-of-story box in the mission's top bar.
+- **Questions only when a player opts in** (“Ask me questions”, in the box, in Settings and on the Canon page: one switch, off at first). The box notices moments as they happen (`src/engine/storybox.js`): a pilot on the brink (down to a fifth of their vitality), down, back up; a play the world itself remarked on (the lines the ✦ combo marks read), a crowd felled at once, an elite or the Heart brought down, a huge blow; a win by a thread, a mission lost, a mission without a scratch. Asked, it picks the most interesting and most personal question: the most dramatic and newest moment, about the pilot answered about most; a moment about a pilot you have answered about comes with your answer quoted back; a name your answer brought in comes back as its own question; an answer is carried on a few times (*What happened next?*). *Another question* passes one by.
+- **Kept on the device**: `localStorage` `tumult_v2_story` (the moments, the answers, the switch). Nothing changes in play, and no save changes.
+
 ## 2.149.1 — 2026-12-03 — Play data reaches the analytics console
 
 - **The web version sends its anonymous play data to Froglet Analytics itself** (Shombith, 2026-12-03: "I want the froglet analytics to do both, a simple switch ... from cosmic shore to tumult"). It sent to a second server at `tumult-analytics.130-210-34-146.sslip.io` that was never set up, so no play data arrived. It now sends to `analytics.130-210-34-146.sslip.io`, which keeps Tumult apart from Cosmic Shore by its key, and the console's Cosmic Shore / Tumult switch shows it (`docs/analytics/ingest.json`, `docs/reference/ANALYTICS.md`).
