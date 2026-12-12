@@ -243,6 +243,8 @@ function createHarness(T = loadTumult()) {
     run.crystals = 20;
     T.launchMission(run, archetype, tier, page);
     const m = run.mission;
+    // a controlled start: no clade instinct has hidden the tester before the test begins
+    delete h.states.Hidden;
     h.held = ['AP', 'AP', 'AP', 'AP', 'AP', 'O', 'O', 'O', 'M', 'C', 'S', 'T'];
     h.pool = T.RULES.POOL - h.held.length;
     // the buddy stands two steps off, so the tester keeps room to step even on a narrow edge of a page

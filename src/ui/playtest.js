@@ -19,8 +19,12 @@
    * `cards` names the trait cards a note is about; the panel says which pre-made hero carries them.
    */
   const NOTES = {
-    version: '2.151.0',
+    version: '2.152.0',
     items: [
+      {
+        text: "Each pilot's actions are now listed by clade, beside the hand: Human holds the basics anyone can take (steps, Strike, Brace, Shove, Interact, Rally, channels), and each of the pilot's other two clades has its own section with one action of its own, once a round (a cheetah Dashes, an eel Jolts, a wolf Harries, an otter Cracks Open), and its passive, always on (✦, hover it). All 88 clades have both now. When a passive changes what happens, its name floats over the pilot and the log says so. Resonance is gone: nothing to track in the air.",
+        cards: [],
+      },
       {
         text: 'A new clade: the Kestrel, a small falcon that hangs still on the wind. Windhover lets it Hover and see; Vole Trails Reveals any foe and Marks everything near in ultraviolet; Tomial Tooth finishes a foe left low; Small and Fierce harries foes of any size; Cliff Ledge climbs up to heal and Haste. It shares Keen Sight and Stoop with the hawk and eagle as a fellow bird of prey. Draft one, or make a pilot with it: does it play like a hoverer and a finisher?',
         cards: ['kes_hover', 'kes_notch'],

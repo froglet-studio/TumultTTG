@@ -22,7 +22,7 @@ The rules this checks:
 | 2 · no gates | OK — no mission type collapses when one family of answers is removed (boss t3 cannot be judged — the baseline is too low); but with no cards at all, missions whose objective is a kill are all but unwinnable |
 | 3 · no hard counters | OK — no narrow face settles a mission on its own |
 | 4 · staple or flexible tool | 1031 staples, 59 tools, **0 narrow** |
-| what was played | the look-ahead player can play all 1090 faces; 21 it held and never played, and 23 it played almost only in one mission type |
+| what was played | the look-ahead player can play all 1090 faces; 27 it held and never played, and 16 it played almost only in one mission type |
 
 ## The ten problems, and how many faces answer each
 
@@ -47,18 +47,18 @@ Win rate of two random legal heroes (no gear, no boons) played by the look-ahead
 
 | Squads built with… | cards left | swarm t1 | swarm t2 | vault t1 | vault t2 | hidden t1 | hidden t2 | cascade t1 | cascade t2 | salvage t1 | salvage t2 | survey t1 | survey t2 | elite t1 | elite t2 | boss t3 † | crossing t1 | crossing t2 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| any cards (baseline) | 545 | 100% | 100% | 100% | 81% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 19% | 81% | 63% |
-| no way up | 493 | 100% | 100% | 88% | 88% | 100% | 100% | 100% | 100% | 100% | 94% | 100% | 94% | 100% | 100% | 0% | 75% | 56% |
-| no shield-breakers | 508 | 100% | 100% | 88% | 81% | 100% | 100% | 100% | 100% | 100% | 94% | 100% | 100% | 100% | 100% | 13% | 69% | 38% |
-| no reveals | 452 | 100% | 94% | 81% | 94% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 19% | 69% | 56% |
-| no area damage | 511 | 100% | 100% | 100% | 81% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 94% | 100% | 100% | 19% | 81% | 56% |
-| no shields or wards | 273 | 100% | 100% | 94% | 88% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 94% | 100% | 100% | 6% | 81% | 38% |
-| no healing | 408 | 100% | 100% | 88% | 88% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 25% | 81% | 50% |
-| no movement abilities | 363 | 100% | 100% | 81% | 75% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 94% | 100% | 100% | 19% | 88% | 38% |
-| no foe control | 373 | 100% | 100% | 94% | 75% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 94% | 100% | 100% | 6% | 81% | 63% |
-| no hazard answers | 447 | 100% | 100% | 81% | 94% | 100% | 100% | 100% | 100% | 100% | 94% | 100% | 100% | 100% | 100% | 13% | 94% | 69% |
-| no dice economy | 468 | 100% | 100% | 88% | 81% | 100% | 100% | 100% | 100% | 100% | 94% | 100% | 100% | 100% | 100% | 6% | 94% | 50% |
-| no cards at all | 0 | 100% | 100% | 81% | 69% | 100% | 88% | 100% | 100% | 100% | 69% | 100% | 69% | 100% | 100% | 0% | 56% | 44% |
+| any cards (baseline) | 545 | 100% | 100% | 94% | 88% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 6% | 88% | 69% |
+| no way up | 493 | 100% | 100% | 94% | 75% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 94% | 100% | 100% | 6% | 94% | 56% |
+| no shield-breakers | 508 | 100% | 100% | 94% | 75% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 6% | 75% | 69% |
+| no reveals | 452 | 100% | 100% | 94% | 94% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 25% | 88% | 63% |
+| no area damage | 511 | 100% | 100% | 100% | 75% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 31% | 88% | 56% |
+| no shields or wards | 273 | 100% | 100% | 94% | 81% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 25% | 88% | 56% |
+| no healing | 408 | 100% | 100% | 69% | 88% | 100% | 100% | 100% | 100% | 100% | 94% | 100% | 100% | 100% | 100% | 31% | 100% | 56% |
+| no movement abilities | 363 | 100% | 100% | 94% | 69% | 100% | 100% | 100% | 100% | 100% | 94% | 100% | 100% | 100% | 100% | 13% | 88% | 63% |
+| no foe control | 373 | 100% | 100% | 94% | 81% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 13% | 88% | 69% |
+| no hazard answers | 447 | 100% | 100% | 100% | 94% | 100% | 100% | 100% | 100% | 100% | 94% | 100% | 94% | 100% | 100% | 25% | 94% | 69% |
+| no dice economy | 468 | 100% | 100% | 94% | 94% | 100% | 100% | 100% | 100% | 100% | 94% | 100% | 100% | 100% | 100% | 0% | 88% | 63% |
+| no cards at all | 0 | 100% | 100% | 75% | 94% | 100% | 100% | 100% | 100% | 100% | 100% | 94% | 88% | 100% | 94% | 0% | 75% | 50% |
 
 No mission type collapses when any one family of answers is removed — among those that can be judged. Not judged: boss t3.
 
@@ -91,59 +91,58 @@ Every effect on the face has a condition (`ifAnchored`, `ifOnHazard`, …). If t
 - **Carnivorous Digestion — Digest (Phys)** `fly_digest.P` — Feed: melee 1 — or, if it is Anchored, 3 true damage and heal 1.
 - **Radiotrophic Resilience — Thrive (Phys)** `cor_radio.P` — Thrive on hazard: heal 3 and mint 1 AP if you stand in a hazard (else heal 1).
 
-### Never played (21)
+### Never played (27)
 
 The look-ahead player held these faces in at least 8 missions and never found them the best thing to do. Either the face is weak for its cost, or what it sets up pays off later than the one round the player looks ahead.
 
 - **Tool Use — Improvise (Phys)** `hum_tool.P` — Your next strike this turn deals +2. *(held in 204 missions)*
-- **Burrowing — Dig (Phys)** `jer_burrow.P` — Dig in: Hidden 1 and Shield 1. *(held in 9 missions)*
+- **Burrowing — Phase-tunnel (Eth)** `jer_burrow.E` — Tunnel through anything to a node within 4 and surface Hidden 1. *(held in 8 missions)*
+- **Metabolic Torpor — Low Power (Phys)** `jer_torpor.P` — Heal 3 and go still (no further actions with this hero this turn). *(held in 9 missions)*
 - **Molt — Shed (Phys)** `hop_molt.P` — Cleanse (every hold and Wound); Shield 2. *(held in 9 missions)*
 - **Neoteny — Reshape (Eth)** `axo_neoteny.E` — Grow what the moment needs for 2 rounds: strikes +2 and you may climb onto height nodes. *(held in 10 missions)*
-- **Toxic Secretion — Corrode (Eth)** `axo_toxic.E` — Melee 3, dissolve 2 of its Shield, and it is Wounded 2. *(held in 9 missions)*
+- **Toxic Secretion — Exude (Phys)** `axo_toxic.P` — Exude an irritant: melee attackers take 2 for 2 rounds. *(held in 9 missions)*
 - **Degeneration Resistance — Housekeep (Phys)** `axo_degen.P` — Cellular housekeeping: Cleanse (every hold and Wound), heal 1. *(held in 9 missions)*
 - **Snap-Trap — Set Jaws (Phys)** `fly_snap.P` — Lay a Field on an adjacent space: the first foe to enter takes 3 and is Anchored 1. *(held in 8 missions)*
-- **Sun Salute — Sunrise (Eth)** `lem_sun.E` — All heroes mint 1 AP at the start of their turns for 2 rounds. *(held in 8 missions)*
-- **Tail Signal — Wave (Phys)** `lem_tail.P` — Haste: every card on your track returns 1 column sooner, and reroll 1 banked die. *(held in 13 missions)*
+- **War Paint — Flush (Phys)** `man_paint.P` — Colours flare: adjacent foes are Weakened 1, and your next strike this turn deals +2. *(held in 9 missions)*
 - **Roar — Roar (Phys)** `tig_roar.P` — Every foe beside you is Weakened 1 this round and knocked back 1. *(held in 9 missions)*
 - **Roar — Thunder (Eth)** `tig_roar.E` — Every foe in sight is Weakened 1 for 2 rounds; all heroes' next strike deals +1. *(held in 9 missions)*
-- **Haul Out — Flop Ashore (Phys)** `wal_haul.P` — Move 2, then hold Shield 1 this round. *(held in 10 missions)*
-- **Deep Dive — Sound (Phys)** `nar_dive.P` — Move 2, Hidden 1, and your next hit this turn deals +1. *(held in 11 missions)*
+- **Brush Feint — Brush (Phys)** `fox_brush.P` — Shield: the next hit on you is 1 less, and you dodge a step from it; step 1 now. *(held in 10 missions)*
+- **Burrow In — Dig (Phys)** `bad_dig.P` — Dig in: Hidden 1 and Shield 1 this round. *(held in 8 missions)*
+- **Ruminate — Chew the Cud (Phys)** `hoof_chew.P` — Heal 1 at the start of each turn for 2 rounds, and Haste: your track returns 1 column sooner. *(held in 9 missions)*
+- **Sure Hooves — Cliff Run (Eth)** `ram_sure.E` — Spring to anywhere within 3, height included; your next hit this turn deals +2. *(held in 8 missions)*
+- **Bellow — Grunt (Phys)** `moo_bellow.P` — Every foe within 2 is Weakened 1 for 1 round. *(held in 9 missions)*
+- **Thump — Thump (Phys)** `har_thump.P` — Thump a warning: Shield: the next hit on each hero is 1 less. *(held in 9 missions)*
 - **Thump — Ground Drum (Eth)** `har_thump.E` — Every foe within 2 is Weakened 1 this round, and an ally gains 1 AP next turn. *(held in 8 missions)*
+- **Filter Feed — Filter (Phys)** `fla_filter.P` — Sift the shallows: reroll up to 1 banked dice, and heal 1. *(held in 8 missions)*
 - **Needle Bill — Needle (Phys)** `hmb_needle.P` — Melee 2 that ignores Shield. *(held in 9 missions)*
-- **Sand Shimmy — Under the Sand (Eth)** `hor_shimmy.E` — Wriggle to a node within 2 under the sand: Hidden 1, and ignore hazards for 2 rounds. *(held in 8 missions)*
+- **Mucus Coat — Coat (Phys)** `clo_mucus.P` — A coat the stings slide off: ignore hazards for 2 rounds, Cleanse, and you can't be Weakened or Anchored by a foe this round, and heal 1. *(held in 9 missions)*
 - **Invader — Take Over (Eth)** `lio_invader.E` — Make it yours: gain 1 AP at the start of your next turn; Shield 1 and Cleanse, and no Weaken or Anchor from a foe for 2 rounds. *(held in 8 missions)*
 - **Trailing Tentacles — Trail (Phys)** `jel_trail.P` — Let your tentacles hang: anything that hits you in melee this round takes 2. *(held in 9 missions)*
 - **Bioluminescence — Glow (Phys)** `jel_glow.P` — Light up the water: see within 3 (breaks Hidden, finds hidden objectives), and your next hit this turn deals +1. *(held in 8 missions)*
+- **Bitter Blood — Bad Taste (Phys)** `ffl_bitter.P` — Taste foul: anything that hits you in melee this round takes 2. *(held in 8 missions)*
 - **Hold Still — Wait (Phys)** `man_still.P` — Do nothing at all: Hidden 1, and your next hit within 2 rounds deals +1. *(held in 10 missions)*
-- **Flower Lure — Bloom (Phys)** `man_flower.P` — Look like a flower: draw a foe within 2 one closer, and your next hit this turn deals +1. *(held in 9 missions)*
+- **Burrow — Under (Phys)** `sco_burrow.P` — Wriggle under the sand: Hidden 1 and Shield 1 this round. *(held in 8 missions)*
 
-### Played almost only in one mission type (23)
+### Played almost only in one mission type (16)
 
 At least 70% of this face’s use (per mission held) came from a single mission type — a hint that it is a specialist.
 
-- **Pattern Recognition — Weak Point (Eth)** `hum_pattern.E` — Expose a foe: the next hit on it ignores Shield and deals +1. *(75% in boss; 23 plays)*
-- **Enzyme Spray — Saturate (Eth)** `cor_enzyme.E` — Saturate a node within 2 and its neighbours: every foe there loses 2 Shield and takes 3. *(82% in boss; 11 plays)*
-- **Clan Whoop — Whoop (Phys)** `hye_whoop.P` — Call an ally: Guide them 2; their next strike deals +1. *(89% in boss; 35 plays)*
-- **Endurance — Run It Down (Eth)** `hye_endure.E` — For 3 rounds you gain 1 AP at the start of each turn; Haste: your track returns 1 column sooner. *(88% in boss; 14 plays)*
-- **Bite Hold — Bite (Phys)** `bad_bite.P` — Melee 2, and don't let go: Wounded 2. *(82% in boss; 11 plays)*
-- **Blubber — Insulate (Phys)** `sea_blubber.P` — Shield 2 this round. *(82% in boss; 11 plays)*
-- **Shoulder Hump — Shoulder (Phys)** `bis_hump.P` — Melee 4, and push it 1. *(76% in boss; 23 plays)*
-- **Squeak — Alarm (Phys)** `mou_squeak.P` — Shield: the next hit on each hero is 1 less, and an ally's next hit deals +1. *(76% in boss; 25 plays)*
-- **Quill Shed — Flick (Phys)** `por_shed.P` — A quill stuck in a foe within 2: it takes 3. *(75% in swarm; 11 plays)*
-- **Walk Upright — Stride (Phys)** `pan_upright.P` — Move 2, and reveal within 2 of where you stop. *(71% in boss; 11 plays)*
-- **Odd One Out — Confuse (Phys)** `pla_odd.P` — A foe within 3 takes 1 and is Weakened 1 for 1 round. *(92% in boss; 12 plays)*
-- **Fish Snatch — Snatch (Phys)** `eag_fish.P` — Swoop on a foe within 3: it takes 2 and is dragged 1 toward you. *(71% in swarm; 14 plays)*
+- **Pattern Recognition — Weak Point (Eth)** `hum_pattern.E` — Expose a foe: the next hit on it ignores Shield and deals +1. *(83% in boss; 18 plays)*
+- **Sky Swat — Swat (Phys)** `car_swat.P` — Spring and swat a foe within 2 for 3; it is Weakened 1 this round. *(70% in boss; 25 plays)*
+- **Blubber — Insulate (Phys)** `sea_blubber.P` — Shield 2 this round. *(85% in boss; 13 plays)*
+- **Shoulder Hump — Shoulder (Phys)** `bis_hump.P` — Melee 4, and push it 1. *(81% in boss; 20 plays)*
+- **Squeak — Alarm (Phys)** `mou_squeak.P` — Shield: the next hit on each hero is 1 less, and an ally's next hit deals +1. *(74% in boss; 19 plays)*
+- **Odd One Out — Confuse (Phys)** `pla_odd.P` — A foe within 3 takes 1 and is Weakened 1 for 1 round. *(88% in boss; 16 plays)*
 - **Tomial Tooth — Notch (Phys)** `kes_notch.P` — Melee 2; if it is left on 3 or less, it falls. *(100% in boss; 14 plays)*
-- **Small and Fierce — Mob (Phys)** `kes_fierce.P` — Dive at a foe within 2: it takes 1 and is Weakened 1 this round. *(89% in boss; 15 plays)*
-- **Spear Bill — Run Through (Eth)** `wad_spear.E` — Strike a foe within 2 for 4, ignoring Shield; it is Weakened 1 this round. *(71% in boss; 16 plays)*
-- **Big Bill — Bill Grab (Phys)** `bil_big.P` — Grab a foe within 2: it takes 2 and is hauled 1 toward you. *(97% in boss; 16 plays)*
-- **Bill Clatter — Clatter (Phys)** `sho_clatter.P` — Clatter your bill like a drum: foes beside you are Weakened 1, and you hold Shield 1 this round. *(100% in boss; 10 plays)*
-- **Spur — Spur (Phys)** `bir_spur.P` — Melee 3, and it is Weakened 1 this round. *(100% in swarm; 10 plays)*
-- **Mob — Harry (Phys)** `rav_mob.P` — Harry a foe within 2: it takes 2 and is Weakened 1 this round, and an ally's next hit deals +1. *(82% in boss; 17 plays)*
-- **Fold Sleep — Tuck In (Phys)** `tou_fold.P` — Tuck bill under wing and tail over head: Shield 2, and Hidden 1. *(96% in boss; 12 plays)*
+- **Small and Fierce — Mob (Phys)** `kes_fierce.P` — Dive at a foe within 2: it takes 1 and is Weakened 1 this round. *(85% in boss; 15 plays)*
+- **Big Bill — Bill Grab (Phys)** `bil_big.P` — Grab a foe within 2: it takes 2 and is hauled 1 toward you. *(96% in boss; 13 plays)*
+- **Bill Clatter — Clatter (Phys)** `sho_clatter.P` — Clatter your bill like a drum: foes beside you are Weakened 1, and you hold Shield 1 this round. *(71% in boss; 12 plays)*
+- **Mob — Harry (Phys)** `rav_mob.P` — Harry a foe within 2: it takes 2 and is Weakened 1 this round, and an ally's next hit deals +1. *(81% in boss; 16 plays)*
+- **Fruit Toss — Toss (Phys)** `tou_toss.P` — Toss fruit: a foe within 3 takes 2, and an ally catches the next one and heals 1. *(73% in boss; 26 plays)*
 - **Tail Swim — Tail Flick (Eth)** `new_tail.E` — Flick your tail: melee 4, push it 1, and take a free step. *(94% in boss; 18 plays)*
-- **Night Chorus — Call (Phys)** `tfr_chorus.P` — Call into the night: see within 2, and an ally's next hit deals +1. *(100% in boss; 11 plays)*
-- **Seal In — Withdraw (Phys)** `snl_seal.P` — Retreat into your shell: Shield 3 this round, and nothing can push or pull you. *(80% in swarm; 17 plays)*
+- **Night Chorus — Call (Phys)** `tfr_chorus.P` — Call into the night: see within 2, and an ally's next hit deals +1. *(100% in boss; 13 plays)*
+- **Seal In — Withdraw (Phys)** `snl_seal.P` — Retreat into your shell: Shield 3 this round, and nothing can push or pull you. *(100% in swarm; 14 plays)*
+- **Sand Sense — Feel the Ground (Phys)** `sco_sense.P` — Feel the footsteps through your legs: Mark the nearest foe (the next hit on it deals +2), and Shield: the next hit on you is 1 less. *(75% in boss; 20 plays)*
 
 ### Faces the player cannot evaluate (0)
 
@@ -159,67 +158,67 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Theory of Mind — Read (Phys) | staple | One tough foe, One big telegraphed hit | 591/225 (2.63) |  |
+| Theory of Mind — Read (Phys) | staple | One tough foe, One big telegraphed hit | 528/225 (2.35) |  |
 | Theory of Mind — Pre-empt (Eth) | tool | One tough foe, A crowd, One big telegraphed hit | 1/225 (0.00) |  |
 | Tool Use — Improvise (Phys) | staple | One tough foe | 0/204 (0.00) |  |
-| Tool Use — Reach Rig (Eth) | staple | The clock, One big telegraphed hit | 185/204 (0.91) |  |
-| Persistence — Pace (Phys) | staple | The clock, One big telegraphed hit, Control on you | 152/202 (0.75) |  |
-| Persistence — Second Wind (Eth) | tool | One big telegraphed hit, Attrition | 9/47 (0.19) |  |
-| Throwing Arm — Hurl (Phys) | staple | One tough foe | 299/222 (1.35) |  |
+| Tool Use — Reach Rig (Eth) | staple | The clock, One big telegraphed hit | 182/204 (0.89) |  |
+| Persistence — Pace (Phys) | staple | The clock, One big telegraphed hit, Control on you | 124/202 (0.61) |  |
+| Persistence — Second Wind (Eth) | tool | One big telegraphed hit, Attrition | 8/47 (0.17) |  |
+| Throwing Arm — Hurl (Phys) | staple | One tough foe | 284/222 (1.28) |  |
 | Throwing Arm — Heavy Throw (Eth) | tool | Height, The clock, One big telegraphed hit | 5/37 (0.14) |  |
-| Language — Call (Phys) | staple | The clock, One big telegraphed hit | 105/220 (0.48) |  |
-| Language — Rally (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 123/184 (0.67) |  |
-| Pattern Recognition — Spot (Phys) | staple | One tough foe, The unseen | 3/207 (0.01) |  |
-| Pattern Recognition — Weak Point (Eth) | staple | One tough foe, Shields | 23/42 (0.55) | 75% of use in boss |
-| Opposable Grip — Manipulate (Phys) | staple | One tough foe, One big telegraphed hit | 116/207 (0.56) |  |
-| Opposable Grip — Leverage (Eth) | staple | One tough foe, One big telegraphed hit | 103/180 (0.57) |  |
-| Cooperative Instinct — Assist (Phys) | staple | One tough foe | 523/229 (2.28) |  |
-| Cooperative Instinct — Unity (Eth) | staple | The clock | 12/39 (0.31) |  |
-| Adaptive Generalist — Improv (Phys) | staple | The clock | 153/212 (0.72) |  |
-| Adaptive Generalist — Mimic Form (Eth) | staple | The clock | 43/41 (1.05) |  |
+| Language — Call (Phys) | staple | The clock, One big telegraphed hit | 90/220 (0.41) |  |
+| Language — Rally (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 116/184 (0.63) |  |
+| Pattern Recognition — Spot (Phys) | staple | One tough foe, The unseen | 2/207 (0.01) |  |
+| Pattern Recognition — Weak Point (Eth) | staple | One tough foe, Shields | 18/42 (0.43) | 83% of use in boss |
+| Opposable Grip — Manipulate (Phys) | staple | One tough foe, One big telegraphed hit | 107/207 (0.52) |  |
+| Opposable Grip — Leverage (Eth) | staple | One tough foe, One big telegraphed hit | 93/180 (0.52) |  |
+| Cooperative Instinct — Assist (Phys) | staple | One tough foe | 460/229 (2.01) |  |
+| Cooperative Instinct — Unity (Eth) | staple | The clock | 10/39 (0.26) |  |
+| Adaptive Generalist — Improv (Phys) | staple | The clock | 155/212 (0.73) |  |
+| Adaptive Generalist — Mimic Form (Eth) | staple | The clock | 36/41 (0.88) |  |
 
 ### Long-Eared Jerboa
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Saltatorial Leap — Spring (Phys) | staple | The clock, One big telegraphed hit | 5/3 (1.67) |  |
+| Saltatorial Leap — Spring (Phys) | staple | The clock, One big telegraphed hit | 1/3 (0.33) |  |
 | Saltatorial Leap — Fold-hop (Eth) | staple | Height, The clock, One big telegraphed hit | 1/3 (0.33) |  |
 | Radiator Ears — Vent (Phys) | staple | The clock, One big telegraphed hit, Control on you | 0/5 (0.00) |  |
 | Radiator Ears — Infrared (Eth) | staple | One tough foe, Shields, The unseen | 2/5 (0.40) |  |
-| Erratic Bounding — Zigzag (Phys) | staple | The clock, One big telegraphed hit | 2/3 (0.67) |  |
+| Erratic Bounding — Zigzag (Phys) | staple | The clock, One big telegraphed hit | 3/3 (1.00) |  |
 | Erratic Bounding — Stutter-step (Eth) | staple | The clock, One big telegraphed hit | 0/1 (0.00) |  |
-| Gnawing Incisors — Gnaw (Phys) | staple | One tough foe | 2/9 (0.22) |  |
-| Gnawing Incisors — Crumble (Eth) | staple | One tough foe, Shields, One big telegraphed hit | 7/9 (0.78) |  |
+| Gnawing Incisors — Gnaw (Phys) | staple | One tough foe | 1/9 (0.11) |  |
+| Gnawing Incisors — Crumble (Eth) | staple | One tough foe, Shields, One big telegraphed hit | 6/9 (0.67) |  |
 | Cheek Caching — Stash (Phys) | staple | The clock | 0/3 (0.00) |  |
 | Cheek Caching — Pocket Fold (Eth) | staple | The clock | 1/1 (1.00) |  |
 | Vibrissae Sense — Feel (Phys) | staple | The unseen, One big telegraphed hit | 0/4 (0.00) |  |
 | Vibrissae Sense — Seismic (Eth) | staple | A crowd, The unseen, One big telegraphed hit | 0/0 |  |
-| Burrowing — Dig (Phys) | staple | One big telegraphed hit | 0/9 (0.00) |  |
-| Burrowing — Phase-tunnel (Eth) | staple | Height, The clock, One big telegraphed hit | 1/8 (0.13) |  |
-| Metabolic Torpor — Low Power (Phys) | staple | Attrition | 1/9 (0.11) |  |
-| Metabolic Torpor — Stasis (Eth) | staple | One big telegraphed hit, Attrition | 1/7 (0.14) |  |
-| Counterbalance Tail — Redirect (Phys) | staple | Hazards and being dragged, One big telegraphed hit, Control on you | 6/7 (0.86) |  |
+| Burrowing — Dig (Phys) | staple | One big telegraphed hit | 1/9 (0.11) |  |
+| Burrowing — Phase-tunnel (Eth) | staple | Height, The clock, One big telegraphed hit | 0/8 (0.00) |  |
+| Metabolic Torpor — Low Power (Phys) | staple | Attrition | 0/9 (0.00) |  |
+| Metabolic Torpor — Stasis (Eth) | staple | One big telegraphed hit, Attrition | 2/7 (0.29) |  |
+| Counterbalance Tail — Redirect (Phys) | staple | Hazards and being dragged, One big telegraphed hit, Control on you | 4/7 (0.57) |  |
 | Counterbalance Tail — Deflect (Eth) | staple | A crowd, One big telegraphed hit | 0/0 |  |
 
 ### Red-Legged Grasshopper
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Catapult Spring — Coil (Phys) | staple | One tough foe | 9/9 (1.00) |  |
-| Catapult Spring — Launch (Eth) | staple | One tough foe, A crowd, Height, The unseen, The clock, One big telegraphed hit | 8/9 (0.89) |  |
+| Catapult Spring — Coil (Phys) | staple | One tough foe | 11/9 (1.22) |  |
+| Catapult Spring — Launch (Eth) | staple | One tough foe, A crowd, Height, The unseen, The clock, One big telegraphed hit | 9/9 (1.00) |  |
 | Stridulation — Rasp (Phys) | staple | One tough foe, A crowd, One big telegraphed hit | 1/6 (0.17) |  |
-| Stridulation — Thrum (Eth) | tool | One tough foe, A crowd | 1/6 (0.17) |  |
-| Tireless Respiration — Diffuse (Phys) | staple | The clock | 3/5 (0.60) |  |
+| Stridulation — Thrum (Eth) | tool | One tough foe, A crowd | 0/6 (0.00) |  |
+| Tireless Respiration — Diffuse (Phys) | staple | The clock | 2/5 (0.40) |  |
 | Tireless Respiration — Compress (Eth) | staple | The clock | 0/0 |  |
-| Chitinous Exoskeleton — Brace Plates (Phys) | staple | One big telegraphed hit | 2/4 (0.50) |  |
+| Chitinous Exoskeleton — Brace Plates (Phys) | staple | One big telegraphed hit | 4/4 (1.00) |  |
 | Chitinous Exoskeleton — Densify (Eth) | staple | A crowd, Hazards and being dragged, One big telegraphed hit, Control on you | 0/0 |  |
 | Molt — Shed (Phys) | staple | One big telegraphed hit, Control on you | 0/9 (0.00) |  |
-| Molt — Husk (Eth) | staple | A crowd, The clock, One big telegraphed hit | 5/7 (0.71) |  |
-| Compound Eyes — Mosaic (Phys) | staple | The unseen, One big telegraphed hit | 1/4 (0.25) |  |
+| Molt — Husk (Eth) | staple | A crowd, The clock, One big telegraphed hit | 3/7 (0.43) |  |
+| Compound Eyes — Mosaic (Phys) | staple | The unseen, One big telegraphed hit | 2/4 (0.50) |  |
 | Compound Eyes — Panoramic (Eth) | staple | The unseen, One big telegraphed hit | 0/0 |  |
 | Voracious Mandibles — Shred (Phys) | staple | One tough foe | 9/7 (1.29) |  |
 | Voracious Mandibles — Metabolize (Eth) | staple | One tough foe, The clock | 0/7 (0.00) |  |
-| Swarm Pheromone — Cue (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 3/4 (0.75) |  |
+| Swarm Pheromone — Cue (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 0/4 (0.00) |  |
 | Swarm Pheromone — Swarm Phase (Eth) | staple | A crowd, The clock, One big telegraphed hit | 2/4 (0.50) |  |
 | Glide Wings — Buzz (Phys) | staple | The clock, One big telegraphed hit | 0/2 (0.00) |  |
 | Glide Wings — Hover (Eth) | tool | Height, Hazards and being dragged, Control on you | 0/0 |  |
@@ -229,66 +228,66 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
 | Silent Flight — Glide (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 4/4 (1.00) |  |
-| Silent Flight — Dampen (Eth) | staple | The clock, One big telegraphed hit | 1/4 (0.25) |  |
+| Silent Flight — Dampen (Eth) | staple | The clock, One big telegraphed hit | 0/4 (0.00) |  |
 | Sound Mapping — Listen (Phys) | staple | The unseen, The clock, One big telegraphed hit | 0/4 (0.00) |  |
-| Sound Mapping — Acoustic Map (Eth) | staple | The unseen, One big telegraphed hit | 2/4 (0.50) |  |
+| Sound Mapping — Acoustic Map (Eth) | staple | The unseen, One big telegraphed hit | 3/4 (0.75) |  |
 | Talon Strike — Grip (Phys) | staple | One tough foe, One big telegraphed hit | 0/2 (0.00) |  |
 | Talon Strike — Pin (Eth) | staple | One tough foe, One big telegraphed hit | 0/2 (0.00) |  |
 | Owl Neck Swivel — Swivel (Phys) | staple | The unseen, One big telegraphed hit | 0/1 (0.00) |  |
 | Owl Neck Swivel — Counter-see (Eth) | staple | One big telegraphed hit | 0/0 |  |
-| Night Eyes — Amplify (Phys) | staple | One tough foe, The unseen | 4/4 (1.00) |  |
+| Night Eyes — Amplify (Phys) | staple | One tough foe, The unseen | 2/4 (0.50) |  |
 | Night Eyes — Thermal (Eth) | staple | One tough foe, The unseen | 0/0 |  |
 | Soaring Lift — Thermal Ride (Phys) | staple | The clock, One big telegraphed hit | 0/3 (0.00) |  |
 | Soaring Lift — Updraft (Eth) | staple | Height, The clock, One big telegraphed hit | 0/0 |  |
-| Hollow Bones — Lighten (Phys) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 0/5 (0.00) |  |
+| Hollow Bones — Lighten (Phys) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 1/5 (0.20) |  |
 | Hollow Bones — Weightless (Eth) | tool | Height, Hazards and being dragged, Control on you | 0/1 (0.00) |  |
-| Binocular Foresight — Spot Threat (Phys) | staple | The clock | 3/7 (0.43) |  |
+| Binocular Foresight — Spot Threat (Phys) | staple | The clock | 2/7 (0.29) |  |
 | Binocular Foresight — Foresee (Eth) | staple | A crowd, One big telegraphed hit | 0/2 (0.00) |  |
-| Threat Display — Hiss (Phys) | staple | One big telegraphed hit | 1/6 (0.17) |  |
+| Threat Display — Hiss (Phys) | staple | One big telegraphed hit | 2/6 (0.33) |  |
 | Threat Display — Dread (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/3 (0.00) |  |
 
 ### Mimic Octopus
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Impersonation — Mimic (Phys) | tool | A crowd, One big telegraphed hit | 2/6 (0.33) |  |
+| Impersonation — Mimic (Phys) | tool | A crowd, One big telegraphed hit | 1/6 (0.17) |  |
 | Impersonation — Become (Eth) | tool | One tough foe, The clock, One big telegraphed hit | 2/6 (0.33) |  |
 | Chromatic Cloak — Blend (Phys) | staple | One big telegraphed hit | 1/5 (0.20) |  |
 | Chromatic Cloak — Vanish (Eth) | staple | One big telegraphed hit | 0/5 (0.00) |  |
-| Jet Propulsion — Jet (Phys) | staple | The clock, One big telegraphed hit | 1/4 (0.25) |  |
-| Jet Propulsion — Recoil Slam (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 1/3 (0.33) |  |
+| Jet Propulsion — Jet (Phys) | staple | The clock, One big telegraphed hit | 0/4 (0.00) |  |
+| Jet Propulsion — Recoil Slam (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 0/3 (0.00) |  |
 | Ink Screen — Ink (Phys) | staple | A crowd, One big telegraphed hit | 0/2 (0.00) |  |
-| Ink Screen — Smoke Step (Eth) | staple | The clock, One big telegraphed hit | 1/2 (0.50) |  |
+| Ink Screen — Smoke Step (Eth) | staple | The clock, One big telegraphed hit | 2/2 (1.00) |  |
 | Boneless Squeeze — Squeeze (Phys) | staple | The clock, One big telegraphed hit, Control on you | 1/7 (0.14) |  |
 | Boneless Squeeze — Compress (Eth) | staple | A crowd, Hazards and being dragged, One big telegraphed hit, Control on you | 0/0 |  |
 | Distributed Arms — Multitask (Phys) | staple | The clock | 3/6 (0.50) |  |
 | Distributed Arms — Parallel (Eth) | staple | The clock | 0/5 (0.00) |  |
 | Chemo-Suckers — Taste (Phys) | staple | One tough foe, The unseen | 1/3 (0.33) |  |
 | Chemo-Suckers — Cling-Read (Eth) | staple | One tough foe, The unseen, One big telegraphed hit | 0/1 (0.00) |  |
-| Paralytic Bite — Bite (Phys) | staple | One tough foe, One big telegraphed hit | 3/3 (1.00) |  |
-| Paralytic Bite — Neurotoxin (Eth) | staple | One tough foe, One big telegraphed hit | 2/3 (0.67) |  |
-| Adaptive Intellect — Study (Phys) | staple | One tough foe | 8/5 (1.60) |  |
+| Paralytic Bite — Bite (Phys) | staple | One tough foe, One big telegraphed hit | 4/3 (1.33) |  |
+| Paralytic Bite — Neurotoxin (Eth) | staple | One tough foe, One big telegraphed hit | 1/3 (0.33) |  |
+| Adaptive Intellect — Study (Phys) | staple | One tough foe | 9/5 (1.80) |  |
 | Adaptive Intellect — Counter-Model (Eth) | staple | One big telegraphed hit | 0/0 |  |
 
 ### Tokay Gecko
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Adhesive Setae — Climb (Phys) | staple | Height, The clock, One big telegraphed hit | 2/4 (0.50) |  |
+| Adhesive Setae — Climb (Phys) | staple | Height, The clock, One big telegraphed hit | 1/4 (0.25) |  |
 | Adhesive Setae — Van der Waals (Eth) | tool | One tough foe, One big telegraphed hit | 0/4 (0.00) |  |
 | Lockjaw Bite — Latch (Phys) | staple | One tough foe, One big telegraphed hit | 0/4 (0.00) |  |
 | Lockjaw Bite — Crush (Eth) | staple | One tough foe, One big telegraphed hit | 2/4 (0.50) |  |
 | Tail Autotomy — Drop Tail (Phys) | staple | A crowd, The clock, One big telegraphed hit, Control on you | 0/1 (0.00) |  |
-| Tail Autotomy — Blink (Eth) | staple | A crowd, The clock, One big telegraphed hit | 0/1 (0.00) |  |
+| Tail Autotomy — Blink (Eth) | staple | A crowd, The clock, One big telegraphed hit | 1/1 (1.00) |  |
 | Forensic Vision — UV (Phys) | tool | The unseen, The clock | 0/5 (0.00) |  |
 | Forensic Vision — Full Spectrum (Eth) | staple | One tough foe, A crowd, The unseen | 0/3 (0.00) |  |
 | Solar Basking — Bask (Phys) | staple | The clock | 0/4 (0.00) |  |
 | Solar Basking — Photovoltaic (Eth) | staple | The clock | 0/3 (0.00) |  |
-| Scent Tongue — Flick (Phys) | staple | One tough foe, The unseen | 5/10 (0.50) |  |
-| Scent Tongue — Lock Scent (Eth) | staple | The unseen, The clock, One big telegraphed hit | 3/9 (0.33) |  |
-| Scaled Hide — Scales (Phys) | staple | One big telegraphed hit | 3/4 (0.75) |  |
+| Scent Tongue — Flick (Phys) | staple | One tough foe, The unseen | 3/10 (0.30) |  |
+| Scent Tongue — Lock Scent (Eth) | staple | The unseen, The clock, One big telegraphed hit | 4/9 (0.44) |  |
+| Scaled Hide — Scales (Phys) | staple | One big telegraphed hit | 5/4 (1.25) |  |
 | Scaled Hide — Plating (Eth) | staple | A crowd, One big telegraphed hit | 0/0 |  |
-| Ambush Patience — Hold (Phys) | staple | One tough foe | 10/5 (2.00) |  |
+| Ambush Patience — Hold (Phys) | staple | One tough foe | 8/5 (1.60) |  |
 | Ambush Patience — Instant Release (Eth) | tool | A crowd, One big telegraphed hit | 0/0 |  |
 | Wall Sprint — Sprint (Phys) | staple | The clock, One big telegraphed hit | 2/3 (0.67) |  |
 | Wall Sprint — Haste (Eth) | staple | The clock, One big telegraphed hit | 0/0 |  |
@@ -299,16 +298,16 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 |---|---|---|---|---|
 | Regeneration — Knit (Phys) | staple | Attrition | 0/7 (0.00) |  |
 | Regeneration — Regrow (Eth) | staple | Attrition | 2/7 (0.29) |  |
-| Neoteny — Plasticity (Phys) | staple | One big telegraphed hit | 1/10 (0.10) |  |
+| Neoteny — Plasticity (Phys) | staple | One big telegraphed hit | 3/10 (0.30) |  |
 | Neoteny — Reshape (Eth) | staple | One tough foe, Height | 0/10 (0.00) |  |
 | External Gills — Gills (Phys) | staple | Hazards and being dragged, Attrition | 0/4 (0.00) |  |
 | External Gills — Respire Anywhere (Eth) | staple | Hazards and being dragged, Attrition | 1/4 (0.25) |  |
-| Toxic Secretion — Exude (Phys) | tool | A crowd, One big telegraphed hit | 1/9 (0.11) |  |
-| Toxic Secretion — Corrode (Eth) | staple | One tough foe, Shields | 0/9 (0.00) |  |
-| Lateral Line — Feel Flow (Phys) | staple | The unseen, One big telegraphed hit | 2/4 (0.50) |  |
+| Toxic Secretion — Exude (Phys) | tool | A crowd, One big telegraphed hit | 0/9 (0.00) |  |
+| Toxic Secretion — Corrode (Eth) | staple | One tough foe, Shields | 2/9 (0.22) |  |
+| Lateral Line — Feel Flow (Phys) | staple | The unseen, One big telegraphed hit | 1/4 (0.25) |  |
 | Lateral Line — Pressure Map (Eth) | staple | A crowd, The unseen, One big telegraphed hit | 0/1 (0.00) |  |
-| Powerful Tail — Lunge (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 4/2 (2.00) |  |
-| Powerful Tail — Momentum Wave (Eth) | staple | One tough foe, A crowd, The unseen, One big telegraphed hit | 2/1 (2.00) |  |
+| Powerful Tail — Lunge (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 3/2 (1.50) |  |
+| Powerful Tail — Momentum Wave (Eth) | staple | One tough foe, A crowd, The unseen, One big telegraphed hit | 1/1 (1.00) |  |
 | Metamorphosis — Surge (Phys) | staple | One tough foe, The clock | 0/6 (0.00) |  |
 | Metamorphosis — Apex Form (Eth) | staple | One tough foe, A crowd | 0/2 (0.00) |  |
 | Suction Gape — Gulp (Phys) | tool | One tough foe, One big telegraphed hit | 0/7 (0.00) |  |
@@ -321,22 +320,22 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
 | Electric Discharge — Jolt (Phys) | staple | One tough foe | 2/5 (0.40) |  |
-| Electric Discharge — Tesla Cascade (Eth) | staple | One tough foe, A crowd | 0/5 (0.00) |  |
-| Electroreception — Sense (Phys) | staple | One tough foe, Shields, The unseen | 1/6 (0.17) |  |
+| Electric Discharge — Tesla Cascade (Eth) | staple | One tough foe, A crowd | 1/5 (0.20) |  |
+| Electroreception — Sense (Phys) | staple | One tough foe, Shields, The unseen | 3/6 (0.50) |  |
 | Electroreception — Field Map (Eth) | staple | A crowd, The unseen, One big telegraphed hit | 0/6 (0.00) |  |
-| Electrocyte Charge-Up — Store (Phys) | staple | One tough foe | 2/3 (0.67) |  |
+| Electrocyte Charge-Up — Store (Phys) | staple | One tough foe | 1/3 (0.33) |  |
 | Electrocyte Charge-Up — Pre-charge (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/0 |  |
-| Insulated Body — Ground (Phys) | staple | One big telegraphed hit | 1/3 (0.33) |  |
+| Insulated Body — Ground (Phys) | staple | One big telegraphed hit | 0/3 (0.00) |  |
 | Insulated Body — Insulate (Eth) | staple | A crowd, One big telegraphed hit, Control on you | 0/1 (0.00) |  |
 | Air-Gulp Endurance — Gulp (Phys) | staple | Attrition, Control on you | 0/2 (0.00) |  |
 | Air-Gulp Endurance — Reserve (Eth) | staple | The clock | 0/0 |  |
-| Ribbon-Fin Glide — Undulate (Phys) | staple | The clock, One big telegraphed hit | 3/7 (0.43) |  |
-| Ribbon-Fin Glide — Decouple (Eth) | staple | The clock, Hazards and being dragged, One big telegraphed hit, Control on you | 3/5 (0.60) |  |
-| Doublet Jolt — Twitch (Phys) | staple | One tough foe, The unseen, One big telegraphed hit | 4/4 (1.00) |  |
+| Ribbon-Fin Glide — Undulate (Phys) | staple | The clock, One big telegraphed hit | 1/7 (0.14) |  |
+| Ribbon-Fin Glide — Decouple (Eth) | staple | The clock, Hazards and being dragged, One big telegraphed hit, Control on you | 1/5 (0.20) |  |
+| Doublet Jolt — Twitch (Phys) | staple | One tough foe, The unseen, One big telegraphed hit | 2/4 (0.50) |  |
 | Doublet Jolt — Spasm (Eth) | tool | One tough foe, A crowd, One big telegraphed hit | 0/0 |  |
 | Buoyancy Control — Trim (Phys) | staple | Hazards and being dragged, One big telegraphed hit, Control on you | 1/4 (0.25) |  |
 | Buoyancy Control — Hover-Anchor (Eth) | tool | Height, Hazards and being dragged, Control on you | 0/0 |  |
-| Galvanic Counterstrike — Static (Phys) | tool | A crowd, One big telegraphed hit | 2/2 (1.00) |  |
+| Galvanic Counterstrike — Static (Phys) | tool | A crowd, One big telegraphed hit | 0/2 (0.00) |  |
 | Galvanic Counterstrike — Field Trigger (Eth) | tool | A crowd, One big telegraphed hit | 0/0 |  |
 
 ### Venus Flytrap
@@ -345,19 +344,19 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 |---|---|---|---|---|
 | Snap-Trap — Set Jaws (Phys) | tool | A crowd, One big telegraphed hit | 0/8 (0.00) |  |
 | Snap-Trap — Counted Trap (Eth) | tool | A crowd, One big telegraphed hit | 2/8 (0.25) |  |
-| Photosynthesis — Bask (Phys) | staple | The clock | 2/5 (0.40) |  |
+| Photosynthesis — Bask (Phys) | staple | The clock | 1/5 (0.20) |  |
 | Photosynthesis — Bloom Engine (Eth) | staple | The clock | 0/5 (0.00) |  |
-| Carnivorous Digestion — Digest (Phys) | tool | One tough foe, Shields, Attrition | 4/7 (0.57) | wholly conditional |
+| Carnivorous Digestion — Digest (Phys) | tool | One tough foe, Shields, Attrition | 5/7 (0.71) | wholly conditional |
 | Carnivorous Digestion — Enzymes (Eth) | staple | A crowd, Attrition | 0/0 |  |
 | Trigger-Hair Sense — Hairs (Phys) | staple | A crowd, The unseen, One big telegraphed hit | 0/6 (0.00) |  |
 | Trigger-Hair Sense — Cilia Field (Eth) | staple | A crowd, The unseen, One big telegraphed hit | 0/0 |  |
-| Rooting Anchor — Root (Phys) | staple | Hazards and being dragged, Attrition, Control on you | 1/5 (0.20) |  |
+| Rooting Anchor — Root (Phys) | staple | Hazards and being dragged, Attrition, Control on you | 2/5 (0.40) |  |
 | Rooting Anchor — Taproot (Eth) | staple | Hazards and being dragged, One big telegraphed hit, Control on you | 0/1 (0.00) |  |
 | Rhizome Sprout — Sprout (Phys) | staple | One tough foe, The unseen | 0/4 (0.00) |  |
 | Rhizome Sprout — Runner (Eth) | tool | A crowd, One big telegraphed hit | 0/0 |  |
-| Vine Growth — Vine (Phys) | tool | One tough foe, One big telegraphed hit | 11/8 (1.38) |  |
-| Vine Growth — Constrict (Eth) | staple | One tough foe, One big telegraphed hit | 3/7 (0.43) |  |
-| Dormancy — Dormant (Phys) | staple | A crowd, Hazards and being dragged, One big telegraphed hit, Control on you | 2/6 (0.33) |  |
+| Vine Growth — Vine (Phys) | tool | One tough foe, One big telegraphed hit | 8/8 (1.00) |  |
+| Vine Growth — Constrict (Eth) | staple | One tough foe, One big telegraphed hit | 2/7 (0.29) |  |
+| Dormancy — Dormant (Phys) | staple | A crowd, Hazards and being dragged, One big telegraphed hit, Control on you | 1/6 (0.17) |  |
 | Dormancy — Full Stasis (Eth) | staple | One big telegraphed hit, Attrition | 0/0 |  |
 | Nectar Lure — Lure (Phys) | tool | One tough foe, One big telegraphed hit | 0/5 (0.00) |  |
 | Nectar Lure — Allure (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/5 (0.00) |  |
@@ -367,33 +366,33 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
 | Behavioral Hijack — Tendrils (Phys) | staple | One tough foe, One big telegraphed hit | 5/5 (1.00) |  |
-| Behavioral Hijack — Override (Eth) | staple | One tough foe, A crowd | 0/5 (0.00) |  |
-| Mycelial Network — Link (Phys) | staple | The clock | 1/3 (0.33) |  |
+| Behavioral Hijack — Override (Eth) | staple | One tough foe, A crowd | 1/5 (0.20) |  |
+| Mycelial Network — Link (Phys) | staple | The clock | 0/3 (0.00) |  |
 | Mycelial Network — Wood-Wide Web (Eth) | staple | A crowd, The clock, One big telegraphed hit | 2/3 (0.67) |  |
 | Spore Burst — Puff (Phys) | staple | A crowd, One big telegraphed hit | 0/2 (0.00) |  |
 | Spore Burst — Disperse (Eth) | tool | A crowd, One big telegraphed hit | 0/0 |  |
-| Decomposition — Decompose (Phys) | staple | One tough foe | 8/4 (2.00) |  |
+| Decomposition — Decompose (Phys) | staple | One tough foe | 6/4 (1.50) |  |
 | Decomposition — Rot (Eth) | staple | One tough foe, Shields, Hazards and being dragged | 0/0 |  |
-| Hyphal Drain — Bore (Phys) | staple | One tough foe, Attrition | 3/3 (1.00) |  |
+| Hyphal Drain — Bore (Phys) | staple | One tough foe, Attrition | 2/3 (0.67) |  |
 | Hyphal Drain — Parasitize (Eth) | staple | One tough foe | 0/0 |  |
 | Network Regrowth — Fragment (Phys) | staple | Attrition | 0/5 (0.00) |  |
 | Network Regrowth — Reconstitute (Eth) | staple | One big telegraphed hit, Attrition | 0/3 (0.00) |  |
 | Enzyme Spray — Spit (Phys) | staple | One tough foe, Shields | 2/5 (0.40) |  |
-| Enzyme Spray — Saturate (Eth) | staple | One tough foe, A crowd, Shields, The unseen | 11/3 (3.67) | 82% of use in boss |
-| Mycorrhizal Bond — Bond (Phys) | staple | The clock, Attrition | 2/6 (0.33) |  |
+| Enzyme Spray — Saturate (Eth) | staple | One tough foe, A crowd, Shields, The unseen | 8/3 (2.67) |  |
+| Mycorrhizal Bond — Bond (Phys) | staple | The clock, Attrition | 6/6 (1.00) |  |
 | Mycorrhizal Bond — Fuse (Eth) | staple | A crowd, The clock, One big telegraphed hit | 1/1 (1.00) |  |
-| Radiotrophic Resilience — Thrive (Phys) | tool | The clock, Attrition | 5/5 (1.00) | wholly conditional |
+| Radiotrophic Resilience — Thrive (Phys) | tool | The clock, Attrition | 2/5 (0.40) | wholly conditional |
 | Radiotrophic Resilience — Feed on Energy (Eth) | staple | The clock, One big telegraphed hit | 0/1 (0.00) |  |
 
 ### Tardigrade
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Cryptobiosis — Tun (Phys) | staple | A crowd, Hazards and being dragged, One big telegraphed hit, Control on you | 2/5 (0.40) |  |
+| Cryptobiosis — Tun (Phys) | staple | A crowd, Hazards and being dragged, One big telegraphed hit, Control on you | 4/5 (0.80) |  |
 | Cryptobiosis — Step Out of Time (Eth) | staple | The clock, One big telegraphed hit | 0/5 (0.00) |  |
-| Dsup Shielding — Repair Proteins (Phys) | staple | One big telegraphed hit | 3/4 (0.75) |  |
-| Dsup Shielding — Project Shield (Eth) | staple | A crowd, One big telegraphed hit | 1/4 (0.25) |  |
-| Vitrification — Glass (Phys) | staple | A crowd, Hazards and being dragged, One big telegraphed hit, Control on you | 0/4 (0.00) |  |
+| Dsup Shielding — Repair Proteins (Phys) | staple | One big telegraphed hit | 2/4 (0.50) |  |
+| Dsup Shielding — Project Shield (Eth) | staple | A crowd, One big telegraphed hit | 2/4 (0.50) |  |
+| Vitrification — Glass (Phys) | staple | A crowd, Hazards and being dragged, One big telegraphed hit, Control on you | 1/4 (0.25) |  |
 | Vitrification — Partial Crystal (Eth) | staple | A crowd, One big telegraphed hit | 0/0 |  |
 | Clawed Grip — Clamp (Phys) | staple | One tough foe, Hazards and being dragged, One big telegraphed hit, Control on you | 2/2 (1.00) |  |
 | Clawed Grip — Immovable Hold (Eth) | tool | One tough foe, One big telegraphed hit | 0/1 (0.00) |  |
@@ -401,8 +400,8 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 | Anhydrobiosis Revival — Guaranteed Return (Eth) | staple | One big telegraphed hit, Attrition | 0/0 |  |
 | Extremophile Traversal — Endure (Phys) | staple | Hazards and being dragged, One big telegraphed hit | 0/5 (0.00) |  |
 | Extremophile Traversal — Cross the Void (Eth) | staple | Height, The clock, One big telegraphed hit | 0/5 (0.00) |  |
-| Stylet Drain — Pierce (Phys) | staple | One tough foe, Shields | 2/5 (0.40) |  |
-| Stylet Drain — Tap the Line (Eth) | staple | One tough foe, Shields, The clock | 0/5 (0.00) |  |
+| Stylet Drain — Pierce (Phys) | staple | One tough foe, Shields | 1/5 (0.20) |  |
+| Stylet Drain — Tap the Line (Eth) | staple | One tough foe, Shields, The clock | 1/5 (0.20) |  |
 | Self-Replication — Bud (Phys) | tool | A crowd, One big telegraphed hit | 0/3 (0.00) |  |
 | Self-Replication — Duplicate (Eth) | staple | A crowd, The clock, One big telegraphed hit | 0/0 |  |
 | Current-Cling Anchor — Cling (Phys) | tool | Hazards and being dragged, Control on you | 0/4 (0.00) |  |
@@ -412,11 +411,11 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Grooming — Groom (Phys) | staple | Attrition, Control on you | 2/4 (0.50) |  |
+| Grooming — Groom (Phys) | staple | Attrition, Control on you | 1/4 (0.25) |  |
 | Grooming — Bond (Eth) | staple | A crowd, One big telegraphed hit, Attrition | 0/0 |  |
-| Canopy Leap — Swing (Phys) | staple | One tough foe, Height, The clock, One big telegraphed hit | 2/7 (0.29) |  |
-| Canopy Leap — Treetops (Eth) | staple | A crowd, Height, The clock, One big telegraphed hit | 7/7 (1.00) |  |
-| Long Reach — Reach (Phys) | tool | One tough foe, One big telegraphed hit | 8/5 (1.60) |  |
+| Canopy Leap — Swing (Phys) | staple | One tough foe, Height, The clock, One big telegraphed hit | 0/7 (0.00) |  |
+| Canopy Leap — Treetops (Eth) | staple | A crowd, Height, The clock, One big telegraphed hit | 5/7 (0.71) |  |
+| Long Reach — Reach (Phys) | tool | One tough foe, One big telegraphed hit | 7/5 (1.40) |  |
 | Long Reach — Arm Span (Eth) | staple | One tough foe | 0/5 (0.00) |  |
 | Leaf Shelter — Leaf Roof (Phys) | staple | A crowd, One big telegraphed hit | 0/3 (0.00) |  |
 | Leaf Shelter — Rain Shelter (Eth) | staple | Hazards and being dragged, Attrition | 0/1 (0.00) |  |
@@ -431,45 +430,45 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 |---|---|---|---|---|
 | Troop Call — Hoot (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 9/3 (3.00) |  |
 | Troop Call — Troop (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/0 |  |
-| Sun Salute — Warm Up (Phys) | staple | The clock, Control on you | 1/8 (0.13) |  |
-| Sun Salute — Sunrise (Eth) | staple | The clock | 0/8 (0.00) |  |
+| Sun Salute — Warm Up (Phys) | staple | The clock, Control on you | 2/8 (0.25) |  |
+| Sun Salute — Sunrise (Eth) | staple | The clock | 1/8 (0.13) |  |
 | Stink Fight — Tail Waft (Phys) | staple | A crowd, One big telegraphed hit | 1/8 (0.13) |  |
 | Stink Fight — Stink Cloud (Eth) | tool | A crowd, One big telegraphed hit | 0/1 (0.00) |  |
-| Scent Mark — Mark Ground (Phys) | staple | One tough foe, The unseen | 16/9 (1.78) |  |
+| Scent Mark — Mark Ground (Phys) | staple | One tough foe, The unseen | 9/9 (1.00) |  |
 | Scent Mark — Territory (Eth) | staple | A crowd, One big telegraphed hit | 0/2 (0.00) |  |
-| Tail Signal — Wave (Phys) | staple | The clock | 0/13 (0.00) |  |
+| Tail Signal — Wave (Phys) | staple | The clock | 3/13 (0.23) |  |
 | Tail Signal — Rally Flag (Eth) | staple | A crowd, One big telegraphed hit | 3/3 (1.00) |  |
 
 ### Mandrill
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| War Paint — Flush (Phys) | staple | One tough foe, A crowd, One big telegraphed hit | 1/9 (0.11) |  |
-| War Paint — Blaze (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 1/9 (0.11) |  |
-| Fang Yawn — Fangs (Phys) | staple | One tough foe | 8/5 (1.60) |  |
+| War Paint — Flush (Phys) | staple | One tough foe, A crowd, One big telegraphed hit | 0/9 (0.00) |  |
+| War Paint — Blaze (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 4/9 (0.44) |  |
+| Fang Yawn — Fangs (Phys) | staple | One tough foe | 3/5 (0.60) |  |
 | Fang Yawn — Gape (Eth) | staple | One tough foe, One big telegraphed hit | 1/5 (0.20) |  |
-| Cheek Pouches — Pouch (Phys) | staple | The clock | 4/5 (0.80) |  |
+| Cheek Pouches — Pouch (Phys) | staple | The clock | 1/5 (0.20) |  |
 | Cheek Pouches — Hoard (Eth) | staple | The clock | 0/0 |  |
-| Ground Charge — Rush (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 10/9 (1.11) |  |
+| Ground Charge — Rush (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 6/9 (0.67) |  |
 | Ground Charge — Bowl Over (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 5/9 (0.56) |  |
 
 ### Eurasian Lynx
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Pounce — Pounce (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 0/2 (0.00) |  |
-| Pounce — Leap (Eth) | staple | One tough foe, Height, The clock, One big telegraphed hit | 3/2 (1.50) |  |
-| Retractable Claws — Unsheathe (Phys) | staple | One tough foe, Shields | 9/6 (1.50) |  |
-| Retractable Claws — Rake (Eth) | staple | One tough foe, A crowd, Height, The unseen, The clock, One big telegraphed hit | 2/6 (0.33) |  |
-| Night Eyes — Eyeshine (Phys) | staple | One tough foe, The unseen | 1/2 (0.50) |  |
+| Pounce — Pounce (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 1/2 (0.50) |  |
+| Pounce — Leap (Eth) | staple | One tough foe, Height, The clock, One big telegraphed hit | 2/2 (1.00) |  |
+| Retractable Claws — Unsheathe (Phys) | staple | One tough foe, Shields | 4/6 (0.67) |  |
+| Retractable Claws — Rake (Eth) | staple | One tough foe, A crowd, Height, The unseen, The clock, One big telegraphed hit | 4/6 (0.67) |  |
+| Night Eyes — Eyeshine (Phys) | staple | One tough foe, The unseen | 2/2 (1.00) |  |
 | Night Eyes — Night Hunt (Eth) | staple | One tough foe, The unseen | 0/1 (0.00) |  |
-| Stalk — Stalk (Phys) | staple | One tough foe, One big telegraphed hit | 10/6 (1.67) |  |
-| Stalk — Ambush (Eth) | tool | A crowd, One big telegraphed hit | 2/2 (1.00) |  |
+| Stalk — Stalk (Phys) | staple | One tough foe, One big telegraphed hit | 7/6 (1.17) |  |
+| Stalk — Ambush (Eth) | tool | A crowd, One big telegraphed hit | 1/2 (0.50) |  |
 | Killing Bite — Throat Bite (Phys) | staple | One tough foe | 0/1 (0.00) |  |
 | Killing Bite — Finish (Eth) | staple | One tough foe | 0/1 (0.00) |  |
 | Land on Your Feet — Twist (Phys) | staple | Hazards and being dragged, One big telegraphed hit | 0/4 (0.00) |  |
 | Land on Your Feet — Nine Lives (Eth) | staple | Hazards and being dragged, Attrition, Control on you | 0/2 (0.00) |  |
-| Tufted Ears — Listen (Phys) | staple | One tough foe, The unseen | 11/8 (1.38) |  |
+| Tufted Ears — Listen (Phys) | staple | One tough foe, The unseen | 8/8 (1.00) |  |
 | Tufted Ears — Sound Map (Eth) | staple | One tough foe, A crowd, The unseen | 0/1 (0.00) |  |
 | Snowshoe Paws — Snowshoe (Phys) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 2/5 (0.40) |  |
 | Snowshoe Paws — Deep Snow (Eth) | staple | A crowd, Hazards and being dragged, One big telegraphed hit | 0/2 (0.00) |  |
@@ -480,10 +479,10 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Sky Swat — Swat (Phys) | staple | One tough foe, One big telegraphed hit | 30/6 (5.00) |  |
-| Sky Swat — Snatch (Eth) | tool | One tough foe, One big telegraphed hit | 1/6 (0.17) |  |
-| Vertical Leap — Spring (Phys) | staple | Height, The clock, One big telegraphed hit | 11/12 (0.92) |  |
-| Vertical Leap — Sky Leap (Eth) | staple | One tough foe, A crowd, Height, The unseen, The clock, One big telegraphed hit | 4/10 (0.40) |  |
+| Sky Swat — Swat (Phys) | staple | One tough foe, One big telegraphed hit | 25/6 (4.17) | 70% of use in boss |
+| Sky Swat — Snatch (Eth) | tool | One tough foe, One big telegraphed hit | 3/6 (0.50) |  |
+| Vertical Leap — Spring (Phys) | staple | Height, The clock, One big telegraphed hit | 10/12 (0.83) |  |
+| Vertical Leap — Sky Leap (Eth) | staple | One tough foe, A crowd, Height, The unseen, The clock, One big telegraphed hit | 6/10 (0.60) |  |
 
 ### Ocelot
 
@@ -491,9 +490,9 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 |---|---|---|---|---|
 | Rosette Cloak — Dapple (Phys) | staple | One big telegraphed hit | 0/7 (0.00) |  |
 | Rosette Cloak — Leaf Light (Eth) | staple | One tough foe, One big telegraphed hit | 1/7 (0.14) |  |
-| Headfirst Descent — Descend (Phys) | staple | One tough foe, A crowd, Height, The unseen, The clock, One big telegraphed hit | 6/8 (0.75) |  |
-| Headfirst Descent — Branch Drop (Eth) | staple | One tough foe, Height, The clock, One big telegraphed hit | 6/6 (1.00) |  |
-| Night Prowl — Prowl (Phys) | staple | The clock, One big telegraphed hit | 1/6 (0.17) |  |
+| Headfirst Descent — Descend (Phys) | staple | One tough foe, A crowd, Height, The unseen, The clock, One big telegraphed hit | 5/8 (0.63) |  |
+| Headfirst Descent — Branch Drop (Eth) | staple | One tough foe, Height, The clock, One big telegraphed hit | 7/6 (1.17) |  |
+| Night Prowl — Prowl (Phys) | staple | The clock, One big telegraphed hit | 0/6 (0.00) |  |
 | Night Prowl — Night Shift (Eth) | staple | The unseen, The clock | 0/0 |  |
 
 ### Tiger
@@ -502,7 +501,7 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 |---|---|---|---|---|
 | Roar — Roar (Phys) | staple | One tough foe, A crowd, One big telegraphed hit | 0/9 (0.00) |  |
 | Roar — Thunder (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/9 (0.00) |  |
-| Strong Swimmer — Swim (Phys) | staple | The clock, Hazards and being dragged, One big telegraphed hit, Control on you | 10/13 (0.77) |  |
+| Strong Swimmer — Swim (Phys) | staple | The clock, Hazards and being dragged, One big telegraphed hit, Control on you | 14/13 (1.08) |  |
 | Strong Swimmer — Undertow (Eth) | tool | One tough foe, Hazards and being dragged, One big telegraphed hit | 0/2 (0.00) |  |
 | Stripes — Stripes (Phys) | staple | One tough foe, One big telegraphed hit | 3/3 (1.00) |  |
 | Stripes — Tall Grass (Eth) | staple | One tough foe, Shields, One big telegraphed hit | 0/0 |  |
@@ -511,28 +510,28 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Hyperspeed — Hyperspeed (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 9/9 (1.00) |  |
+| Hyperspeed — Hyperspeed (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 6/9 (0.67) |  |
 | Hyperspeed — Top Speed (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 1/9 (0.11) |  |
-| Tail Rudder — Swerve (Phys) | staple | The clock, One big telegraphed hit | 21/12 (1.75) |  |
+| Tail Rudder — Swerve (Phys) | staple | The clock, One big telegraphed hit | 24/12 (2.00) |  |
 | Tail Rudder — Hairpin (Eth) | staple | The clock, One big telegraphed hit | 0/3 (0.00) |  |
-| Tear Marks — Focus (Phys) | staple | One tough foe, The unseen | 4/9 (0.44) |  |
+| Tear Marks — Focus (Phys) | staple | One tough foe, The unseen | 1/9 (0.11) |  |
 | Tear Marks — Long Look (Eth) | staple | One tough foe, The unseen | 2/2 (1.00) |  |
-| Sprinter's Claws — Kick Off (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 7/9 (0.78) |  |
+| Sprinter's Claws — Kick Off (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 2/9 (0.22) |  |
 | Sprinter's Claws — Dig In (Eth) | staple | Hazards and being dragged, One big telegraphed hit, Control on you | 0/0 |  |
-| Trip — Trip (Phys) | staple | One tough foe, One big telegraphed hit | 2/7 (0.29) |  |
-| Trip — Tumble (Eth) | staple | One tough foe, One big telegraphed hit | 2/6 (0.33) |  |
+| Trip — Trip (Phys) | staple | One tough foe, One big telegraphed hit | 3/7 (0.43) |  |
+| Trip — Tumble (Eth) | staple | One tough foe, One big telegraphed hit | 1/6 (0.17) |  |
 
 ### Fennec Fox
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Keen Nose — Track (Phys) | staple | One tough foe, The unseen | 1/1 (1.00) |  |
+| Keen Nose — Track (Phys) | staple | One tough foe, The unseen | 3/1 (3.00) |  |
 | Keen Nose — Scent Lock (Eth) | staple | One tough foe, The unseen | 0/0 |  |
 | Pack Howl — Howl (Phys) | staple | One tough foe, A crowd, One big telegraphed hit | 0/3 (0.00) |  |
 | Pack Howl — Chorus (Eth) | staple | One tough foe, The clock | 0/3 (0.00) |  |
-| Long Trot — Trot (Phys) | staple | The clock, One big telegraphed hit | 2/3 (0.67) |  |
+| Long Trot — Trot (Phys) | staple | The clock, One big telegraphed hit | 5/3 (1.67) |  |
 | Long Trot — Relay (Eth) | staple | The clock, One big telegraphed hit | 0/1 (0.00) |  |
-| Pin Down — Pin (Phys) | staple | One tough foe, One big telegraphed hit | 6/4 (1.50) |  |
+| Pin Down — Pin (Phys) | staple | One tough foe, One big telegraphed hit | 5/4 (1.25) |  |
 | Pin Down — Hold Down (Eth) | staple | One tough foe, One big telegraphed hit | 0/3 (0.00) |  |
 | Mousing Pounce — Snow Dive (Phys) | staple | One tough foe, The unseen | 4/2 (2.00) |  |
 | Mousing Pounce — High Arc (Eth) | staple | One tough foe, Height, The unseen, The clock, One big telegraphed hit | 1/1 (1.00) |  |
@@ -549,11 +548,11 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Magnetic Sense — Line Up (Phys) | staple | One tough foe, The unseen | 3/7 (0.43) |  |
-| Magnetic Sense — North Leap (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 1/7 (0.14) |  |
+| Magnetic Sense — Line Up (Phys) | staple | One tough foe, The unseen | 1/7 (0.14) |  |
+| Magnetic Sense — North Leap (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 2/7 (0.29) |  |
 | Cunning — Read It (Phys) | staple | One tough foe, One big telegraphed hit | 1/4 (0.25) |  |
-| Cunning — Outfox (Eth) | staple | A crowd, The clock, One big telegraphed hit | 2/4 (0.50) |  |
-| Brush Feint — Brush (Phys) | staple | The clock, One big telegraphed hit | 1/10 (0.10) |  |
+| Cunning — Outfox (Eth) | staple | A crowd, The clock, One big telegraphed hit | 0/4 (0.00) |  |
+| Brush Feint — Brush (Phys) | staple | The clock, One big telegraphed hit | 0/10 (0.00) |  |
 | Brush Feint — Tail Flag (Eth) | tool | A crowd, One big telegraphed hit | 0/3 (0.00) |  |
 
 ### Golden Jackal
@@ -564,9 +563,9 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 | Yip Chorus — Where Are You (Eth) | staple | A crowd, The unseen, One big telegraphed hit | 0/1 (0.00) |  |
 | Opportunist — Snatch (Phys) | staple | One tough foe, The clock | 3/6 (0.50) |  |
 | Opportunist — Steal the Kill (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 4/5 (0.80) |  |
-| Pair Hunt — Flank (Phys) | staple | One tough foe | 2/1 (2.00) |  |
-| Pair Hunt — Pair Hunt (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 0/1 (0.00) |  |
-| Golden Coat — Golden Coat (Phys) | staple | One big telegraphed hit, Control on you | 2/7 (0.29) |  |
+| Pair Hunt — Flank (Phys) | staple | One tough foe | 1/1 (1.00) |  |
+| Pair Hunt — Pair Hunt (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 1/1 (1.00) |  |
+| Golden Coat — Golden Coat (Phys) | staple | One big telegraphed hit, Control on you | 1/7 (0.14) |  |
 | Golden Coat — Sunlit (Eth) | staple | A crowd, One big telegraphed hit, Control on you | 0/1 (0.00) |  |
 | Scavenger's Luck — Scrounge (Phys) | staple | The clock | 0/4 (0.00) |  |
 | Scavenger's Luck — Lucky Find (Eth) | staple | The clock, Attrition | 0/1 (0.00) |  |
@@ -579,7 +578,7 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 | Trickster — Switcheroo (Eth) | staple | One tough foe, A crowd, The clock, One big telegraphed hit | 3/6 (0.50) |  |
 | Adapt Anywhere — Adapt (Phys) | staple | Hazards and being dragged, Attrition, Control on you | 2/7 (0.29) |  |
 | Adapt Anywhere — Make Do (Eth) | staple | Attrition, Control on you | 0/6 (0.00) |  |
-| Lope Feint — Lope (Phys) | staple | The clock, One big telegraphed hit | 2/7 (0.29) |  |
+| Lope Feint — Lope (Phys) | staple | The clock, One big telegraphed hit | 1/7 (0.14) |  |
 | Lope Feint — Double Back (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 0/0 |  |
 
 ### Spotted Hyena
@@ -588,12 +587,12 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 |---|---|---|---|---|
 | Bone Crush — Crunch (Phys) | staple | One tough foe, Shields, One big telegraphed hit | 2/6 (0.33) |  |
 | Bone Crush — Bone Crack (Eth) | staple | One tough foe, Shields, One big telegraphed hit | 2/6 (0.33) |  |
-| Clan Whoop — Whoop (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 35/6 (5.83) | 89% of use in boss |
+| Clan Whoop — Whoop (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 7/6 (1.17) |  |
 | Clan Whoop — Mob (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/2 (0.00) |  |
-| Scavenge — Scavenge (Phys) | staple | One tough foe, Attrition | 3/6 (0.50) |  |
+| Scavenge — Scavenge (Phys) | staple | One tough foe, Attrition | 2/6 (0.33) |  |
 | Scavenge — Iron Gut (Eth) | staple | Attrition, Control on you | 0/6 (0.00) |  |
-| Endurance — Keep Going (Phys) | staple | The clock, One big telegraphed hit, Attrition | 2/6 (0.33) |  |
-| Endurance — Run It Down (Eth) | staple | The clock | 14/6 (2.33) | 88% of use in boss |
+| Endurance — Keep Going (Phys) | staple | The clock, One big telegraphed hit, Attrition | 1/6 (0.17) |  |
+| Endurance — Run It Down (Eth) | staple | The clock | 9/6 (1.50) |  |
 | Matriarch — Rank (Phys) | staple | One tough foe, Attrition | 0/6 (0.00) |  |
 | Matriarch — Clan (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 1/1 (1.00) |  |
 
@@ -601,21 +600,21 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Musk — Musk (Phys) | staple | A crowd, One big telegraphed hit | 0/2 (0.00) |  |
+| Musk — Musk (Phys) | staple | A crowd, One big telegraphed hit | 1/2 (0.50) |  |
 | Musk — Reek (Eth) | staple | A crowd, One big telegraphed hit | 0/0 |  |
-| Dense Fur — Thick Coat (Phys) | staple | Hazards and being dragged, One big telegraphed hit | 4/6 (0.67) |  |
+| Dense Fur — Thick Coat (Phys) | staple | Hazards and being dragged, One big telegraphed hit | 2/6 (0.33) |  |
 | Dense Fur — Weatherproof (Eth) | staple | Hazards and being dragged, One big telegraphed hit | 0/3 (0.00) |  |
-| Ferocity — Savage (Phys) | staple | One tough foe | 4/8 (0.50) |  |
-| Ferocity — Frenzy (Eth) | staple | One tough foe, A crowd, The unseen, One big telegraphed hit | 6/8 (0.75) |  |
-| Raft Together — Hold Paws (Phys) | staple | A crowd, One big telegraphed hit | 4/3 (1.33) |  |
+| Ferocity — Savage (Phys) | staple | One tough foe | 3/8 (0.38) |  |
+| Ferocity — Frenzy (Eth) | staple | One tough foe, A crowd, The unseen, One big telegraphed hit | 5/8 (0.63) |  |
+| Raft Together — Hold Paws (Phys) | staple | A crowd, One big telegraphed hit | 3/3 (1.00) |  |
 | Raft Together — Raft (Eth) | staple | A crowd, Hazards and being dragged, One big telegraphed hit, Attrition | 0/0 |  |
-| Shell Crack — Crack (Phys) | staple | One tough foe, Shields | 8/5 (1.60) |  |
-| Shell Crack — Rock Throw (Eth) | staple | One tough foe, Shields | 0/5 (0.00) |  |
-| Otter Roll — Roll (Phys) | staple | The clock, One big telegraphed hit, Control on you | 0/5 (0.00) |  |
+| Shell Crack — Crack (Phys) | staple | One tough foe, Shields | 4/5 (0.80) |  |
+| Shell Crack — Rock Throw (Eth) | staple | One tough foe, Shields | 1/5 (0.20) |  |
+| Otter Roll — Roll (Phys) | staple | The clock, One big telegraphed hit, Control on you | 2/5 (0.40) |  |
 | Otter Roll — Spin Free (Eth) | staple | The clock, One big telegraphed hit, Control on you | 0/3 (0.00) |  |
 | Kelp Anchor — Wrap (Phys) | staple | Hazards and being dragged, One big telegraphed hit, Attrition, Control on you | 0/4 (0.00) |  |
 | Kelp Anchor — Kelp Bed (Eth) | staple | Hazards and being dragged, Attrition, Control on you | 0/0 |  |
-| Whisker Hunt — Whiskers (Phys) | staple | One tough foe, The unseen | 1/3 (0.33) |  |
+| Whisker Hunt — Whiskers (Phys) | staple | One tough foe, The unseen | 0/3 (0.00) |  |
 | Whisker Hunt — Murky Hunt (Eth) | staple | One tough foe, A crowd, The unseen | 0/1 (0.00) |  |
 
 ### Ratel
@@ -624,54 +623,54 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 |---|---|---|---|---|
 | Venom Shrug — Shrug (Phys) | staple | Attrition, Control on you | 2/9 (0.22) |  |
 | Venom Shrug — Sleep It Off (Eth) | staple | Attrition, Control on you | 0/1 (0.00) |  |
-| Burrow In — Dig (Phys) | staple | One big telegraphed hit | 2/8 (0.25) |  |
-| Burrow In — Tunnel (Eth) | staple | The clock, One big telegraphed hit | 2/7 (0.29) |  |
+| Burrow In — Dig (Phys) | staple | One big telegraphed hit | 0/8 (0.00) |  |
+| Burrow In — Tunnel (Eth) | staple | The clock, One big telegraphed hit | 3/7 (0.43) |  |
 | Loose Hide — Twist Free (Phys) | staple | One big telegraphed hit, Control on you | 5/6 (0.83) |  |
-| Loose Hide — Loose Skin (Eth) | staple | A crowd, One big telegraphed hit | 1/1 (1.00) |  |
-| Bee Raid — Raid (Phys) | staple | One tough foe | 20/10 (2.00) |  |
-| Bee Raid — Kick the Hive (Eth) | staple | One tough foe, A crowd, Hazards and being dragged | 7/3 (2.33) |  |
+| Loose Hide — Loose Skin (Eth) | staple | A crowd, One big telegraphed hit | 2/1 (2.00) |  |
+| Bee Raid — Raid (Phys) | staple | One tough foe | 27/10 (2.70) |  |
+| Bee Raid — Kick the Hive (Eth) | staple | One tough foe, A crowd, Hazards and being dragged | 4/3 (1.33) |  |
 | Never Retreat — Stand (Phys) | staple | One tough foe, Hazards and being dragged, Control on you | 7/9 (0.78) |  |
 | Never Retreat — No Retreat (Eth) | tool | A crowd, Hazards and being dragged, One big telegraphed hit, Control on you | 3/9 (0.33) |  |
-| Bite Hold — Bite (Phys) | staple | One tough foe | 11/6 (1.83) | 82% of use in boss |
-| Bite Hold — Lockjaw (Eth) | staple | One tough foe, One big telegraphed hit | 4/5 (0.80) |  |
+| Bite Hold — Bite (Phys) | staple | One tough foe | 7/6 (1.17) |  |
+| Bite Hold — Lockjaw (Eth) | staple | One tough foe, One big telegraphed hit | 3/5 (0.60) |  |
 
 ### Red Panda
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Stand Tall — Stand Tall (Phys) | staple | A crowd, One big telegraphed hit | 0/5 (0.00) |  |
+| Stand Tall — Stand Tall (Phys) | staple | A crowd, One big telegraphed hit | 2/5 (0.40) |  |
 | Stand Tall — Arms Up (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 1/5 (0.20) |  |
 | Tree Nap — Nap (Phys) | staple | One big telegraphed hit, Attrition | 0/4 (0.00) |  |
 | Tree Nap — Long Nap (Eth) | staple | One big telegraphed hit, Attrition | 0/3 (0.00) |  |
-| Tail Wrap — Balance (Phys) | staple | Height, The clock, One big telegraphed hit | 2/6 (0.33) |  |
-| Tail Wrap — Wrap Up (Eth) | staple | Hazards and being dragged, One big telegraphed hit, Control on you | 1/2 (0.50) |  |
+| Tail Wrap — Balance (Phys) | staple | Height, The clock, One big telegraphed hit | 4/6 (0.67) |  |
+| Tail Wrap — Wrap Up (Eth) | staple | Hazards and being dragged, One big telegraphed hit, Control on you | 0/2 (0.00) |  |
 | Bamboo Jaw — Chew (Phys) | staple | One tough foe | 2/6 (0.33) |  |
 | Bamboo Jaw — Crush Stalk (Eth) | staple | One tough foe, One big telegraphed hit | 2/6 (0.33) |  |
-| Cold Sleep — Slow Down (Phys) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 1/6 (0.17) |  |
-| Cold Sleep — Torpor (Eth) | staple | One big telegraphed hit, Attrition | 2/6 (0.33) |  |
+| Cold Sleep — Slow Down (Phys) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 2/6 (0.33) |  |
+| Cold Sleep — Torpor (Eth) | staple | One big telegraphed hit, Attrition | 0/6 (0.00) |  |
 
 ### Walrus
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Blubber — Insulate (Phys) | staple | One big telegraphed hit | 11/9 (1.22) | 82% of use in boss |
+| Blubber — Insulate (Phys) | staple | One big telegraphed hit | 13/9 (1.44) | 85% of use in boss |
 | Blubber — Thick Layer (Eth) | staple | One big telegraphed hit, Control on you | 0/1 (0.00) |  |
-| Breath Hold — Hold (Phys) | staple | Hazards and being dragged, Attrition | 2/7 (0.29) |  |
-| Breath Hold — Long Dive (Eth) | staple | Hazards and being dragged, Attrition, Control on you | 1/5 (0.20) |  |
-| Tusk — Hook (Phys) | staple | One tough foe, Shields | 8/8 (1.00) |  |
+| Breath Hold — Hold (Phys) | staple | Hazards and being dragged, Attrition | 1/7 (0.14) |  |
+| Breath Hold — Long Dive (Eth) | staple | Hazards and being dragged, Attrition, Control on you | 0/5 (0.00) |  |
+| Tusk — Hook (Phys) | staple | One tough foe, Shields | 7/8 (0.88) |  |
 | Tusk — Spear (Eth) | staple | One tough foe, Shields, One big telegraphed hit | 2/6 (0.33) |  |
-| Haul Out — Flop Ashore (Phys) | staple | The clock, One big telegraphed hit | 0/10 (0.00) |  |
-| Haul Out — Bask (Eth) | staple | One big telegraphed hit, Attrition | 2/8 (0.25) |  |
-| Whisker Feel — Feel the Floor (Phys) | staple | One tough foe, The unseen, Attrition | 15/11 (1.36) |  |
-| Whisker Feel — Read the Current (Eth) | staple | One tough foe, The unseen, One big telegraphed hit | 2/4 (0.50) |  |
-| Herd Bellow — Bellow (Phys) | staple | A crowd, One big telegraphed hit | 4/6 (0.67) |  |
+| Haul Out — Flop Ashore (Phys) | staple | The clock, One big telegraphed hit | 1/10 (0.10) |  |
+| Haul Out — Bask (Eth) | staple | One big telegraphed hit, Attrition | 1/8 (0.13) |  |
+| Whisker Feel — Feel the Floor (Phys) | staple | One tough foe, The unseen, Attrition | 9/11 (0.82) |  |
+| Whisker Feel — Read the Current (Eth) | staple | One tough foe, The unseen, One big telegraphed hit | 3/4 (0.75) |  |
+| Herd Bellow — Bellow (Phys) | staple | A crowd, One big telegraphed hit | 3/6 (0.50) |  |
 | Herd Bellow — Herd Up (Eth) | staple | A crowd, One big telegraphed hit, Control on you | 0/0 |  |
 | Suction Feed — Suck In (Phys) | staple | One tough foe, One big telegraphed hit | 5/6 (0.83) |  |
 | Suction Feed — Feast (Eth) | staple | One tough foe, Attrition | 1/6 (0.17) |  |
-| Ice Haul — Tusk Up (Phys) | staple | Height, The clock, One big telegraphed hit | 7/8 (0.88) |  |
+| Ice Haul — Tusk Up (Phys) | staple | Height, The clock, One big telegraphed hit | 5/8 (0.63) |  |
 | Ice Haul — Break the Ice (Eth) | tool | Hazards and being dragged, One big telegraphed hit | 0/1 (0.00) |  |
 | Ton of Weight — Lean In (Phys) | staple | One tough foe, One big telegraphed hit | 3/8 (0.38) |  |
-| Ton of Weight — Belly Flop (Eth) | staple | One tough foe, A crowd, The unseen, One big telegraphed hit | 4/7 (0.57) |  |
+| Ton of Weight — Belly Flop (Eth) | staple | One tough foe, A crowd, The unseen, One big telegraphed hit | 5/7 (0.71) |  |
 
 ### Orca
 
@@ -683,11 +682,11 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 | Pod Song — Chorus (Eth) | staple | The clock | 1/3 (0.33) |  |
 | Breach — Breach (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 0/2 (0.00) |  |
 | Breach — Spyhop (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 1/2 (0.50) |  |
-| Pod Tactics — Herd the Prey (Phys) | staple | One tough foe | 14/3 (4.67) |  |
-| Pod Tactics — Wave Hunt (Eth) | staple | One tough foe, The clock | 3/3 (1.00) |  |
-| Wave Wash — Wash (Phys) | staple | One tough foe, One big telegraphed hit | 7/5 (1.40) |  |
+| Pod Tactics — Herd the Prey (Phys) | staple | One tough foe | 13/3 (4.33) |  |
+| Pod Tactics — Wave Hunt (Eth) | staple | One tough foe, The clock | 2/3 (0.67) |  |
+| Wave Wash — Wash (Phys) | staple | One tough foe, One big telegraphed hit | 8/5 (1.60) |  |
 | Wave Wash — Wall of Water (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/2 (0.00) |  |
-| Apex — Take Down (Phys) | staple | One tough foe | 1/2 (0.50) |  |
+| Apex — Take Down (Phys) | staple | One tough foe | 0/2 (0.00) |  |
 | Apex — Top of the Sea (Eth) | staple | One tough foe, Shields, Control on you | 0/1 (0.00) |  |
 | Beach Charge — Ride the Surf (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 2/5 (0.40) |  |
 | Beach Charge — Strand (Eth) | staple | One tough foe, One big telegraphed hit | 1/4 (0.25) |  |
@@ -696,13 +695,13 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Sense Tusk — Taste the Water (Phys) | staple | One tough foe, The unseen, One big telegraphed hit | 7/6 (1.17) |  |
+| Sense Tusk — Taste the Water (Phys) | staple | One tough foe, The unseen, One big telegraphed hit | 3/6 (0.50) |  |
 | Sense Tusk — Read the Sea (Eth) | staple | A crowd, Hazards and being dragged, One big telegraphed hit | 0/0 |  |
-| Ice Lead — Show the Way (Phys) | staple | The clock, One big telegraphed hit | 1/7 (0.14) |  |
+| Ice Lead — Show the Way (Phys) | staple | The clock, One big telegraphed hit | 2/7 (0.29) |  |
 | Ice Lead — Open Water (Eth) | staple | The clock, Hazards and being dragged | 0/6 (0.00) |  |
-| Deep Dive — Sound (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 0/11 (0.00) |  |
-| Deep Dive — Surface Far Off (Eth) | staple | The clock, One big telegraphed hit | 3/11 (0.27) |  |
-| Pale Ghost — Unsettle (Phys) | staple | One tough foe, One big telegraphed hit | 12/5 (2.40) |  |
+| Deep Dive — Sound (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 1/11 (0.09) |  |
+| Deep Dive — Surface Far Off (Eth) | staple | The clock, One big telegraphed hit | 5/11 (0.45) |  |
+| Pale Ghost — Unsettle (Phys) | staple | One tough foe, One big telegraphed hit | 10/5 (2.00) |  |
 | Pale Ghost — Vanish (Eth) | staple | One tough foe, One big telegraphed hit | 0/1 (0.00) |  |
 
 ### Yak
@@ -711,21 +710,21 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 |---|---|---|---|---|
 | Hooves — Trot (Phys) | staple | The clock, One big telegraphed hit | 1/3 (0.33) |  |
 | Hooves — Gallop (Eth) | staple | One tough foe, A crowd, The clock, Hazards and being dragged, One big telegraphed hit | 0/0 |  |
-| Herd Ring — Close Ranks (Phys) | staple | A crowd, One big telegraphed hit | 3/2 (1.50) |  |
+| Herd Ring — Close Ranks (Phys) | staple | A crowd, One big telegraphed hit | 2/2 (1.00) |  |
 | Herd Ring — Ring of Horns (Eth) | staple | A crowd, One big telegraphed hit | 0/0 |  |
 | Wide Eyes — Look Around (Phys) | staple | One tough foe, The unseen, One big telegraphed hit | 3/3 (1.00) |  |
 | Wide Eyes — Nothing Behind Me (Eth) | staple | A crowd, The unseen, One big telegraphed hit | 0/1 (0.00) |  |
-| Kick — Back Kick (Phys) | staple | One tough foe, One big telegraphed hit | 7/6 (1.17) |  |
+| Kick — Back Kick (Phys) | staple | One tough foe, One big telegraphed hit | 4/6 (0.67) |  |
 | Kick — Double Barrel (Eth) | staple | One tough foe, One big telegraphed hit | 2/6 (0.33) |  |
-| Horn Charge — Lower Horns (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 6/4 (1.50) |  |
-| Horn Charge — Gore (Eth) | staple | One tough foe, Shields, One big telegraphed hit | 3/4 (0.75) |  |
-| Ruminate — Chew the Cud (Phys) | staple | The clock, Attrition | 1/9 (0.11) |  |
+| Horn Charge — Lower Horns (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 8/4 (2.00) |  |
+| Horn Charge — Gore (Eth) | staple | One tough foe, Shields, One big telegraphed hit | 1/4 (0.25) |  |
+| Ruminate — Chew the Cud (Phys) | staple | The clock, Attrition | 0/9 (0.00) |  |
 | Ruminate — Four Stomachs (Eth) | staple | Attrition, Control on you | 1/8 (0.13) |  |
-| Thick Coat — Shaggy (Phys) | staple | Hazards and being dragged, One big telegraphed hit | 3/3 (1.00) |  |
+| Thick Coat — Shaggy (Phys) | staple | Hazards and being dragged, One big telegraphed hit | 2/3 (0.67) |  |
 | Thick Coat — Winter Fleece (Eth) | staple | A crowd, One big telegraphed hit, Control on you | 0/1 (0.00) |  |
 | Pack Bearer — Carry (Phys) | staple | A crowd, The clock, One big telegraphed hit | 2/3 (0.67) |  |
 | Pack Bearer — Supplies (Eth) | staple | The clock, Attrition | 0/2 (0.00) |  |
-| Thin Air — Steady Breath (Phys) | staple | The clock, Attrition | 0/6 (0.00) |  |
+| Thin Air — Steady Breath (Phys) | staple | The clock, Attrition | 2/6 (0.33) |  |
 | Thin Air — High Pass (Eth) | staple | Height, The clock, One big telegraphed hit | 0/1 (0.00) |  |
 
 ### Bison
@@ -734,47 +733,47 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 |---|---|---|---|---|
 | Stampede — Thunder (Phys) | staple | One tough foe, A crowd, The clock, One big telegraphed hit | 1/6 (0.17) |  |
 | Stampede — Run Them Down (Eth) | staple | One tough foe, A crowd, The unseen, One big telegraphed hit | 2/6 (0.33) |  |
-| Wallow — Dust Bath (Phys) | staple | One big telegraphed hit, Attrition, Control on you | 1/5 (0.20) |  |
+| Wallow — Dust Bath (Phys) | staple | One big telegraphed hit, Attrition, Control on you | 3/5 (0.60) |  |
 | Wallow — Mud Coat (Eth) | staple | A crowd, One big telegraphed hit | 0/1 (0.00) |  |
-| Shoulder Hump — Shoulder (Phys) | staple | One tough foe, One big telegraphed hit | 23/7 (3.29) | 76% of use in boss |
-| Shoulder Hump — Plough the Snow (Eth) | staple | One tough foe, One big telegraphed hit, Control on you | 9/6 (1.50) |  |
+| Shoulder Hump — Shoulder (Phys) | staple | One tough foe, One big telegraphed hit | 20/7 (2.86) | 81% of use in boss |
+| Shoulder Hump — Plough the Snow (Eth) | staple | One tough foe, One big telegraphed hit, Control on you | 8/6 (1.33) |  |
 
 ### Oryx
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
 | Rapier Horns — Thrust (Phys) | staple | One tough foe | 3/3 (1.00) |  |
-| Rapier Horns — Skewer (Eth) | staple | One tough foe, Shields | 1/2 (0.50) |  |
-| Desert Store — Make Do (Phys) | staple | Hazards and being dragged, Attrition | 1/3 (0.33) |  |
+| Rapier Horns — Skewer (Eth) | staple | One tough foe, Shields | 2/2 (1.00) |  |
+| Desert Store — Make Do (Phys) | staple | Hazards and being dragged, Attrition | 0/3 (0.00) |  |
 | Desert Store — Saved Water (Eth) | staple | Attrition | 0/3 (0.00) |  |
-| Mirage Walk — Shimmer (Phys) | staple | The clock, One big telegraphed hit | 4/5 (0.80) |  |
+| Mirage Walk — Shimmer (Phys) | staple | The clock, One big telegraphed hit | 6/5 (1.20) |  |
 | Mirage Walk — Heat Haze (Eth) | tool | A crowd, One big telegraphed hit | 3/3 (1.00) |  |
 
 ### Bighorn Ram
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Headbutt — Butt (Phys) | staple | One tough foe, One big telegraphed hit | 5/5 (1.00) |  |
-| Headbutt — Clash (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 5/4 (1.25) |  |
-| Sure Hooves — Ledge Walk (Phys) | staple | Height, The clock, Hazards and being dragged, One big telegraphed hit, Control on you | 11/9 (1.22) |  |
-| Sure Hooves — Cliff Run (Eth) | staple | One tough foe, Height, The clock, One big telegraphed hit | 1/8 (0.13) |  |
-| Curled Horns — Brace (Phys) | staple | One big telegraphed hit | 9/5 (1.80) |  |
+| Headbutt — Butt (Phys) | staple | One tough foe, One big telegraphed hit | 2/5 (0.40) |  |
+| Headbutt — Clash (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 8/4 (2.00) |  |
+| Sure Hooves — Ledge Walk (Phys) | staple | Height, The clock, Hazards and being dragged, One big telegraphed hit, Control on you | 13/9 (1.44) |  |
+| Sure Hooves — Cliff Run (Eth) | staple | One tough foe, Height, The clock, One big telegraphed hit | 0/8 (0.00) |  |
+| Curled Horns — Brace (Phys) | staple | One big telegraphed hit | 7/5 (1.40) |  |
 | Curled Horns — Hard Head (Eth) | staple | A crowd, One big telegraphed hit | 0/0 |  |
 
 ### Moose
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Antlers — Rake (Phys) | staple | One tough foe, One big telegraphed hit | 5/8 (0.63) |  |
+| Antlers — Rake (Phys) | staple | One tough foe, One big telegraphed hit | 4/8 (0.50) |  |
 | Antlers — Lock Antlers (Eth) | staple | One tough foe, One big telegraphed hit | 0/7 (0.00) |  |
-| Bound Away — Bound (Phys) | staple | The clock, One big telegraphed hit | 3/3 (1.00) |  |
+| Bound Away — Bound (Phys) | staple | The clock, One big telegraphed hit | 5/3 (1.67) |  |
 | Bound Away — Over the Fence (Eth) | staple | Height, The clock, One big telegraphed hit | 0/2 (0.00) |  |
-| Wade Deep — Wade (Phys) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 4/8 (0.50) |  |
+| Wade Deep — Wade (Phys) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 3/8 (0.38) |  |
 | Wade Deep — Dive for Weed (Eth) | staple | Hazards and being dragged, One big telegraphed hit, Attrition | 0/2 (0.00) |  |
-| Bellow — Grunt (Phys) | staple | A crowd, One big telegraphed hit | 2/9 (0.22) |  |
+| Bellow — Grunt (Phys) | staple | A crowd, One big telegraphed hit | 0/9 (0.00) |  |
 | Bellow — Rut Call (Eth) | tool | One tough foe, A crowd, One big telegraphed hit | 0/1 (0.00) |  |
-| Stand Ground — Plant (Phys) | staple | One tough foe, One big telegraphed hit | 7/7 (1.00) |  |
-| Stand Ground — Trample (Eth) | staple | One tough foe, One big telegraphed hit, Control on you | 2/7 (0.29) |  |
+| Stand Ground — Plant (Phys) | staple | One tough foe, One big telegraphed hit | 6/7 (0.86) |  |
+| Stand Ground — Trample (Eth) | staple | One tough foe, One big telegraphed hit, Control on you | 0/7 (0.00) |  |
 
 ### Deer
 
@@ -782,58 +781,58 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 |---|---|---|---|---|
 | Alert Ears — Ears Up (Phys) | staple | The unseen, The clock, One big telegraphed hit | 0/4 (0.00) |  |
 | Alert Ears — Warning Snort (Eth) | staple | A crowd, The unseen, One big telegraphed hit | 0/0 |  |
-| Dapple — Freeze (Phys) | staple | One big telegraphed hit | 1/6 (0.17) |  |
+| Dapple — Freeze (Phys) | staple | One big telegraphed hit | 3/6 (0.50) |  |
 | Dapple — Fawn Spots (Eth) | staple | One big telegraphed hit, Attrition | 0/0 |  |
-| Spring Away — Pronk (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 4/10 (0.40) |  |
+| Spring Away — Pronk (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 7/10 (0.70) |  |
 | Spring Away — White Flag (Eth) | staple | A crowd, The clock, One big telegraphed hit | 0/1 (0.00) |  |
 
 ### Zebra
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Dazzle Stripes — Dazzle (Phys) | staple | One big telegraphed hit | 1/8 (0.13) |  |
+| Dazzle Stripes — Dazzle (Phys) | staple | One big telegraphed hit | 2/8 (0.25) |  |
 | Dazzle Stripes — Moving Stripes (Eth) | staple | A crowd, One big telegraphed hit | 0/0 |  |
-| Herd Bolt — Bolt (Phys) | staple | The clock, One big telegraphed hit | 2/8 (0.25) |  |
+| Herd Bolt — Bolt (Phys) | staple | The clock, One big telegraphed hit | 1/8 (0.13) |  |
 | Herd Bolt — All Together (Eth) | staple | A crowd, The clock, One big telegraphed hit | 1/7 (0.14) |  |
-| Bite Fight — Nip (Phys) | staple | One tough foe, One big telegraphed hit | 8/3 (2.67) |  |
-| Bite Fight — Rear and Bite (Eth) | staple | One tough foe | 4/2 (2.00) |  |
-| Waterhole — Drink (Phys) | staple | Attrition, Control on you | 0/6 (0.00) |  |
+| Bite Fight — Nip (Phys) | staple | One tough foe, One big telegraphed hit | 4/3 (1.33) |  |
+| Bite Fight — Rear and Bite (Eth) | staple | One tough foe | 5/2 (2.50) |  |
+| Waterhole — Drink (Phys) | staple | Attrition, Control on you | 1/6 (0.17) |  |
 | Waterhole — Drink in Turns (Eth) | staple | A crowd, One big telegraphed hit, Attrition | 0/2 (0.00) |  |
-| Stripe Wall — Shoulder to Shoulder (Phys) | staple | A crowd, One big telegraphed hit | 6/7 (0.86) |  |
+| Stripe Wall — Shoulder to Shoulder (Phys) | staple | A crowd, One big telegraphed hit | 7/7 (1.00) |  |
 | Stripe Wall — Wall of Stripes (Eth) | staple | A crowd, One big telegraphed hit | 0/2 (0.00) |  |
 
 ### Field Mouse
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Scurry — Scurry (Phys) | staple | The clock, One big telegraphed hit | 1/5 (0.20) |  |
+| Scurry — Scurry (Phys) | staple | The clock, One big telegraphed hit | 0/5 (0.00) |  |
 | Scurry — Every Which Way (Eth) | staple | The clock, One big telegraphed hit | 0/0 |  |
-| Through the Gap — Squeeze (Phys) | staple | The clock, One big telegraphed hit | 11/8 (1.38) |  |
-| Through the Gap — Under the Door (Eth) | staple | The clock, One big telegraphed hit | 1/7 (0.14) |  |
+| Through the Gap — Squeeze (Phys) | staple | The clock, One big telegraphed hit | 6/8 (0.75) |  |
+| Through the Gap — Under the Door (Eth) | staple | The clock, One big telegraphed hit | 2/7 (0.29) |  |
 | Seed Stash — Nibble (Phys) | staple | The clock, Attrition | 0/4 (0.00) |  |
-| Seed Stash — Winter Store (Eth) | staple | The clock, Attrition | 1/3 (0.33) |  |
+| Seed Stash — Winter Store (Eth) | staple | The clock, Attrition | 2/3 (0.67) |  |
 | Tiny Target — Duck (Phys) | staple | One big telegraphed hit | 3/5 (0.60) |  |
-| Tiny Target — Too Small to See (Eth) | staple | One big telegraphed hit | 0/3 (0.00) |  |
-| Squeak — Alarm (Phys) | staple | One tough foe, A crowd, One big telegraphed hit | 25/5 (5.00) | 76% of use in boss |
+| Tiny Target — Too Small to See (Eth) | staple | One big telegraphed hit | 1/3 (0.33) |  |
+| Squeak — Alarm (Phys) | staple | One tough foe, A crowd, One big telegraphed hit | 19/5 (3.80) | 74% of use in boss |
 | Squeak — Ultrasound (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/0 |  |
 
 ### Porcupine
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Quills — Bristle (Phys) | staple | A crowd, One big telegraphed hit | 7/5 (1.40) |  |
+| Quills — Bristle (Phys) | staple | A crowd, One big telegraphed hit | 5/5 (1.00) |  |
 | Quills — Quill Coat (Eth) | staple | A crowd, One big telegraphed hit | 0/0 |  |
-| Quill Rattle — Rattle (Phys) | staple | A crowd, One big telegraphed hit | 3/3 (1.00) |  |
+| Quill Rattle — Rattle (Phys) | staple | A crowd, One big telegraphed hit | 0/3 (0.00) |  |
 | Quill Rattle — Warning Display (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/0 |  |
 | Tree Climb — Climb (Phys) | staple | Height, The clock, One big telegraphed hit | 1/2 (0.50) |  |
-| Tree Climb — High Fork (Eth) | staple | Height, The clock, One big telegraphed hit, Attrition | 1/2 (0.50) |  |
-| Back Turn — Turn Away (Phys) | staple | A crowd, One big telegraphed hit | 1/5 (0.20) |  |
-| Back Turn — Back into It (Eth) | staple | One tough foe, One big telegraphed hit | 2/5 (0.40) |  |
-| Quill Shed — Flick (Phys) | staple | One tough foe | 11/5 (2.20) | 75% of use in swarm |
-| Quill Shed — Quill Spray (Eth) | staple | One tough foe, A crowd | 1/4 (0.25) |  |
+| Tree Climb — High Fork (Eth) | staple | Height, The clock, One big telegraphed hit, Attrition | 0/2 (0.00) |  |
+| Back Turn — Turn Away (Phys) | staple | A crowd, One big telegraphed hit | 2/5 (0.40) |  |
+| Back Turn — Back into It (Eth) | staple | One tough foe, One big telegraphed hit | 1/5 (0.20) |  |
+| Quill Shed — Flick (Phys) | staple | One tough foe | 10/5 (2.00) |  |
+| Quill Shed — Quill Spray (Eth) | staple | One tough foe, A crowd | 4/4 (1.00) |  |
 | Bark Eater — Gnaw Bark (Phys) | staple | One big telegraphed hit, Attrition | 0/1 (0.00) |  |
 | Bark Eater — Salt Lick (Eth) | staple | Attrition, Control on you | 0/1 (0.00) |  |
-| Waddle — Amble (Phys) | staple | A crowd, The clock, One big telegraphed hit | 5/4 (1.25) |  |
+| Waddle — Amble (Phys) | staple | A crowd, The clock, One big telegraphed hit | 1/4 (0.25) |  |
 | Waddle — Unbothered (Eth) | staple | The clock, One big telegraphed hit, Control on you | 1/1 (1.00) |  |
 
 ### Brown Hare
@@ -842,15 +841,15 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 |---|---|---|---|---|
 | Long Ears — Listen (Phys) | staple | The unseen, One big telegraphed hit | 1/8 (0.13) |  |
 | Long Ears — Ears Back (Eth) | staple | The unseen, The clock, One big telegraphed hit | 0/0 |  |
-| Boxing — Jab (Phys) | staple | One tough foe, One big telegraphed hit | 13/16 (0.81) |  |
-| Boxing — Flurry (Eth) | staple | One tough foe, One big telegraphed hit | 12/14 (0.86) |  |
-| Lie Low — Form (Phys) | staple | One big telegraphed hit, Attrition | 3/9 (0.33) |  |
+| Boxing — Jab (Phys) | staple | One tough foe, One big telegraphed hit | 9/16 (0.56) |  |
+| Boxing — Flurry (Eth) | staple | One tough foe, One big telegraphed hit | 9/14 (0.64) |  |
+| Lie Low — Form (Phys) | staple | One big telegraphed hit, Attrition | 2/9 (0.22) |  |
 | Lie Low — Still as Earth (Eth) | staple | A crowd, One big telegraphed hit | 0/2 (0.00) |  |
-| Mad March — Spar (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 2/10 (0.20) |  |
+| Mad March — Spar (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 1/10 (0.10) |  |
 | Mad March — Spring Fever (Eth) | staple | One tough foe, The clock | 1/7 (0.14) |  |
 | White Winter — Snow Coat (Phys) | staple | Hazards and being dragged, One big telegraphed hit | 1/10 (0.10) |  |
 | White Winter — Whiteout (Eth) | tool | Hazards and being dragged, One big telegraphed hit | 0/2 (0.00) |  |
-| Thump — Thump (Phys) | staple | A crowd, One big telegraphed hit | 4/9 (0.44) |  |
+| Thump — Thump (Phys) | staple | A crowd, One big telegraphed hit | 0/9 (0.00) |  |
 | Thump — Ground Drum (Eth) | staple | A crowd, The clock, One big telegraphed hit | 0/8 (0.00) |  |
 
 ### Black Hare
@@ -858,8 +857,8 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
 | Shadow Bolt — Bolt (Phys) | staple | The clock, One big telegraphed hit | 0/4 (0.00) |  |
-| Shadow Bolt — Into the Dark (Eth) | staple | The clock, One big telegraphed hit | 4/4 (1.00) |  |
-| Night Kick — Kick (Phys) | staple | One tough foe, One big telegraphed hit | 1/7 (0.14) |  |
+| Shadow Bolt — Into the Dark (Eth) | staple | The clock, One big telegraphed hit | 3/4 (0.75) |  |
+| Night Kick — Kick (Phys) | staple | One tough foe, One big telegraphed hit | 2/7 (0.29) |  |
 | Night Kick — From Nowhere (Eth) | staple | One tough foe, Shields, The clock, One big telegraphed hit | 1/6 (0.17) |  |
 | Midnight Forage — Graze (Phys) | staple | The unseen, Attrition | 0/4 (0.00) |  |
 | Midnight Forage — Moonless Field (Eth) | staple | One big telegraphed hit, Attrition | 0/1 (0.00) |  |
@@ -868,21 +867,21 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Slow Metabolism — Conserve (Phys) | staple | One big telegraphed hit, Attrition | 1/7 (0.14) |  |
+| Slow Metabolism — Conserve (Phys) | staple | One big telegraphed hit, Attrition | 0/7 (0.00) |  |
 | Slow Metabolism — Wait It Out (Eth) | staple | The clock, Attrition, Control on you | 0/7 (0.00) |  |
-| Algae Fur — Green Coat (Phys) | staple | One big telegraphed hit, Attrition | 2/4 (0.50) |  |
-| Algae Fur — A Whole Garden (Eth) | staple | One big telegraphed hit, Attrition | 1/4 (0.25) |  |
-| Hook Claws — Hook (Phys) | staple | One tough foe, One big telegraphed hit | 4/3 (1.33) |  |
+| Algae Fur — Green Coat (Phys) | staple | One big telegraphed hit, Attrition | 0/4 (0.00) |  |
+| Algae Fur — A Whole Garden (Eth) | staple | One big telegraphed hit, Attrition | 2/4 (0.50) |  |
+| Hook Claws — Hook (Phys) | staple | One tough foe, One big telegraphed hit | 3/3 (1.00) |  |
 | Hook Claws — Never Let Go (Eth) | staple | One tough foe, One big telegraphed hit | 0/3 (0.00) |  |
 | Unhurried — Take Your Time (Phys) | staple | The clock, One big telegraphed hit | 4/4 (1.00) |  |
 | Unhurried — Slow Hand (Eth) | staple | The clock | 0/3 (0.00) |  |
 | Hang On — Hang (Phys) | staple | Height, The clock, Hazards and being dragged, One big telegraphed hit, Control on you | 1/3 (0.33) |  |
 | Hang On — Upside Down (Eth) | staple | Height, The clock, One big telegraphed hit | 3/2 (1.50) |  |
-| Slow Swim — Paddle (Phys) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 3/3 (1.00) |  |
+| Slow Swim — Paddle (Phys) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 4/3 (1.33) |  |
 | Slow Swim — Float (Eth) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 0/0 |  |
-| Neck Turn — Look Back (Phys) | staple | One tough foe, The unseen, One big telegraphed hit | 12/4 (3.00) |  |
+| Neck Turn — Look Back (Phys) | staple | One tough foe, The unseen, One big telegraphed hit | 9/4 (2.25) |  |
 | Neck Turn — All the Way Round (Eth) | staple | One tough foe, The unseen | 0/2 (0.00) |  |
-| Sleep Anywhere — Nap (Phys) | staple | One big telegraphed hit, Attrition | 3/6 (0.50) |  |
+| Sleep Anywhere — Nap (Phys) | staple | One big telegraphed hit, Attrition | 2/6 (0.33) |  |
 | Sleep Anywhere — Deep Sleep (Eth) | staple | One big telegraphed hit, Attrition | 0/0 |  |
 | Sudden Swipe — Swipe (Phys) | staple | One tough foe | 3/2 (1.50) |  |
 | Sudden Swipe — Out of Nowhere (Eth) | staple | One tough foe, Shields, One big telegraphed hit | 1/2 (0.50) |  |
@@ -891,19 +890,19 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Curl Up — Curl (Phys) | staple | A crowd, Hazards and being dragged, One big telegraphed hit, Control on you | 7/4 (1.75) |  |
+| Curl Up — Curl (Phys) | staple | A crowd, Hazards and being dragged, One big telegraphed hit, Control on you | 16/4 (4.00) |  |
 | Curl Up — Ball (Eth) | staple | One big telegraphed hit, Control on you | 0/1 (0.00) |  |
-| Dig Claws — Rip (Phys) | staple | One tough foe, Shields | 11/6 (1.83) |  |
-| Dig Claws — Dig Down (Eth) | staple | The clock, One big telegraphed hit | 2/5 (0.40) |  |
-| Long Tongue — Lick Up (Phys) | staple | One tough foe, Attrition | 5/3 (1.67) |  |
+| Dig Claws — Rip (Phys) | staple | One tough foe, Shields | 8/6 (1.33) |  |
+| Dig Claws — Dig Down (Eth) | staple | The clock, One big telegraphed hit | 1/5 (0.20) |  |
+| Long Tongue — Lick Up (Phys) | staple | One tough foe, Attrition | 4/3 (1.33) |  |
 | Long Tongue — Into the Nest (Eth) | staple | One tough foe, One big telegraphed hit | 0/3 (0.00) |  |
-| Bands — Plated (Phys) | staple | A crowd, One big telegraphed hit | 3/4 (0.75) |  |
+| Bands — Plated (Phys) | staple | A crowd, One big telegraphed hit | 6/4 (1.50) |  |
 | Bands — Band Together (Eth) | staple | A crowd, One big telegraphed hit | 0/0 |  |
-| Startle Jump — Jump (Phys) | staple | Height, The clock, One big telegraphed hit | 6/5 (1.20) |  |
+| Startle Jump — Jump (Phys) | staple | Height, The clock, One big telegraphed hit | 4/5 (0.80) |  |
 | Startle Jump — Up and Away (Eth) | staple | One tough foe, A crowd, The unseen, The clock, One big telegraphed hit | 0/3 (0.00) |  |
 | Breath Crossing — Walk the Bottom (Phys) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 2/4 (0.50) |  |
 | Breath Crossing — Gulp Air (Eth) | staple | Hazards and being dragged, Attrition | 0/1 (0.00) |  |
-| Night Snuffle — Snuffle (Phys) | staple | One tough foe, The unseen, Attrition | 6/5 (1.20) |  |
+| Night Snuffle — Snuffle (Phys) | staple | One tough foe, The unseen, Attrition | 7/5 (1.40) |  |
 | Night Snuffle — Root Out (Eth) | staple | One tough foe, The unseen | 0/1 (0.00) |  |
 | Armour Shove — Barge (Phys) | staple | One tough foe, One big telegraphed hit | 0/0 |  |
 | Armour Shove — Rolling Charge (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 0/0 |  |
@@ -912,13 +911,13 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Overlapping Scales — Scale Up (Phys) | staple | One big telegraphed hit | 7/8 (0.88) |  |
-| Overlapping Scales — Unbroken (Eth) | staple | A crowd, One big telegraphed hit | 2/3 (0.67) |  |
-| Tail Shield — Cover (Phys) | staple | A crowd, One big telegraphed hit | 6/6 (1.00) |  |
+| Overlapping Scales — Scale Up (Phys) | staple | One big telegraphed hit | 8/8 (1.00) |  |
+| Overlapping Scales — Unbroken (Eth) | staple | A crowd, One big telegraphed hit | 1/3 (0.33) |  |
+| Tail Shield — Cover (Phys) | staple | A crowd, One big telegraphed hit | 3/6 (0.50) |  |
 | Tail Shield — Wrapped Round (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/0 |  |
-| Sharp Edges — Scale Slash (Phys) | staple | One tough foe | 14/9 (1.56) |  |
-| Sharp Edges — Saw (Eth) | staple | One tough foe, A crowd, The unseen | 6/5 (1.20) |  |
-| Walk Upright — Stride (Phys) | staple | The unseen, The clock, One big telegraphed hit | 11/8 (1.38) | 71% of use in boss |
+| Sharp Edges — Scale Slash (Phys) | staple | One tough foe | 12/9 (1.33) |  |
+| Sharp Edges — Saw (Eth) | staple | One tough foe, A crowd, The unseen | 4/5 (0.80) |  |
+| Walk Upright — Stride (Phys) | staple | The unseen, The clock, One big telegraphed hit | 11/8 (1.38) |  |
 | Walk Upright — Tall and Wary (Eth) | staple | One tough foe, The unseen | 0/1 (0.00) |  |
 | Ant Armour — Ant Bath (Phys) | staple | One big telegraphed hit, Attrition, Control on you | 2/10 (0.20) |  |
 | Ant Armour — Stinging Shield (Eth) | tool | A crowd, One big telegraphed hit, Control on you | 0/2 (0.00) |  |
@@ -931,24 +930,24 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 | Venom Shrug — Immune (Eth) | staple | Attrition, Control on you | 0/0 |  |
 | Spines — Prickle (Phys) | staple | A crowd, One big telegraphed hit | 0/0 |  |
 | Spines — Bristling Ball (Eth) | staple | A crowd, One big telegraphed hit | 0/0 |  |
-| Snuffle — Sniff About (Phys) | staple | The unseen, The clock, One big telegraphed hit | 3/5 (0.60) |  |
+| Snuffle — Sniff About (Phys) | staple | The unseen, The clock, One big telegraphed hit | 1/5 (0.20) |  |
 | Snuffle — Under the Hedge (Eth) | staple | The clock, One big telegraphed hit | 0/1 (0.00) |  |
-| Hibernate — Drowse (Phys) | staple | The clock, Attrition | 1/7 (0.14) |  |
-| Hibernate — Winter Nest (Eth) | staple | One big telegraphed hit, Attrition | 3/5 (0.60) |  |
-| Anointing — Froth (Phys) | staple | One tough foe, One big telegraphed hit | 3/3 (1.00) |  |
+| Hibernate — Drowse (Phys) | staple | The clock, Attrition | 2/7 (0.29) |  |
+| Hibernate — Winter Nest (Eth) | staple | One big telegraphed hit, Attrition | 0/5 (0.00) |  |
+| Anointing — Froth (Phys) | staple | One tough foe, One big telegraphed hit | 6/3 (2.00) |  |
 | Anointing — Self-Anoint (Eth) | tool | A crowd, One big telegraphed hit, Control on you | 0/0 |  |
-| Night Forage — Beetle Hunt (Phys) | staple | The clock, Attrition | 0/4 (0.00) |  |
+| Night Forage — Beetle Hunt (Phys) | staple | The clock, Attrition | 1/4 (0.25) |  |
 | Night Forage — Garden Rounds (Eth) | staple | The unseen, Attrition | 0/1 (0.00) |  |
-| Spine Burst — Unroll (Phys) | staple | One tough foe, A crowd, The unseen | 0/3 (0.00) |  |
-| Spine Burst — Pop (Eth) | staple | One tough foe, A crowd, The unseen, One big telegraphed hit | 1/2 (0.50) |  |
-| Huff — Huff (Phys) | staple | One tough foe, One big telegraphed hit | 7/5 (1.40) |  |
+| Spine Burst — Unroll (Phys) | staple | One tough foe, A crowd, The unseen | 1/3 (0.33) |  |
+| Spine Burst — Pop (Eth) | staple | One tough foe, A crowd, The unseen, One big telegraphed hit | 2/2 (1.00) |  |
+| Huff — Huff (Phys) | staple | One tough foe, One big telegraphed hit | 4/5 (0.80) |  |
 | Huff — Snort and Pop (Eth) | staple | A crowd, One big telegraphed hit | 0/0 |  |
 
 ### Red Kangaroo
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Pouch — Tuck In (Phys) | staple | The clock, Attrition | 3/4 (0.75) |  |
+| Pouch — Tuck In (Phys) | staple | The clock, Attrition | 1/4 (0.25) |  |
 | Pouch — Carry Them Out (Eth) | staple | A crowd, The clock, One big telegraphed hit | 1/2 (0.50) |  |
 | Hop — Hop (Phys) | staple | The clock, One big telegraphed hit | 0/1 (0.00) |  |
 | Hop — Bound Across (Eth) | staple | One tough foe, Height, The clock, One big telegraphed hit | 0/1 (0.00) |  |
@@ -956,14 +955,14 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 | Tail Kick — Gut Rake (Eth) | staple | One tough foe, Shields | 0/0 |  |
 | Box — Jab (Phys) | staple | One tough foe, One big telegraphed hit | 3/4 (0.75) |  |
 | Box — Clinch (Eth) | staple | One tough foe, One big telegraphed hit | 1/3 (0.33) |  |
-| Tail Prop — Prop (Phys) | staple | Hazards and being dragged, One big telegraphed hit, Control on you | 5/8 (0.63) |  |
+| Tail Prop — Prop (Phys) | staple | Hazards and being dragged, One big telegraphed hit, Control on you | 4/8 (0.50) |  |
 | Tail Prop — Five Legs (Eth) | tool | A crowd, One big telegraphed hit, Control on you | 0/0 |  |
-| Mob Lead — Thump the Mob (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 9/4 (2.25) |  |
-| Mob Lead — Whole Mob (Eth) | staple | One tough foe, The clock | 7/4 (1.75) |  |
-| Long Hop — Stretch Out (Phys) | staple | The clock, One big telegraphed hit | 4/6 (0.67) |  |
+| Mob Lead — Thump the Mob (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 10/4 (2.50) |  |
+| Mob Lead — Whole Mob (Eth) | staple | One tough foe, The clock | 6/4 (1.50) |  |
+| Long Hop — Stretch Out (Phys) | staple | The clock, One big telegraphed hit | 2/6 (0.33) |  |
 | Long Hop — Nine Metres (Eth) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 0/0 |  |
 | Kick Off — Push Off (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 0/4 (0.00) |  |
-| Kick Off — Off the Wall (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 2/4 (0.50) |  |
+| Kick Off — Off the Wall (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 1/4 (0.25) |  |
 | Desert Lick — Lick Forearms (Phys) | staple | Hazards and being dragged, Attrition | 0/3 (0.00) |  |
 | Desert Lick — Rest in the Shade (Eth) | staple | Attrition, Control on you | 0/2 (0.00) |  |
 
@@ -973,17 +972,17 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 |---|---|---|---|---|
 | Play Dead — Flop (Phys) | staple | One big telegraphed hit | 3/5 (0.60) |  |
 | Play Dead — Very Convincing (Eth) | staple | A crowd, One big telegraphed hit, Attrition | 0/0 |  |
-| Prehensile Tail — Hang (Phys) | staple | Height, The clock, One big telegraphed hit | 3/7 (0.43) |  |
+| Prehensile Tail — Hang (Phys) | staple | Height, The clock, One big telegraphed hit | 2/7 (0.29) |  |
 | Prehensile Tail — Swing Down (Eth) | staple | One tough foe, Height, The clock, One big telegraphed hit | 2/7 (0.29) |  |
-| Fifty-Tooth Hiss — Gape (Phys) | staple | One tough foe, One big telegraphed hit | 9/7 (1.29) |  |
+| Fifty-Tooth Hiss — Gape (Phys) | staple | One tough foe, One big telegraphed hit | 7/7 (1.00) |  |
 | Fifty-Tooth Hiss — Hiss and Drool (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/1 (0.00) |  |
-| Clean Groom — Groom (Phys) | staple | Attrition, Control on you | 2/7 (0.29) |  |
+| Clean Groom — Groom (Phys) | staple | Attrition, Control on you | 4/7 (0.57) |  |
 | Clean Groom — Groom Each Other (Eth) | staple | Attrition, Control on you | 0/1 (0.00) |  |
 | Thumb Feet — Grip (Phys) | staple | The clock, Hazards and being dragged, One big telegraphed hit, Control on you | 1/5 (0.20) |  |
-| Thumb Feet — Grab and Go (Eth) | staple | One tough foe, Shields, The clock, One big telegraphed hit | 3/5 (0.60) |  |
+| Thumb Feet — Grab and Go (Eth) | staple | One tough foe, Shields, The clock, One big telegraphed hit | 2/5 (0.40) |  |
 | Night Wander — Wander (Phys) | staple | The unseen, The clock, One big telegraphed hit | 5/8 (0.63) |  |
-| Night Wander — Under Cover of Night (Eth) | staple | The clock, One big telegraphed hit | 0/1 (0.00) |  |
-| Scavenger’s Nose — Sniff Out (Phys) | staple | One tough foe, The unseen, Attrition | 5/7 (0.71) |  |
+| Night Wander — Under Cover of Night (Eth) | staple | The clock, One big telegraphed hit | 1/1 (1.00) |  |
+| Scavenger’s Nose — Sniff Out (Phys) | staple | One tough foe, The unseen, Attrition | 3/7 (0.43) |  |
 | Scavenger’s Nose — Leftovers (Eth) | staple | The clock, Attrition | 0/6 (0.00) |  |
 
 ### Platypus
@@ -994,37 +993,37 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 | Electroreception — Every Heartbeat (Eth) | staple | One tough foe, The unseen | 0/1 (0.00) |  |
 | Venom Spur — Spur (Phys) | staple | One tough foe | 1/3 (0.33) |  |
 | Venom Spur — Full Dose (Eth) | staple | One tough foe, One big telegraphed hit | 3/3 (1.00) |  |
-| Duck Dive — Dive (Phys) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 1/3 (0.33) |  |
-| Duck Dive — Bottom Run (Eth) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 2/3 (0.67) |  |
+| Duck Dive — Dive (Phys) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 2/3 (0.67) |  |
+| Duck Dive — Bottom Run (Eth) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 0/3 (0.00) |  |
 | Cheek Store — Fill Cheeks (Phys) | staple | The clock, Attrition | 0/3 (0.00) |  |
 | Cheek Store — Surface to Eat (Eth) | staple | The clock, Attrition | 1/2 (0.50) |  |
-| Eyes-Shut Hunt — Blind Strike (Phys) | staple | One tough foe, The unseen | 4/2 (2.00) |  |
+| Eyes-Shut Hunt — Blind Strike (Phys) | staple | One tough foe, The unseen | 3/2 (1.50) |  |
 | Eyes-Shut Hunt — Find by Feel (Eth) | staple | One tough foe, The unseen | 3/2 (1.50) |  |
-| Webbed Fold — Paddle (Phys) | staple | The clock, One big telegraphed hit | 7/5 (1.40) |  |
+| Webbed Fold — Paddle (Phys) | staple | The clock, One big telegraphed hit | 8/5 (1.60) |  |
 | Webbed Fold — Fold and Dig (Eth) | staple | Hazards and being dragged, One big telegraphed hit, Attrition, Control on you | 0/2 (0.00) |  |
 | Egg Clutch — Guard the Nest (Phys) | staple | A crowd, One big telegraphed hit | 0/1 (0.00) |  |
 | Egg Clutch — Sealed Burrow (Eth) | staple | One big telegraphed hit, Attrition | 0/1 (0.00) |  |
-| Odd One Out — Confuse (Phys) | staple | One tough foe, One big telegraphed hit | 12/4 (3.00) | 92% of use in boss |
-| Odd One Out — Nothing Like It (Eth) | staple | One tough foe, A crowd, The clock, One big telegraphed hit | 2/4 (0.50) |  |
+| Odd One Out — Confuse (Phys) | staple | One tough foe, One big telegraphed hit | 16/4 (4.00) | 88% of use in boss |
+| Odd One Out — Nothing Like It (Eth) | staple | One tough foe, A crowd, The clock, One big telegraphed hit | 1/4 (0.25) |  |
 
 ### Bald Eagle
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Keen Sight — Spot (Phys) | staple | One tough foe, The unseen | 9/6 (1.50) |  |
+| Keen Sight — Spot (Phys) | staple | One tough foe, The unseen | 6/6 (1.00) |  |
 | Keen Sight — Eye of the Sky (Eth) | staple | One tough foe, The unseen | 0/0 |  |
 | Stoop — Drop (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 2/4 (0.50) |  |
 | Stoop — Plummet (Eth) | staple | One tough foe, Height, The clock, One big telegraphed hit | 1/3 (0.33) |  |
 | Soar — Ride the Wind (Phys) | staple | Height, The clock, Hazards and being dragged, One big telegraphed hit, Control on you | 0/2 (0.00) |  |
 | Soar — High Circle (Eth) | staple | One tough foe, Height, The unseen, The clock, One big telegraphed hit | 0/0 |  |
-| Talon Lock — Clamp (Phys) | staple | One tough foe, Hazards and being dragged, One big telegraphed hit, Control on you | 11/11 (1.00) |  |
+| Talon Lock — Clamp (Phys) | staple | One tough foe, Hazards and being dragged, One big telegraphed hit, Control on you | 14/11 (1.27) |  |
 | Talon Lock — Death Grip (Eth) | staple | One tough foe, One big telegraphed hit | 5/11 (0.45) |  |
-| Eagle Scream — Scream (Phys) | staple | One tough foe, A crowd, One big telegraphed hit | 1/5 (0.20) |  |
+| Eagle Scream — Scream (Phys) | staple | One tough foe, A crowd, One big telegraphed hit | 0/5 (0.00) |  |
 | Eagle Scream — Rally Cry (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 1/1 (1.00) |  |
-| Fish Snatch — Snatch (Phys) | staple | One tough foe, One big telegraphed hit | 14/10 (1.40) | 71% of use in swarm |
+| Fish Snatch — Snatch (Phys) | staple | One tough foe, One big telegraphed hit | 13/10 (1.30) |  |
 | Fish Snatch — Skim and Lift (Eth) | staple | Height, The clock, Hazards and being dragged, One big telegraphed hit, Attrition, Control on you | 1/3 (0.33) |  |
-| Nest Guard — Over the Nest (Phys) | staple | A crowd, One big telegraphed hit | 7/9 (0.78) |  |
-| Nest Guard — Eyrie (Eth) | staple | A crowd, One big telegraphed hit, Attrition | 3/7 (0.43) |  |
+| Nest Guard — Over the Nest (Phys) | staple | A crowd, One big telegraphed hit | 5/9 (0.56) |  |
+| Nest Guard — Eyrie (Eth) | staple | A crowd, One big telegraphed hit, Attrition | 2/7 (0.29) |  |
 
 ### Red-tailed Hawk
 
@@ -1032,14 +1031,14 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 |---|---|---|---|---|
 | Sky Hyperspeed — Sky Dash (Phys) | staple | One tough foe, Height, The clock, Hazards and being dragged, One big telegraphed hit, Control on you | 7/5 (1.40) |  |
 | Sky Hyperspeed — Sky Burst (Eth) | staple | One tough foe, Height, The clock, Hazards and being dragged, One big telegraphed hit, Control on you | 0/0 |  |
-| Kite — Hang (Phys) | staple | One tough foe, The unseen, The clock, One big telegraphed hit | 1/5 (0.20) |  |
+| Kite — Hang (Phys) | staple | One tough foe, The unseen, The clock, One big telegraphed hit | 0/5 (0.00) |  |
 | Kite — Hold the Wind (Eth) | tool | Height, The unseen, Hazards and being dragged, Control on you | 0/0 |  |
-| Talon Bind — Bind (Phys) | staple | One tough foe | 10/6 (1.67) |  |
+| Talon Bind — Bind (Phys) | staple | One tough foe | 6/6 (1.00) |  |
 | Talon Bind — Tumble (Eth) | staple | One tough foe, One big telegraphed hit | 1/5 (0.20) |  |
-| Mantle — Mantle (Phys) | staple | One big telegraphed hit, Attrition | 5/6 (0.83) |  |
+| Mantle — Mantle (Phys) | staple | One big telegraphed hit, Attrition | 2/6 (0.33) |  |
 | Mantle — Cover the Kill (Eth) | staple | One big telegraphed hit, Attrition | 0/0 |  |
 | Hedge Chase — Weave (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 0/5 (0.00) |  |
-| Hedge Chase — Through the Hedge (Eth) | staple | One tough foe, The unseen, The clock, One big telegraphed hit | 3/5 (0.60) |  |
+| Hedge Chase — Through the Hedge (Eth) | staple | One tough foe, The unseen, The clock, One big telegraphed hit | 4/5 (0.80) |  |
 
 ### Kestrel
 
@@ -1050,10 +1049,10 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 | Vole Trails — Read the Trail (Phys) | tool | The unseen, The clock | 0/6 (0.00) |  |
 | Vole Trails — Ultraviolet (Eth) | staple | One tough foe, A crowd, The unseen | 0/1 (0.00) |  |
 | Tomial Tooth — Notch (Phys) | staple | One tough foe | 14/3 (4.67) | 100% of use in boss |
-| Tomial Tooth — Neck Bite (Eth) | staple | One tough foe, Shields | 3/3 (1.00) |  |
-| Small and Fierce — Mob (Phys) | staple | One tough foe, One big telegraphed hit | 15/6 (2.50) | 89% of use in boss |
-| Small and Fierce — Harry the Giant (Eth) | staple | One tough foe, One big telegraphed hit | 18/5 (3.60) |  |
-| Cliff Ledge — Perch (Phys) | staple | Height, The clock, One big telegraphed hit | 2/5 (0.40) |  |
+| Tomial Tooth — Neck Bite (Eth) | staple | One tough foe, Shields | 1/3 (0.33) |  |
+| Small and Fierce — Mob (Phys) | staple | One tough foe, One big telegraphed hit | 15/6 (2.50) | 85% of use in boss |
+| Small and Fierce — Harry the Giant (Eth) | staple | One tough foe, One big telegraphed hit | 19/5 (3.80) |  |
+| Cliff Ledge — Perch (Phys) | staple | Height, The clock, One big telegraphed hit | 3/5 (0.60) |  |
 | Cliff Ledge — Ledge Watch (Eth) | staple | The unseen, The clock, Attrition | 0/0 |  |
 
 ### Crane
@@ -1064,26 +1063,26 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 | Wade — Shallows (Eth) | staple | The clock, Hazards and being dragged, One big telegraphed hit, Attrition | 0/0 |  |
 | Long Legs — High Step (Phys) | staple | The clock, One big telegraphed hit | 4/5 (0.80) |  |
 | Long Legs — Stand Tall (Eth) | staple | One tough foe, Height, The unseen, The clock, One big telegraphed hit | 0/2 (0.00) |  |
-| Spear Bill — Stab (Phys) | staple | One tough foe, Shields | 3/10 (0.30) |  |
-| Spear Bill — Run Through (Eth) | staple | One tough foe, Shields, One big telegraphed hit | 16/7 (2.29) | 71% of use in boss |
-| Still Hunt — Freeze (Phys) | staple | One tough foe, One big telegraphed hit | 2/3 (0.67) |  |
+| Spear Bill — Stab (Phys) | staple | One tough foe, Shields | 14/10 (1.40) |  |
+| Spear Bill — Run Through (Eth) | staple | One tough foe, Shields, One big telegraphed hit | 9/7 (1.29) |  |
+| Still Hunt — Freeze (Phys) | staple | One tough foe, One big telegraphed hit | 1/3 (0.33) |  |
 | Still Hunt — Patience (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 0/0 |  |
 | Migration — Long Haul (Phys) | staple | Height, The clock, Hazards and being dragged, One big telegraphed hit, Control on you | 0/3 (0.00) |  |
 | Migration — Flyway (Eth) | staple | The clock, One big telegraphed hit, Attrition | 0/0 |  |
-| Courtship Dance — Dance (Phys) | staple | One tough foe, A crowd, One big telegraphed hit | 1/2 (0.50) |  |
+| Courtship Dance — Dance (Phys) | staple | One tough foe, A crowd, One big telegraphed hit | 6/2 (3.00) |  |
 | Courtship Dance — Pair Dance (Eth) | staple | One tough foe, Attrition, Control on you | 0/0 |  |
-| Long Stride — Stride (Phys) | staple | The clock, One big telegraphed hit | 1/5 (0.20) |  |
-| Long Stride — Run-Up (Eth) | staple | Height, The clock, Hazards and being dragged, One big telegraphed hit, Control on you | 4/4 (1.00) |  |
-| Trumpet — Call (Phys) | staple | A crowd, The unseen, One big telegraphed hit | 0/5 (0.00) |  |
+| Long Stride — Stride (Phys) | staple | The clock, One big telegraphed hit | 0/5 (0.00) |  |
+| Long Stride — Run-Up (Eth) | staple | Height, The clock, Hazards and being dragged, One big telegraphed hit, Control on you | 3/4 (0.75) |  |
+| Trumpet — Call (Phys) | staple | A crowd, The unseen, One big telegraphed hit | 3/5 (0.60) |  |
 | Trumpet — Unison Call (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/0 |  |
 
 ### Heron
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Canopy Shade — Wing Canopy (Phys) | staple | One tough foe, The unseen, One big telegraphed hit | 8/5 (1.60) |  |
+| Canopy Shade — Wing Canopy (Phys) | staple | One tough foe, The unseen, One big telegraphed hit | 6/5 (1.20) |  |
 | Canopy Shade — Deep Shade (Eth) | staple | One tough foe, One big telegraphed hit | 0/1 (0.00) |  |
-| Neck Spring — Spring (Phys) | staple | One tough foe | 11/7 (1.57) |  |
+| Neck Spring — Spring (Phys) | staple | One tough foe | 8/7 (1.14) |  |
 | Neck Spring — Coiled Strike (Eth) | staple | One tough foe, The unseen, One big telegraphed hit | 4/7 (0.57) |  |
 | Rookery — Colony (Phys) | staple | A crowd, One big telegraphed hit, Attrition | 1/6 (0.17) |  |
 | Rookery — Rookery Watch (Eth) | staple | The unseen, Attrition | 1/6 (0.17) |  |
@@ -1094,37 +1093,37 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 |---|---|---|---|---|
 | Plumes — Display (Phys) | staple | A crowd, The clock, One big telegraphed hit | 1/3 (0.33) |  |
 | Plumes — Dazzle (Eth) | staple | One tough foe, One big telegraphed hit | 0/0 |  |
-| Foot Stir — Stir (Phys) | staple | One tough foe, The unseen | 1/1 (1.00) |  |
+| Foot Stir — Stir (Phys) | staple | One tough foe, The unseen | 2/1 (2.00) |  |
 | Foot Stir — Flush Out (Eth) | staple | One tough foe, The unseen | 0/1 (0.00) |  |
 | Cattle Rider — Follow the Herd (Phys) | staple | One tough foe, The clock, One big telegraphed hit, Attrition | 4/3 (1.33) |  |
 | Cattle Rider — Ride Along (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 0/0 |  |
-| Graceful Lift — Lift (Phys) | staple | Height, The clock, One big telegraphed hit | 3/6 (0.50) |  |
+| Graceful Lift — Lift (Phys) | staple | Height, The clock, One big telegraphed hit | 2/6 (0.33) |  |
 | Graceful Lift — Float (Eth) | staple | One tough foe, Height, Hazards and being dragged, Attrition, Control on you | 0/2 (0.00) |  |
 
 ### Ibis
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Probing Bill — Probe (Phys) | staple | One tough foe, The unseen | 10/11 (0.91) |  |
+| Probing Bill — Probe (Phys) | staple | One tough foe, The unseen | 13/11 (1.18) |  |
 | Probing Bill — Deep Probe (Eth) | staple | The unseen, The clock, Attrition | 0/0 |  |
-| Flood Wader — High Water (Phys) | staple | Hazards and being dragged, One big telegraphed hit, Attrition | 1/7 (0.14) |  |
+| Flood Wader — High Water (Phys) | staple | Hazards and being dragged, One big telegraphed hit, Attrition | 3/7 (0.43) |  |
 | Flood Wader — Flood Plain (Eth) | staple | Hazards and being dragged, Attrition | 0/6 (0.00) |  |
 | Scribe’s Eye — Read the Signs (Phys) | staple | The unseen, The clock | 0/5 (0.00) |  |
 | Scribe’s Eye — Write It Down (Eth) | staple | The clock, One big telegraphed hit | 1/4 (0.25) |  |
-| Flock V — Formation (Phys) | staple | A crowd, The clock, One big telegraphed hit | 6/7 (0.86) |  |
+| Flock V — Formation (Phys) | staple | A crowd, The clock, One big telegraphed hit | 8/7 (1.14) |  |
 | Flock V — V-Flight (Eth) | staple | A crowd, The clock, One big telegraphed hit | 0/1 (0.00) |  |
 
 ### Shoebill
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Big Bill — Bill Grab (Phys) | staple | One tough foe, One big telegraphed hit | 16/9 (1.78) | 97% of use in boss |
-| Big Bill — Clamp Bill (Eth) | staple | One tough foe, One big telegraphed hit | 12/8 (1.50) |  |
+| Big Bill — Bill Grab (Phys) | staple | One tough foe, One big telegraphed hit | 13/9 (1.44) | 96% of use in boss |
+| Big Bill — Clamp Bill (Eth) | staple | One tough foe, One big telegraphed hit | 7/8 (0.88) |  |
 | Collapse Strike — Collapse (Phys) | staple | One tough foe | 3/6 (0.50) |  |
-| Collapse Strike — Full Collapse (Eth) | staple | One tough foe, Shields, One big telegraphed hit | 2/5 (0.40) |  |
-| Bill Clatter — Clatter (Phys) | staple | A crowd, One big telegraphed hit | 10/6 (1.67) | 100% of use in boss |
+| Collapse Strike — Full Collapse (Eth) | staple | One tough foe, Shields, One big telegraphed hit | 3/5 (0.60) |  |
+| Bill Clatter — Clatter (Phys) | staple | A crowd, One big telegraphed hit | 12/6 (2.00) | 71% of use in boss |
 | Bill Clatter — Machine-Gun Bill (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/0 |  |
-| Swamp Ghost — Stand Still (Phys) | staple | One tough foe, One big telegraphed hit | 4/7 (0.57) |  |
+| Swamp Ghost — Stand Still (Phys) | staple | One tough foe, One big telegraphed hit | 5/7 (0.71) |  |
 | Swamp Ghost — In the Reeds (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 0/1 (0.00) |  |
 
 ### Flamingo
@@ -1132,15 +1131,15 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
 | One-Leg Rest — Rest (Phys) | staple | One big telegraphed hit, Attrition | 0/7 (0.00) |  |
-| One-Leg Rest — Long Rest (Eth) | staple | One big telegraphed hit, Attrition | 2/7 (0.29) |  |
-| Filter Feed — Filter (Phys) | staple | The clock, Attrition | 1/8 (0.13) |  |
+| One-Leg Rest — Long Rest (Eth) | staple | One big telegraphed hit, Attrition | 1/7 (0.14) |  |
+| Filter Feed — Filter (Phys) | staple | The clock, Attrition | 0/8 (0.00) |  |
 | Filter Feed — Strain the Lake (Eth) | staple | The clock, Hazards and being dragged, Attrition | 0/5 (0.00) |  |
-| Flock March — March (Phys) | staple | A crowd, The clock, One big telegraphed hit | 9/6 (1.50) |  |
+| Flock March — March (Phys) | staple | A crowd, The clock, One big telegraphed hit | 7/6 (1.17) |  |
 | Flock March — Massed March (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/2 (0.00) |  |
-| Salt Flats — Salt Feet (Phys) | staple | Hazards and being dragged, One big telegraphed hit | 1/4 (0.25) |  |
+| Salt Flats — Salt Feet (Phys) | staple | Hazards and being dragged, One big telegraphed hit | 0/4 (0.00) |  |
 | Salt Flats — Caustic Lake (Eth) | staple | One tough foe, A crowd, Hazards and being dragged | 0/0 |  |
-| Crop Milk — Feed (Phys) | staple | Attrition | 0/4 (0.00) |  |
-| Crop Milk — Nourish (Eth) | staple | The clock, Attrition, Control on you | 1/2 (0.50) |  |
+| Crop Milk — Feed (Phys) | staple | Attrition | 2/4 (0.50) |  |
+| Crop Milk — Nourish (Eth) | staple | The clock, Attrition, Control on you | 0/2 (0.00) |  |
 | Pink Flock — Blend In (Phys) | staple | One big telegraphed hit, Attrition | 3/6 (0.50) |  |
 | Pink Flock — A Thousand Pink (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/1 (0.00) |  |
 
@@ -1148,47 +1147,47 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Plunge Dive — Plunge (Phys) | staple | One tough foe, One big telegraphed hit | 1/6 (0.17) |  |
-| Plunge Dive — Sky Dart (Eth) | staple | One tough foe, Height, The clock, Hazards and being dragged, One big telegraphed hit | 4/4 (1.00) |  |
+| Plunge Dive — Plunge (Phys) | staple | One tough foe, One big telegraphed hit | 0/6 (0.00) |  |
+| Plunge Dive — Sky Dart (Eth) | staple | One tough foe, Height, The clock, Hazards and being dragged, One big telegraphed hit | 3/4 (0.75) |  |
 | Waterproof — Oil Feathers (Phys) | staple | Hazards and being dragged, One big telegraphed hit | 0/2 (0.00) |  |
 | Waterproof — Sealed Coat (Eth) | staple | One big telegraphed hit, Attrition, Control on you | 0/0 |  |
-| Salt Gland — Drink the Sea (Phys) | staple | Attrition, Control on you | 1/6 (0.17) |  |
+| Salt Gland — Drink the Sea (Phys) | staple | Attrition, Control on you | 3/6 (0.50) |  |
 | Salt Gland — Brine Out (Eth) | staple | Hazards and being dragged, Attrition | 0/6 (0.00) |  |
 | Wingdive — Fly Underwater (Phys) | staple | The clock, One big telegraphed hit | 0/5 (0.00) |  |
-| Wingdive — Deep Wingbeat (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 2/4 (0.50) |  |
-| Beakful — Catch (Phys) | staple | One tough foe, Attrition | 0/2 (0.00) |  |
+| Wingdive — Deep Wingbeat (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 1/4 (0.25) |  |
+| Beakful — Catch (Phys) | staple | One tough foe, Attrition | 1/2 (0.50) |  |
 | Beakful — Ten Fish (Eth) | staple | The clock, Attrition | 0/2 (0.00) |  |
 | Cliff Launch — Drop Off (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 0/5 (0.00) |  |
 | Cliff Launch — Cliff Top (Eth) | staple | A crowd, Height, The clock, One big telegraphed hit | 2/3 (0.67) |  |
-| Bright Bill — Flash (Phys) | staple | One tough foe, One big telegraphed hit | 12/7 (1.71) |  |
-| Bright Bill — Breeding Colours (Eth) | staple | One tough foe, Attrition | 2/3 (0.67) |  |
+| Bright Bill — Flash (Phys) | staple | One tough foe, One big telegraphed hit | 7/7 (1.00) |  |
+| Bright Bill — Breeding Colours (Eth) | staple | One tough foe, Attrition | 0/3 (0.00) |  |
 
 ### Pelican
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
 | Pouch Scoop — Scoop (Phys) | staple | One tough foe, One big telegraphed hit | 2/2 (1.00) |  |
-| Pouch Scoop — Gulp (Eth) | staple | One tough foe, One big telegraphed hit, Attrition | 1/2 (0.50) |  |
+| Pouch Scoop — Gulp (Eth) | staple | One tough foe, One big telegraphed hit, Attrition | 0/2 (0.00) |  |
 | Fishing Line — Line Up (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 3/3 (1.00) |  |
 | Fishing Line — Drive the Shoal (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/0 |  |
 | Long Glide — Glide (Phys) | staple | The clock, One big telegraphed hit | 0/2 (0.00) |  |
 | Long Glide — Wave Ride (Eth) | staple | Height, The unseen, The clock, Hazards and being dragged, One big telegraphed hit, Control on you | 1/1 (1.00) |  |
-| Pelican Crash — Crash Down (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 3/3 (1.00) |  |
+| Pelican Crash — Crash Down (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 4/3 (1.33) |  |
 | Pelican Crash — Belly Flop (Eth) | staple | One tough foe, A crowd, The unseen, One big telegraphed hit | 0/3 (0.00) |  |
 
 ### Blue-Footed Booby
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Blue Feet Dance — Strut (Phys) | staple | One tough foe, A crowd, One big telegraphed hit | 0/5 (0.00) |  |
+| Blue Feet Dance — Strut (Phys) | staple | One tough foe, A crowd, One big telegraphed hit | 1/5 (0.20) |  |
 | Blue Feet Dance — Sky Point (Eth) | staple | One tough foe, Attrition | 0/0 |  |
 | Shoal Chase — Chase (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 3/6 (0.50) |  |
-| Shoal Chase — Group Dive (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 7/6 (1.17) |  |
-| Colony — Close Ranks (Phys) | staple | A crowd, One big telegraphed hit | 7/5 (1.40) |  |
+| Shoal Chase — Group Dive (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 4/6 (0.67) |  |
+| Colony — Close Ranks (Phys) | staple | A crowd, One big telegraphed hit | 4/5 (0.80) |  |
 | Colony — Ten Thousand Eyes (Eth) | staple | A crowd, The unseen, One big telegraphed hit | 0/1 (0.00) |  |
-| Ground Nest — Ring of Guano (Phys) | staple | Hazards and being dragged, One big telegraphed hit, Control on you | 1/5 (0.20) |  |
+| Ground Nest — Ring of Guano (Phys) | staple | Hazards and being dragged, One big telegraphed hit, Control on you | 0/5 (0.00) |  |
 | Ground Nest — Hold the Nest (Eth) | staple | A crowd, One big telegraphed hit | 0/0 |  |
-| Clumsy Charm — Pratfall (Phys) | staple | One big telegraphed hit, Attrition | 0/2 (0.00) |  |
+| Clumsy Charm — Pratfall (Phys) | staple | One big telegraphed hit, Attrition | 1/2 (0.50) |  |
 | Clumsy Charm — Disarming (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/1 (0.00) |  |
 
 ### Raven
@@ -1197,71 +1196,71 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 |---|---|---|---|---|
 | Mimicry — Sound Like (Phys) | staple | One tough foe, A crowd, The clock, One big telegraphed hit | 0/2 (0.00) |  |
 | Mimicry — Its Own Voice (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/1 (0.00) |  |
-| Shiny Cache — Stash (Phys) | staple | The clock, One big telegraphed hit | 2/4 (0.50) |  |
+| Shiny Cache — Stash (Phys) | staple | The clock, One big telegraphed hit | 1/4 (0.25) |  |
 | Shiny Cache — Dig It Up (Eth) | staple | The clock, Attrition | 0/4 (0.00) |  |
-| Mob — Harry (Phys) | staple | One tough foe, One big telegraphed hit | 17/2 (8.50) | 82% of use in boss |
+| Mob — Harry (Phys) | staple | One tough foe, One big telegraphed hit | 16/2 (8.00) | 81% of use in boss |
 | Mob — Call the Mob (Eth) | staple | One tough foe | 0/0 |  |
 | Carrion Wing — Circle Down (Phys) | staple | The unseen, The clock, One big telegraphed hit | 0/3 (0.00) |  |
 | Carrion Wing — Pick the Weak (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 2/2 (1.00) |  |
-| Raven Memory — I Know You (Phys) | staple | One tough foe, The unseen | 9/6 (1.50) |  |
+| Raven Memory — I Know You (Phys) | staple | One tough foe, The unseen | 0/6 (0.00) |  |
 | Raven Memory — Old Grudge (Eth) | staple | One tough foe, The unseen, One big telegraphed hit | 0/2 (0.00) |  |
-| Wolf Guide — This Way (Phys) | staple | The unseen, The clock, One big telegraphed hit | 0/2 (0.00) |  |
+| Wolf Guide — This Way (Phys) | staple | The unseen, The clock, One big telegraphed hit | 2/2 (1.00) |  |
 | Wolf Guide — Lead the Hunt (Eth) | staple | One tough foe, The unseen | 0/0 |  |
 | Snow Slide — Slide (Phys) | staple | The clock, One big telegraphed hit, Attrition | 6/7 (0.86) |  |
-| Snow Slide — Roll Down (Eth) | staple | One tough foe, The clock, One big telegraphed hit, Control on you | 0/1 (0.00) |  |
+| Snow Slide — Roll Down (Eth) | staple | One tough foe, The clock, One big telegraphed hit, Control on you | 1/1 (1.00) |  |
 
 ### Parrot
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Long Life — Old Bird (Phys) | staple | One big telegraphed hit, Attrition, Control on you | 0/4 (0.00) |  |
+| Long Life — Old Bird (Phys) | staple | One big telegraphed hit, Attrition, Control on you | 2/4 (0.50) |  |
 | Long Life — Outlive It (Eth) | staple | One big telegraphed hit, Attrition | 0/1 (0.00) |  |
-| Beak Crack — Crack (Phys) | staple | One tough foe, Shields | 3/6 (0.50) |  |
-| Beak Crack — Nutcracker (Eth) | staple | One tough foe, Shields | 3/6 (0.50) |  |
-| Flock Chatter — Chatter (Phys) | staple | One tough foe, Attrition | 1/7 (0.14) |  |
+| Beak Crack — Crack (Phys) | staple | One tough foe, Shields | 5/6 (0.83) |  |
+| Beak Crack — Nutcracker (Eth) | staple | One tough foe, Shields | 1/6 (0.17) |  |
+| Flock Chatter — Chatter (Phys) | staple | One tough foe, Attrition | 3/7 (0.43) |  |
 | Flock Chatter — Roost Roar (Eth) | staple | One tough foe, The clock | 2/6 (0.33) |  |
-| Bright Colours — Flash Wings (Phys) | staple | One tough foe, One big telegraphed hit | 9/5 (1.80) |  |
+| Bright Colours — Flash Wings (Phys) | staple | One tough foe, One big telegraphed hit | 8/5 (1.60) |  |
 | Bright Colours — Rainbow (Eth) | staple | A crowd, One big telegraphed hit, Attrition | 0/1 (0.00) |  |
-| Clay Lick — Lick (Phys) | staple | Attrition, Control on you | 2/8 (0.25) |  |
-| Clay Lick — Settle the Stomach (Eth) | staple | Attrition, Control on you | 2/3 (0.67) |  |
+| Clay Lick — Lick (Phys) | staple | Attrition, Control on you | 1/8 (0.13) |  |
+| Clay Lick — Settle the Stomach (Eth) | staple | Attrition, Control on you | 1/3 (0.33) |  |
 
 ### Toucan
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Bright Bluff — Bluff (Phys) | staple | One tough foe, One big telegraphed hit | 2/10 (0.20) |  |
-| Bright Bluff — All Bill (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/2 (0.00) |  |
-| Fruit Toss — Toss (Phys) | staple | One tough foe, Attrition | 33/5 (6.60) |  |
+| Bright Bluff — Bluff (Phys) | staple | One tough foe, One big telegraphed hit | 1/10 (0.10) |  |
+| Bright Bluff — All Bill (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 1/2 (0.50) |  |
+| Fruit Toss — Toss (Phys) | staple | One tough foe, Attrition | 26/5 (5.20) | 73% of use in boss |
 | Fruit Toss — Catch! (Eth) | staple | One tough foe, Attrition | 0/2 (0.00) |  |
 | Canopy Hop — Hop (Phys) | staple | Height, The clock, One big telegraphed hit | 0/7 (0.00) |  |
-| Canopy Hop — Branch to Branch (Eth) | staple | One tough foe, Height, The unseen, The clock, One big telegraphed hit | 2/6 (0.33) |  |
-| Bill Cool — Shed Heat (Phys) | staple | Hazards and being dragged, Attrition | 5/9 (0.56) |  |
+| Canopy Hop — Branch to Branch (Eth) | staple | One tough foe, Height, The unseen, The clock, One big telegraphed hit | 1/6 (0.17) |  |
+| Bill Cool — Shed Heat (Phys) | staple | Hazards and being dragged, Attrition | 3/9 (0.33) |  |
 | Bill Cool — Radiator (Eth) | staple | Hazards and being dragged, One big telegraphed hit, Attrition | 0/7 (0.00) |  |
-| Nest Raider — Raid (Phys) | staple | One tough foe, Shields | 6/2 (3.00) |  |
+| Nest Raider — Raid (Phys) | staple | One tough foe, Shields | 8/2 (4.00) |  |
 | Nest Raider — Snatch the Egg (Eth) | staple | One tough foe, The clock, Attrition | 0/1 (0.00) |  |
-| Fold Sleep — Tuck In (Phys) | staple | One big telegraphed hit | 12/7 (1.71) | 96% of use in boss |
-| Fold Sleep — Ball of Feathers (Eth) | staple | One big telegraphed hit, Attrition | 1/2 (0.50) |  |
-| Loud Croak — Croak (Phys) | staple | One tough foe, The unseen | 5/5 (1.00) |  |
+| Fold Sleep — Tuck In (Phys) | staple | One big telegraphed hit | 6/7 (0.86) |  |
+| Fold Sleep — Ball of Feathers (Eth) | staple | One big telegraphed hit, Attrition | 0/2 (0.00) |  |
+| Loud Croak — Croak (Phys) | staple | One tough foe, The unseen | 1/5 (0.20) |  |
 | Loud Croak — Chorus (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/1 (0.00) |  |
 
 ### Hummingbird
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Hover — Hold Still (Phys) | staple | One tough foe, Height, The clock, Hazards and being dragged, One big telegraphed hit, Control on you | 4/6 (0.67) |  |
+| Hover — Hold Still (Phys) | staple | One tough foe, Height, The clock, Hazards and being dragged, One big telegraphed hit, Control on you | 3/6 (0.50) |  |
 | Hover — Hang in the Air (Eth) | staple | Height, Hazards and being dragged, One big telegraphed hit, Control on you | 0/1 (0.00) |  |
 | Thousand Beats — Blur (Phys) | staple | The clock, One big telegraphed hit | 0/3 (0.00) |  |
 | Thousand Beats — Overdrive (Eth) | staple | The clock | 0/0 |  |
 | Night Torpor — Slow Down (Phys) | staple | Attrition | 0/3 (0.00) |  |
 | Night Torpor — Deep Torpor (Eth) | staple | One big telegraphed hit, Attrition | 0/2 (0.00) |  |
 | Needle Bill — Needle (Phys) | staple | One tough foe, Shields | 0/9 (0.00) |  |
-| Needle Bill — Stab and Stab (Eth) | staple | One tough foe, Shields, One big telegraphed hit | 3/9 (0.33) |  |
+| Needle Bill — Stab and Stab (Eth) | staple | One tough foe, Shields, One big telegraphed hit | 5/9 (0.56) |  |
 | Backward Flight — Back Off (Phys) | staple | The clock, One big telegraphed hit | 0/5 (0.00) |  |
 | Backward Flight — Hit and Back (Eth) | staple | One tough foe, One big telegraphed hit | 0/4 (0.00) |  |
 | Nectar Rush — Sip (Phys) | staple | One tough foe, Attrition | 2/6 (0.33) |  |
 | Nectar Rush — Sugar High (Eth) | staple | One tough foe, The clock, Attrition | 0/3 (0.00) |  |
-| Tiny Fury — Dive Bomb (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 6/3 (2.00) |  |
-| Tiny Fury — Chase It Off (Eth) | staple | One tough foe, One big telegraphed hit | 0/3 (0.00) |  |
+| Tiny Fury — Dive Bomb (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 4/3 (1.33) |  |
+| Tiny Fury — Chase It Off (Eth) | staple | One tough foe, One big telegraphed hit | 1/3 (0.33) |  |
 | Flower Memory — Route (Phys) | staple | The unseen, The clock | 2/5 (0.40) |  |
 | Flower Memory — Every Flower (Eth) | staple | The unseen, The clock | 0/0 |  |
 
@@ -1271,18 +1270,18 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 |---|---|---|---|---|
 | Display Fan — Fan Out (Phys) | staple | One tough foe, One big telegraphed hit | 2/5 (0.40) |  |
 | Display Fan — Shiver the Train (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/1 (0.00) |  |
-| Alarm Call — Alarm (Phys) | staple | A crowd, The unseen, One big telegraphed hit | 1/4 (0.25) |  |
+| Alarm Call — Alarm (Phys) | staple | A crowd, The unseen, One big telegraphed hit | 0/4 (0.00) |  |
 | Alarm Call — Whole Forest (Eth) | staple | A crowd, The unseen, One big telegraphed hit | 0/0 |  |
-| Spur — Spur (Phys) | staple | One tough foe, One big telegraphed hit | 10/4 (2.50) | 100% of use in swarm |
-| Spur — Flying Spurs (Eth) | staple | One tough foe, One big telegraphed hit | 5/3 (1.67) |  |
-| Hundred Eyes — Stare (Phys) | staple | One tough foe, One big telegraphed hit | 20/4 (5.00) |  |
+| Spur — Spur (Phys) | staple | One tough foe, One big telegraphed hit | 2/4 (0.50) |  |
+| Spur — Flying Spurs (Eth) | staple | One tough foe, One big telegraphed hit | 4/3 (1.33) |  |
+| Hundred Eyes — Stare (Phys) | staple | One tough foe, One big telegraphed hit | 13/4 (3.25) |  |
 | Hundred Eyes — All Eyes (Eth) | staple | One tough foe, A crowd, The unseen, One big telegraphed hit | 0/1 (0.00) |  |
-| Train Sweep — Sweep (Phys) | staple | One tough foe, A crowd, The unseen | 0/4 (0.00) |  |
+| Train Sweep — Sweep (Phys) | staple | One tough foe, A crowd, The unseen | 1/4 (0.25) |  |
 | Train Sweep — Great Sweep (Eth) | staple | One tough foe, A crowd, The unseen, One big telegraphed hit | 2/4 (0.50) |  |
-| Snake Eater — Peck (Phys) | staple | One tough foe, Control on you | 4/3 (1.33) |  |
-| Snake Eater — Venom Proof (Eth) | staple | One tough foe, Control on you | 3/3 (1.00) |  |
-| Jungle Roost — Flap Up (Phys) | staple | Height, The clock, One big telegraphed hit | 4/7 (0.57) |  |
-| Jungle Roost — High Roost (Eth) | staple | Height, The clock, One big telegraphed hit, Attrition | 3/5 (0.60) |  |
+| Snake Eater — Peck (Phys) | staple | One tough foe, Control on you | 0/3 (0.00) |  |
+| Snake Eater — Venom Proof (Eth) | staple | One tough foe, Control on you | 2/3 (0.67) |  |
+| Jungle Roost — Flap Up (Phys) | staple | Height, The clock, One big telegraphed hit | 2/7 (0.29) |  |
+| Jungle Roost — High Roost (Eth) | staple | Height, The clock, One big telegraphed hit, Attrition | 1/5 (0.20) |  |
 | Iridescence — Shimmer (Phys) | staple | One tough foe, One big telegraphed hit | 9/4 (2.25) |  |
 | Iridescence — Shift the Light (Eth) | staple | A crowd, The clock, One big telegraphed hit | 0/1 (0.00) |  |
 
@@ -1292,13 +1291,13 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 |---|---|---|---|---|
 | Ground Sprint — Dash (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 2/3 (0.67) |  |
 | Ground Sprint — Flat Out (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 0/1 (0.00) |  |
-| Stride — Five Metres (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 2/3 (0.67) |  |
+| Stride — Five Metres (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 1/3 (0.33) |  |
 | Stride — Top Gear (Eth) | staple | One tough foe, The clock, Hazards and being dragged, One big telegraphed hit | 0/0 |  |
 | Head Low — Head Down (Phys) | staple | One big telegraphed hit | 0/2 (0.00) |  |
 | Head Low — Just a Bush (Eth) | staple | One tough foe, One big telegraphed hit, Attrition | 0/0 |  |
-| Wing Fan — Flare (Phys) | staple | A crowd, One big telegraphed hit | 0/6 (0.00) |  |
+| Wing Fan — Flare (Phys) | staple | A crowd, One big telegraphed hit | 1/6 (0.17) |  |
 | Wing Fan — Distraction (Eth) | staple | One tough foe, A crowd, The clock, One big telegraphed hit | 0/0 |  |
-| Stone Gizzard — Swallow Stones (Phys) | staple | Hazards and being dragged, Attrition, Control on you | 1/7 (0.14) |  |
+| Stone Gizzard — Swallow Stones (Phys) | staple | Hazards and being dragged, Attrition, Control on you | 3/7 (0.43) |  |
 | Stone Gizzard — Grind (Eth) | staple | Attrition, Control on you | 0/7 (0.00) |  |
 | Nest Ring — Guard the Ring (Phys) | staple | A crowd, One big telegraphed hit | 0/3 (0.00) |  |
 | Nest Ring — Shared Nest (Eth) | staple | A crowd, One big telegraphed hit, Attrition | 0/0 |  |
@@ -1307,13 +1306,13 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Gobble — Gobble (Phys) | staple | One tough foe, The unseen | 15/11 (1.36) |  |
-| Gobble — Shock Gobble (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/3 (0.00) |  |
-| Flock Watch — Heads Up (Phys) | staple | A crowd, The unseen, One big telegraphed hit | 4/6 (0.67) |  |
+| Gobble — Gobble (Phys) | staple | One tough foe, The unseen | 10/11 (0.91) |  |
+| Gobble — Shock Gobble (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 1/3 (0.33) |  |
+| Flock Watch — Heads Up (Phys) | staple | A crowd, The unseen, One big telegraphed hit | 7/6 (1.17) |  |
 | Flock Watch — Sentinels (Eth) | staple | A crowd, The unseen, One big telegraphed hit | 0/1 (0.00) |  |
-| Roost Flight — Flush (Phys) | staple | Height, The clock, One big telegraphed hit | 2/6 (0.33) |  |
-| Roost Flight — Up for the Night (Eth) | staple | Height, The clock, One big telegraphed hit, Attrition | 4/6 (0.67) |  |
-| Wattle Flush — Go Red (Phys) | staple | One tough foe, One big telegraphed hit | 9/7 (1.29) |  |
+| Roost Flight — Flush (Phys) | staple | Height, The clock, One big telegraphed hit | 1/6 (0.17) |  |
+| Roost Flight — Up for the Night (Eth) | staple | Height, The clock, One big telegraphed hit, Attrition | 3/6 (0.50) |  |
+| Wattle Flush — Go Red (Phys) | staple | One tough foe, One big telegraphed hit | 7/7 (1.00) |  |
 | Wattle Flush — Full Colour (Eth) | staple | One tough foe, Control on you | 0/0 |  |
 
 ### Chameleon
@@ -1322,7 +1321,7 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 |---|---|---|---|---|
 | Turret Eyes — Two Ways (Phys) | staple | One tough foe, The unseen, One big telegraphed hit | 2/3 (0.67) |  |
 | Turret Eyes — Lock Both Eyes (Eth) | staple | One tough foe, The unseen | 0/0 |  |
-| Colour Shift — Fade (Phys) | staple | One big telegraphed hit | 2/6 (0.33) |  |
+| Colour Shift — Fade (Phys) | staple | One big telegraphed hit | 4/6 (0.67) |  |
 | Colour Shift — Flash Colours (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/2 (0.00) |  |
 | Ballistic Tongue — Tongue (Phys) | staple | One tough foe, One big telegraphed hit | 2/3 (0.67) |  |
 | Ballistic Tongue — Reel In (Eth) | tool | One tough foe, One big telegraphed hit | 1/3 (0.33) |  |
@@ -1337,17 +1336,17 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Water Run — Skitter (Phys) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 2/7 (0.29) |  |
-| Water Run — Walk on Water (Eth) | staple | One tough foe, The clock, Hazards and being dragged, One big telegraphed hit | 4/7 (0.57) |  |
-| Crest Flare — Flare (Phys) | staple | One tough foe, One big telegraphed hit | 1/4 (0.25) |  |
+| Water Run — Skitter (Phys) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 1/7 (0.14) |  |
+| Water Run — Walk on Water (Eth) | staple | One tough foe, The clock, Hazards and being dragged, One big telegraphed hit | 3/7 (0.43) |  |
+| Crest Flare — Flare (Phys) | staple | One tough foe, One big telegraphed hit | 2/4 (0.50) |  |
 | Crest Flare — Full Sail (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 1/2 (0.50) |  |
-| Dive — Plop (Phys) | staple | The clock, One big telegraphed hit, Attrition | 0/6 (0.00) |  |
-| Dive — Stay Under (Eth) | staple | The clock, One big telegraphed hit, Attrition | 4/6 (0.67) |  |
-| Lizard Sprint — Sprint (Phys) | staple | The clock, One big telegraphed hit | 3/13 (0.23) |  |
+| Dive — Plop (Phys) | staple | The clock, One big telegraphed hit, Attrition | 2/6 (0.33) |  |
+| Dive — Stay Under (Eth) | staple | The clock, One big telegraphed hit, Attrition | 3/6 (0.50) |  |
+| Lizard Sprint — Sprint (Phys) | staple | The clock, One big telegraphed hit | 1/13 (0.08) |  |
 | Lizard Sprint — Burst (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 8/12 (0.67) |  |
-| Two-Legged — Rear Up (Phys) | staple | One tough foe, One big telegraphed hit | 3/8 (0.38) |  |
+| Two-Legged — Rear Up (Phys) | staple | One tough foe, One big telegraphed hit | 5/8 (0.63) |  |
 | Two-Legged — Run Them Down (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 1/8 (0.13) |  |
-| Branch Drop — Let Go (Phys) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 9/9 (1.00) |  |
+| Branch Drop — Let Go (Phys) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 6/9 (0.67) |  |
 | Branch Drop — Drop and Run (Eth) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 1/7 (0.14) |  |
 
 ### Horned Lizard
@@ -1356,13 +1355,13 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 |---|---|---|---|---|
 | Blood Squirt — Squirt (Phys) | staple | One tough foe, One big telegraphed hit | 1/12 (0.08) |  |
 | Blood Squirt — Foul Taste (Eth) | staple | One tough foe, One big telegraphed hit | 14/12 (1.17) |  |
-| Spiked Crown — Horns (Phys) | staple | One tough foe, A crowd, One big telegraphed hit | 26/6 (4.33) |  |
+| Spiked Crown — Horns (Phys) | staple | One tough foe, A crowd, One big telegraphed hit | 20/6 (3.33) |  |
 | Spiked Crown — Unswallowable (Eth) | staple | A crowd, One big telegraphed hit | 1/2 (0.50) |  |
-| Sand Shimmy — Shimmy (Phys) | staple | One big telegraphed hit | 1/10 (0.10) |  |
-| Sand Shimmy — Under the Sand (Eth) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 0/8 (0.00) |  |
-| Ant Feast — Lick Up (Phys) | staple | The clock, Attrition | 3/4 (0.75) |  |
+| Sand Shimmy — Shimmy (Phys) | staple | One big telegraphed hit | 2/10 (0.20) |  |
+| Sand Shimmy — Under the Sand (Eth) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 3/8 (0.38) |  |
+| Ant Feast — Lick Up (Phys) | staple | The clock, Attrition | 1/4 (0.25) |  |
 | Ant Feast — Whole Nest (Eth) | staple | Attrition, Control on you | 0/4 (0.00) |  |
-| Flatten — Flatten (Phys) | staple | Hazards and being dragged, One big telegraphed hit, Control on you | 2/8 (0.25) |  |
+| Flatten — Flatten (Phys) | staple | Hazards and being dragged, One big telegraphed hit, Control on you | 1/8 (0.13) |  |
 | Flatten — No Shadow (Eth) | staple | A crowd, One big telegraphed hit | 0/0 |  |
 | Puff Up — Puff (Phys) | staple | A crowd, One big telegraphed hit | 0/4 (0.00) |  |
 | Puff Up — Too Big to Bite (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/1 (0.00) |  |
@@ -1373,18 +1372,18 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 |---|---|---|---|---|
 | Armoured Hide — Plates (Phys) | staple | Hazards and being dragged, One big telegraphed hit, Control on you | 0/3 (0.00) |  |
 | Armoured Hide — Osteoderms (Eth) | staple | A crowd, One big telegraphed hit, Attrition | 0/1 (0.00) |  |
-| Slow Heart — Slow Down (Phys) | staple | The clock, Attrition | 5/6 (0.83) |  |
+| Slow Heart — Slow Down (Phys) | staple | The clock, Attrition | 3/6 (0.50) |  |
 | Slow Heart — Two Beats a Minute (Eth) | staple | One big telegraphed hit, Attrition | 0/0 |  |
-| Death Roll — Grab (Phys) | staple | One tough foe, One big telegraphed hit | 1/4 (0.25) |  |
-| Death Roll — Roll (Eth) | staple | One tough foe, Shields, One big telegraphed hit | 4/4 (1.00) |  |
+| Death Roll — Grab (Phys) | staple | One tough foe, One big telegraphed hit | 2/4 (0.50) |  |
+| Death Roll — Roll (Eth) | staple | One tough foe, Shields, One big telegraphed hit | 3/4 (0.75) |  |
 | Lurk — Sink (Phys) | staple | One tough foe, One big telegraphed hit | 1/5 (0.20) |  |
-| Lurk — Under the Surface (Eth) | staple | One tough foe, A crowd, Shields, The unseen | 5/5 (1.00) |  |
+| Lurk — Under the Surface (Eth) | staple | One tough foe, A crowd, Shields, The unseen | 3/5 (0.60) |  |
 | Ambush Jaws — Lunge (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 1/3 (0.33) |  |
 | Ambush Jaws — Out of the Water (Eth) | staple | One tough foe, The unseen, The clock, One big telegraphed hit | 4/3 (1.33) |  |
 | Tail Sweep — Sweep (Phys) | staple | One tough foe, A crowd, The unseen, One big telegraphed hit | 0/5 (0.00) |  |
 | Tail Sweep — Club Tail (Eth) | staple | One tough foe, One big telegraphed hit | 7/5 (1.40) |  |
 | Gape — Gape (Phys) | staple | A crowd, One big telegraphed hit, Attrition | 0/2 (0.00) |  |
-| Gape — Open Wide (Eth) | staple | A crowd, One big telegraphed hit, Attrition | 1/1 (1.00) |  |
+| Gape — Open Wide (Eth) | staple | A crowd, One big telegraphed hit, Attrition | 2/1 (2.00) |  |
 | River King — Bellow (Phys) | staple | One tough foe, A crowd, The unseen, One big telegraphed hit | 0/1 (0.00) |  |
 | River King — My River (Eth) | staple | One tough foe, A crowd, Hazards and being dragged, One big telegraphed hit | 0/0 |  |
 
@@ -1395,59 +1394,59 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 | Shell — Shell Up (Phys) | staple | One big telegraphed hit, Control on you | 0/3 (0.00) |  |
 | Shell — House on Your Back (Eth) | staple | A crowd, One big telegraphed hit | 0/3 (0.00) |  |
 | Slow and Sure — Plan Ahead (Phys) | staple | The clock | 0/4 (0.00) |  |
-| Slow and Sure — In Good Time (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 5/4 (1.25) |  |
-| Beak Snap — Snap (Phys) | staple | One tough foe, Shields | 4/7 (0.57) |  |
+| Slow and Sure — In Good Time (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 3/4 (0.75) |  |
+| Beak Snap — Snap (Phys) | staple | One tough foe, Shields | 2/7 (0.29) |  |
 | Beak Snap — Shear (Eth) | staple | One tough foe, Shields, One big telegraphed hit | 0/7 (0.00) |  |
-| Withdraw — Tuck In (Phys) | staple | Hazards and being dragged, One big telegraphed hit, Attrition, Control on you | 3/7 (0.43) |  |
-| Withdraw — Wait It Out (Eth) | staple | One big telegraphed hit, Attrition, Control on you | 1/2 (0.50) |  |
-| Steady Plod — Plod (Phys) | staple | The clock, One big telegraphed hit | 16/8 (2.00) |  |
+| Withdraw — Tuck In (Phys) | staple | Hazards and being dragged, One big telegraphed hit, Attrition, Control on you | 2/7 (0.29) |  |
+| Withdraw — Wait It Out (Eth) | staple | One big telegraphed hit, Attrition, Control on you | 0/2 (0.00) |  |
+| Steady Plod — Plod (Phys) | staple | The clock, One big telegraphed hit | 12/8 (1.50) |  |
 | Steady Plod — Through Anything (Eth) | staple | The clock, Hazards and being dragged, One big telegraphed hit, Control on you | 0/3 (0.00) |  |
 
 ### Newt
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Eft Wander — Wander (Phys) | staple | One tough foe, The clock, One big telegraphed hit, Attrition | 1/6 (0.17) |  |
-| Eft Wander — Years on Land (Eth) | staple | One tough foe, The clock, One big telegraphed hit, Control on you | 2/6 (0.33) |  |
-| Warning Belly — Flash Belly (Phys) | staple | One tough foe, A crowd, One big telegraphed hit | 3/6 (0.50) |  |
+| Eft Wander — Wander (Phys) | staple | One tough foe, The clock, One big telegraphed hit, Attrition | 2/6 (0.33) |  |
+| Eft Wander — Years on Land (Eth) | staple | One tough foe, The clock, One big telegraphed hit, Control on you | 5/6 (0.83) |  |
+| Warning Belly — Flash Belly (Phys) | staple | One tough foe, A crowd, One big telegraphed hit | 6/6 (1.00) |  |
 | Warning Belly — Unken Reflex (Eth) | staple | A crowd, One big telegraphed hit | 0/0 |  |
-| Water Return — Slip In (Phys) | staple | The clock, One big telegraphed hit, Attrition | 2/3 (0.67) |  |
+| Water Return — Slip In (Phys) | staple | The clock, One big telegraphed hit, Attrition | 1/3 (0.33) |  |
 | Water Return — Home Pond (Eth) | staple | Attrition, Control on you | 0/3 (0.00) |  |
 | Tail Swim — Scull (Phys) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 0/6 (0.00) |  |
 | Tail Swim — Tail Flick (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 18/5 (3.60) | 94% of use in boss |
-| Rough Skin — Nip (Phys) | staple | One tough foe | 18/6 (3.00) |  |
+| Rough Skin — Nip (Phys) | staple | One tough foe | 21/6 (3.50) |  |
 | Rough Skin — Deadly to Swallow (Eth) | staple | A crowd, One big telegraphed hit, Attrition | 0/0 |  |
 
 ### Tree Frog
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Leaf Leap — Leap (Phys) | staple | One tough foe, Height, The clock, One big telegraphed hit | 1/5 (0.20) |  |
-| Leaf Leap — Leaf to Leaf (Eth) | staple | Height, The clock, One big telegraphed hit | 4/5 (0.80) |  |
-| Rain Call — Croak for Rain (Phys) | staple | Hazards and being dragged, Attrition | 2/2 (1.00) |  |
+| Leaf Leap — Leap (Phys) | staple | One tough foe, Height, The clock, One big telegraphed hit | 0/5 (0.00) |  |
+| Leaf Leap — Leaf to Leaf (Eth) | staple | Height, The clock, One big telegraphed hit | 5/5 (1.00) |  |
+| Rain Call — Croak for Rain (Phys) | staple | Hazards and being dragged, Attrition | 0/2 (0.00) |  |
 | Rain Call — Downpour (Eth) | staple | One tough foe, The unseen, Attrition | 0/1 (0.00) |  |
 | Red-Eye Startle — Open Eyes (Phys) | staple | The clock, One big telegraphed hit | 1/5 (0.20) |  |
 | Red-Eye Startle — Flash of Colour (Eth) | staple | A crowd, The clock, One big telegraphed hit | 0/0 |  |
-| Glass Belly — Go Clear (Phys) | staple | One big telegraphed hit | 5/6 (0.83) |  |
+| Glass Belly — Go Clear (Phys) | staple | One big telegraphed hit | 2/6 (0.33) |  |
 | Glass Belly — Hide the Blood (Eth) | staple | One big telegraphed hit, Attrition | 0/0 |  |
-| Night Chorus — Call (Phys) | staple | One tough foe, The unseen | 11/5 (2.20) | 100% of use in boss |
+| Night Chorus — Call (Phys) | staple | One tough foe, The unseen | 13/5 (2.60) | 100% of use in boss |
 | Night Chorus — Wall of Sound (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/0 |  |
-| Long Tongue — Flick (Phys) | staple | One tough foe | 8/4 (2.00) |  |
-| Long Tongue — Snatch and Swallow (Eth) | staple | One tough foe, One big telegraphed hit, Attrition | 2/4 (0.50) |  |
+| Long Tongue — Flick (Phys) | staple | One tough foe | 6/4 (1.50) |  |
+| Long Tongue — Snatch and Swallow (Eth) | staple | One tough foe, One big telegraphed hit, Attrition | 1/4 (0.25) |  |
 
 ### Koi
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Schooling — Swim Together (Phys) | staple | The clock, One big telegraphed hit | 3/6 (0.50) |  |
+| Schooling — Swim Together (Phys) | staple | The clock, One big telegraphed hit | 2/6 (0.33) |  |
 | Schooling — Bait Ball (Eth) | staple | A crowd, One big telegraphed hit | 2/2 (1.00) |  |
-| Dragon Gate — Leap the Falls (Phys) | staple | One tough foe, Height, The clock, One big telegraphed hit | 8/6 (1.33) |  |
-| Dragon Gate — Become the Dragon (Eth) | staple | One tough foe, Attrition | 2/6 (0.33) |  |
-| Upstream — Against the Current (Phys) | staple | The clock, Hazards and being dragged, One big telegraphed hit, Control on you | 4/6 (0.67) |  |
+| Dragon Gate — Leap the Falls (Phys) | staple | One tough foe, Height, The clock, One big telegraphed hit | 11/6 (1.83) |  |
+| Dragon Gate — Become the Dragon (Eth) | staple | One tough foe, Attrition | 0/6 (0.00) |  |
+| Upstream — Against the Current (Phys) | staple | The clock, Hazards and being dragged, One big telegraphed hit, Control on you | 6/6 (1.00) |  |
 | Upstream — Never Turn Back (Eth) | staple | One tough foe, The clock, One big telegraphed hit, Control on you | 0/1 (0.00) |  |
-| Shimmer Scales — Flash (Phys) | staple | One big telegraphed hit | 3/6 (0.50) |  |
+| Shimmer Scales — Flash (Phys) | staple | One big telegraphed hit | 2/6 (0.33) |  |
 | Shimmer Scales — Mirror Scales (Eth) | staple | One big telegraphed hit | 0/0 |  |
-| Pond Calm — Still Water (Phys) | staple | The clock, Attrition | 0/5 (0.00) |  |
+| Pond Calm — Still Water (Phys) | staple | The clock, Attrition | 2/5 (0.40) |  |
 | Pond Calm — Garden Pond (Eth) | staple | Attrition, Control on you | 0/4 (0.00) |  |
 | Gold Gleam — Gleam (Phys) | staple | One tough foe, A crowd, One big telegraphed hit | 1/4 (0.25) |  |
 | Gold Gleam — Lucky Fish (Eth) | staple | One tough foe, The clock | 0/2 (0.00) |  |
@@ -1457,35 +1456,35 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
 | Anemone Home — Back Home (Phys) | staple | A crowd, One big telegraphed hit | 2/3 (0.67) |  |
-| Anemone Home — Sting Garden (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 2/3 (0.67) |  |
-| Dart — Dart (Phys) | staple | The clock, One big telegraphed hit | 0/7 (0.00) |  |
-| Dart — Dart Out, Dart Back (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 3/5 (0.60) |  |
-| Mucus Coat — Coat (Phys) | staple | Hazards and being dragged, Attrition, Control on you | 1/9 (0.11) |  |
+| Anemone Home — Sting Garden (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 1/3 (0.33) |  |
+| Dart — Dart (Phys) | staple | The clock, One big telegraphed hit | 2/7 (0.29) |  |
+| Dart — Dart Out, Dart Back (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 2/5 (0.40) |  |
+| Mucus Coat — Coat (Phys) | staple | Hazards and being dragged, Attrition, Control on you | 0/9 (0.00) |  |
 | Mucus Coat — Share the Coat (Eth) | staple | A crowd, Hazards and being dragged, One big telegraphed hit, Control on you | 0/1 (0.00) |  |
-| Pair Bond — Stay Close (Phys) | staple | One tough foe, A crowd, One big telegraphed hit | 2/7 (0.29) |  |
+| Pair Bond — Stay Close (Phys) | staple | One tough foe, A crowd, One big telegraphed hit | 1/7 (0.14) |  |
 | Pair Bond — Together Always (Eth) | staple | The clock, One big telegraphed hit, Attrition | 0/0 |  |
-| Change Role — Step Up (Phys) | staple | One tough foe, Attrition | 2/6 (0.33) |  |
+| Change Role — Step Up (Phys) | staple | One tough foe, Attrition | 0/6 (0.00) |  |
 | Change Role — New Leader (Eth) | staple | One tough foe, The clock, Attrition | 3/6 (0.50) |  |
-| Pop — Pop (Phys) | staple | One tough foe, One big telegraphed hit | 25/10 (2.50) |  |
+| Pop — Pop (Phys) | staple | One tough foe, One big telegraphed hit | 18/10 (1.80) |  |
 | Pop — Chatter Off (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/1 (0.00) |  |
 
 ### Lionfish
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Venom Spines — Spine (Phys) | staple | One tough foe | 13/8 (1.63) |  |
-| Venom Spines — Full Spines (Eth) | staple | A crowd, One big telegraphed hit | 3/8 (0.38) |  |
+| Venom Spines — Spine (Phys) | staple | One tough foe | 9/8 (1.13) |  |
+| Venom Spines — Full Spines (Eth) | staple | A crowd, One big telegraphed hit | 4/8 (0.50) |  |
 | Fan Corral — Herd (Phys) | tool | One tough foe, One big telegraphed hit | 0/5 (0.00) |  |
 | Fan Corral — Corner It (Eth) | staple | One tough foe, One big telegraphed hit | 0/1 (0.00) |  |
-| Hover Stalk — Drift Closer (Phys) | staple | The clock, One big telegraphed hit | 2/11 (0.18) |  |
+| Hover Stalk — Drift Closer (Phys) | staple | The clock, One big telegraphed hit | 5/11 (0.45) |  |
 | Hover Stalk — Hang Still (Eth) | staple | One tough foe, Hazards and being dragged, One big telegraphed hit | 0/1 (0.00) |  |
 | Gulp — Gulp (Phys) | staple | One tough foe, Attrition | 0/0 |  |
 | Gulp — Whole (Eth) | staple | One tough foe, Attrition | 0/0 |  |
-| Invader — Settle In (Phys) | staple | The clock, One big telegraphed hit, Attrition | 6/8 (0.75) |  |
+| Invader — Settle In (Phys) | staple | The clock, One big telegraphed hit, Attrition | 4/8 (0.50) |  |
 | Invader — Take Over (Eth) | staple | The clock, One big telegraphed hit, Control on you | 0/8 (0.00) |  |
-| Warning Fins — Fan Out (Phys) | staple | A crowd, One big telegraphed hit | 6/6 (1.00) |  |
+| Warning Fins — Fan Out (Phys) | staple | A crowd, One big telegraphed hit | 8/6 (1.33) |  |
 | Warning Fins — Back Off (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/1 (0.00) |  |
-| Night Hunt — Dusk (Phys) | staple | One tough foe, The unseen | 4/3 (1.33) |  |
+| Night Hunt — Dusk (Phys) | staple | One tough foe, The unseen | 5/3 (1.67) |  |
 | Night Hunt — Dark Reef (Eth) | staple | One tough foe, The unseen, One big telegraphed hit | 0/1 (0.00) |  |
 
 ### Seahorse
@@ -1493,27 +1492,27 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
 | Tail Anchor — Hold On (Phys) | staple | Hazards and being dragged, One big telegraphed hit, Control on you | 1/4 (0.25) |  |
-| Tail Anchor — Moored (Eth) | staple | Hazards and being dragged, One big telegraphed hit, Attrition, Control on you | 1/4 (0.25) |  |
-| Snout Snap — Snap (Phys) | staple | One tough foe | 0/2 (0.00) |  |
+| Tail Anchor — Moored (Eth) | staple | Hazards and being dragged, One big telegraphed hit, Attrition, Control on you | 0/4 (0.00) |  |
+| Snout Snap — Snap (Phys) | staple | One tough foe | 1/2 (0.50) |  |
 | Snout Snap — Fastest Mouth (Eth) | staple | One tough foe, The unseen | 0/2 (0.00) |  |
 | Drift Camouflage — Weed (Phys) | staple | One big telegraphed hit, Attrition | 0/5 (0.00) |  |
 | Drift Camouflage — Grow Filaments (Eth) | staple | One tough foe, One big telegraphed hit | 0/0 |  |
-| Bony Plates — Plates (Phys) | staple | One big telegraphed hit | 2/11 (0.18) |  |
-| Bony Plates — Armoured Ring (Eth) | staple | A crowd, One big telegraphed hit | 0/3 (0.00) |  |
+| Bony Plates — Plates (Phys) | staple | One big telegraphed hit | 5/11 (0.45) |  |
+| Bony Plates — Armoured Ring (Eth) | staple | A crowd, One big telegraphed hit | 1/3 (0.33) |  |
 | Slow Fin — Flutter (Phys) | staple | Height, The clock, Hazards and being dragged, One big telegraphed hit, Control on you | 1/3 (0.33) |  |
-| Slow Fin — Ride the Current (Eth) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 0/1 (0.00) |  |
+| Slow Fin — Ride the Current (Eth) | staple | The clock, Hazards and being dragged, One big telegraphed hit | 1/1 (1.00) |  |
 
 ### Snail
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Slime Trail — Glide (Phys) | staple | One tough foe, Height, The clock, Hazards and being dragged, One big telegraphed hit | 2/6 (0.33) |  |
-| Slime Trail — Slick (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 10/6 (1.67) |  |
-| Seal In — Withdraw (Phys) | staple | Hazards and being dragged, One big telegraphed hit, Control on you | 17/7 (2.43) | 80% of use in swarm |
+| Slime Trail — Glide (Phys) | staple | One tough foe, Height, The clock, Hazards and being dragged, One big telegraphed hit | 5/6 (0.83) |  |
+| Slime Trail — Slick (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 8/6 (1.33) |  |
+| Seal In — Withdraw (Phys) | staple | Hazards and being dragged, One big telegraphed hit, Control on you | 14/7 (2.00) | 100% of use in swarm |
 | Seal In — Epiphragm (Eth) | staple | One tough foe, One big telegraphed hit, Attrition | 0/0 |  |
 | Radula — Rasp (Phys) | staple | One tough foe, Shields | 1/3 (0.33) |  |
 | Radula — File Down (Eth) | staple | One tough foe, Shields | 1/3 (0.33) |  |
-| After Rain — Wet Night (Phys) | staple | The clock, One big telegraphed hit, Attrition | 3/6 (0.50) |  |
+| After Rain — Wet Night (Phys) | staple | The clock, One big telegraphed hit, Attrition | 2/6 (0.33) |  |
 | After Rain — Downpour (Eth) | staple | One tough foe, Hazards and being dragged, Attrition | 0/5 (0.00) |  |
 | Eye Stalks — Peek (Phys) | staple | The unseen, One big telegraphed hit | 0/5 (0.00) |  |
 | Eye Stalks — Shell Watch (Eth) | staple | One tough foe, The unseen, One big telegraphed hit | 0/0 |  |
@@ -1526,7 +1525,7 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 | Nematocysts — Fire All (Eth) | staple | One tough foe, A crowd, The unseen | 1/4 (0.25) |  |
 | Trailing Tentacles — Trail (Phys) | tool | A crowd, One big telegraphed hit | 0/9 (0.00) |  |
 | Trailing Tentacles — Curtain (Eth) | tool | A crowd, One big telegraphed hit | 0/1 (0.00) |  |
-| Bell Pulse — Pulse (Phys) | staple | The clock, One big telegraphed hit | 10/10 (1.00) |  |
+| Bell Pulse — Pulse (Phys) | staple | The clock, One big telegraphed hit | 8/10 (0.80) |  |
 | Bell Pulse — Jet (Eth) | staple | One tough foe, A crowd, The clock, One big telegraphed hit | 0/2 (0.00) |  |
 | Bioluminescence — Glow (Phys) | staple | One tough foe, The unseen | 0/8 (0.00) |  |
 | Bioluminescence — Lure Light (Eth) | tool | A crowd, One big telegraphed hit | 0/0 |  |
@@ -1541,50 +1540,50 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 |---|---|---|---|---|
 | Molt — Shrug Off (Phys) | staple | One big telegraphed hit, Control on you | 1/5 (0.20) |  |
 | Molt — New Shell (Eth) | staple | One tough foe, Attrition, Control on you | 0/3 (0.00) |  |
-| Carapace — Plate Up (Phys) | staple | One big telegraphed hit | 5/9 (0.56) |  |
+| Carapace — Plate Up (Phys) | staple | One big telegraphed hit | 2/9 (0.22) |  |
 | Carapace — Spiked Plates (Eth) | staple | A crowd, One big telegraphed hit | 0/1 (0.00) |  |
-| Crusher Claw — Crush (Phys) | staple | One tough foe, Shields | 0/7 (0.00) |  |
-| Crusher Claw — Break Open (Eth) | staple | One tough foe, Shields | 6/7 (0.86) |  |
-| Pincer Claw — Nip (Phys) | staple | One tough foe, One big telegraphed hit | 1/4 (0.25) |  |
+| Crusher Claw — Crush (Phys) | staple | One tough foe, Shields | 2/7 (0.29) |  |
+| Crusher Claw — Break Open (Eth) | staple | One tough foe, Shields | 5/7 (0.71) |  |
+| Pincer Claw — Nip (Phys) | staple | One tough foe, One big telegraphed hit | 0/4 (0.00) |  |
 | Pincer Claw — Hold Fast (Eth) | staple | One tough foe, One big telegraphed hit | 0/2 (0.00) |  |
-| Tail Flip — Flip Back (Phys) | staple | The clock, One big telegraphed hit | 4/7 (0.57) |  |
-| Tail Flip — Gone (Eth) | staple | The clock, One big telegraphed hit | 3/5 (0.60) |  |
-| Long March — Single File (Phys) | staple | A crowd, The clock, One big telegraphed hit | 6/9 (0.67) |  |
-| Long March — March On (Eth) | staple | The clock, One big telegraphed hit, Attrition | 1/9 (0.11) |  |
+| Tail Flip — Flip Back (Phys) | staple | The clock, One big telegraphed hit | 3/7 (0.43) |  |
+| Tail Flip — Gone (Eth) | staple | The clock, One big telegraphed hit | 2/5 (0.40) |  |
+| Long March — Single File (Phys) | staple | A crowd, The clock, One big telegraphed hit | 5/9 (0.56) |  |
+| Long March — March On (Eth) | staple | The clock, One big telegraphed hit, Attrition | 2/9 (0.22) |  |
 | Long Feelers — Feel Out (Phys) | staple | One tough foe, The unseen | 0/6 (0.00) |  |
-| Long Feelers — Taste the Water (Eth) | staple | One tough foe, The unseen | 0/2 (0.00) |  |
-| Rock Den — Back In (Phys) | staple | Hazards and being dragged, One big telegraphed hit, Control on you | 4/7 (0.57) |  |
+| Long Feelers — Taste the Water (Eth) | staple | One tough foe, The unseen | 1/2 (0.50) |  |
+| Rock Den — Back In (Phys) | staple | Hazards and being dragged, One big telegraphed hit, Control on you | 2/7 (0.29) |  |
 | Rock Den — Hold the Den (Eth) | staple | A crowd, Hazards and being dragged, One big telegraphed hit, Control on you | 0/0 |  |
 
 ### Mantis Shrimp
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Smasher Punch — Punch (Phys) | staple | One tough foe | 3/6 (0.50) |  |
+| Smasher Punch — Punch (Phys) | staple | One tough foe | 1/6 (0.17) |  |
 | Smasher Punch — Cavitation (Eth) | staple | One tough foe, A crowd, The unseen | 1/6 (0.17) |  |
-| Spearer Arms — Spear (Phys) | staple | One tough foe | 6/3 (2.00) |  |
-| Spearer Arms — Ambush Spear (Eth) | staple | One tough foe, The unseen, One big telegraphed hit | 4/2 (2.00) |  |
-| Sixteen Colours — See It (Phys) | staple | One tough foe, The unseen | 6/4 (1.50) |  |
+| Spearer Arms — Spear (Phys) | staple | One tough foe | 2/3 (0.67) |  |
+| Spearer Arms — Ambush Spear (Eth) | staple | One tough foe, The unseen, One big telegraphed hit | 3/2 (1.50) |  |
+| Sixteen Colours — See It (Phys) | staple | One tough foe, The unseen | 5/4 (1.25) |  |
 | Sixteen Colours — Weak Spot (Eth) | staple | One tough foe, Shields, The unseen | 0/0 |  |
-| Burrow — Dig In (Phys) | staple | One big telegraphed hit | 5/4 (1.25) |  |
+| Burrow — Dig In (Phys) | staple | One big telegraphed hit | 2/4 (0.50) |  |
 | Burrow — Door Stone (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/0 |  |
-| Fluoresce — Signal (Phys) | staple | One tough foe, One big telegraphed hit | 0/4 (0.00) |  |
+| Fluoresce — Signal (Phys) | staple | One tough foe, One big telegraphed hit | 2/4 (0.50) |  |
 | Fluoresce — Warning Glow (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/0 |  |
-| Ritual Fight — Square Up (Phys) | staple | A crowd, One big telegraphed hit | 3/7 (0.43) |  |
+| Ritual Fight — Square Up (Phys) | staple | A crowd, One big telegraphed hit | 4/7 (0.57) |  |
 | Ritual Fight — Tail Shield (Eth) | staple | A crowd, One big telegraphed hit | 0/0 |  |
 
 ### Beetle
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Antennae — Feel the Air (Phys) | staple | The unseen, One big telegraphed hit | 2/4 (0.50) |  |
+| Antennae — Feel the Air (Phys) | staple | The unseen, One big telegraphed hit | 0/4 (0.00) |  |
 | Antennae — Scent Trail (Eth) | staple | One tough foe, The unseen | 0/1 (0.00) |  |
-| Horn Lift — Lever (Phys) | staple | One tough foe, One big telegraphed hit | 4/4 (1.00) |  |
-| Horn Lift — Flip (Eth) | staple | One tough foe, One big telegraphed hit | 2/4 (0.50) |  |
+| Horn Lift — Lever (Phys) | staple | One tough foe, One big telegraphed hit | 6/4 (1.50) |  |
+| Horn Lift — Flip (Eth) | staple | One tough foe, One big telegraphed hit | 0/4 (0.00) |  |
 | Wing Cases — Close Up (Phys) | staple | One big telegraphed hit, Control on you | 1/3 (0.33) |  |
 | Wing Cases — Lift Off (Eth) | staple | Height, The clock, One big telegraphed hit | 1/3 (0.33) |  |
 | Ball Roller — Roll (Phys) | staple | One tough foe, A crowd, The clock, One big telegraphed hit | 2/4 (0.50) |  |
-| Ball Roller — By the Stars (Eth) | staple | The unseen, The clock, Hazards and being dragged | 2/4 (0.50) |  |
+| Ball Roller — By the Stars (Eth) | staple | The unseen, The clock, Hazards and being dragged | 1/4 (0.25) |  |
 | Bombardier Spray — Pop (Phys) | staple | One tough foe, One big telegraphed hit | 3/2 (1.50) |  |
 | Bombardier Spray — Boiling Burst (Eth) | staple | One tough foe, A crowd | 0/0 |  |
 | Strong Back — Dig In (Phys) | staple | One tough foe, Hazards and being dragged, Control on you | 0/3 (0.00) |  |
@@ -1596,14 +1595,14 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Eyespots — Flash Eyes (Phys) | staple | A crowd, One big telegraphed hit | 3/3 (1.00) |  |
+| Eyespots — Flash Eyes (Phys) | staple | A crowd, One big telegraphed hit | 0/3 (0.00) |  |
 | Eyespots — Owl Face (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/3 (0.00) |  |
-| Dust Scales — Slip (Phys) | staple | The clock, One big telegraphed hit, Control on you | 1/5 (0.20) |  |
+| Dust Scales — Slip (Phys) | staple | The clock, One big telegraphed hit, Control on you | 0/5 (0.00) |  |
 | Dust Scales — Dust Cloud (Eth) | staple | One big telegraphed hit | 0/2 (0.00) |  |
-| Proboscis — Sip (Phys) | staple | Attrition | 0/2 (0.00) |  |
-| Proboscis — Nectar Share (Eth) | staple | Attrition, Control on you | 1/2 (0.50) |  |
-| Erratic Flight — Flutter (Phys) | staple | The clock, One big telegraphed hit | 1/4 (0.25) |  |
-| Erratic Flight — Zigzag (Eth) | staple | The clock, One big telegraphed hit | 3/3 (1.00) |  |
+| Proboscis — Sip (Phys) | staple | Attrition | 1/2 (0.50) |  |
+| Proboscis — Nectar Share (Eth) | staple | Attrition, Control on you | 0/2 (0.00) |  |
+| Erratic Flight — Flutter (Phys) | staple | The clock, One big telegraphed hit | 0/4 (0.00) |  |
+| Erratic Flight — Zigzag (Eth) | staple | The clock, One big telegraphed hit | 4/3 (1.33) |  |
 | Metamorphosis — Change (Phys) | staple | One tough foe, One big telegraphed hit | 1/6 (0.17) |  |
 | Metamorphosis — Chrysalis (Eth) | staple | One tough foe, One big telegraphed hit, Attrition | 0/0 |  |
 
@@ -1611,49 +1610,49 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Flash — Blink (Phys) | staple | One tough foe, The unseen | 3/2 (1.50) |  |
+| Flash — Blink (Phys) | staple | One tough foe, The unseen | 2/2 (1.00) |  |
 | Flash — Dazzle (Eth) | staple | A crowd, The unseen, One big telegraphed hit | 1/2 (0.50) |  |
-| Synchrony — In Time (Phys) | staple | One tough foe | 2/4 (0.50) |  |
-| Synchrony — All at Once (Eth) | staple | One tough foe, The clock | 0/3 (0.00) |  |
-| False Signal — Wrong Code (Phys) | tool | One tough foe, One big telegraphed hit | 11/8 (1.38) |  |
+| Synchrony — In Time (Phys) | staple | One tough foe | 1/4 (0.25) |  |
+| Synchrony — All at Once (Eth) | staple | One tough foe, The clock | 1/3 (0.33) |  |
+| False Signal — Wrong Code (Phys) | tool | One tough foe, One big telegraphed hit | 9/8 (1.13) |  |
 | False Signal — Lantern (Eth) | tool | A crowd, One big telegraphed hit | 1/1 (1.00) |  |
-| Bitter Blood — Bad Taste (Phys) | tool | A crowd, One big telegraphed hit | 5/8 (0.63) |  |
-| Bitter Blood — Reflex Bleed (Eth) | staple | A crowd, One big telegraphed hit | 1/2 (0.50) |  |
-| Glow-Worm Bite — Bite (Phys) | staple | One tough foe | 4/6 (0.67) |  |
-| Glow-Worm Bite — Numbing Bite (Eth) | staple | One tough foe, One big telegraphed hit | 4/4 (1.00) |  |
-| Cold Light — Go Dark (Phys) | staple | The clock, One big telegraphed hit | 4/2 (2.00) |  |
+| Bitter Blood — Bad Taste (Phys) | tool | A crowd, One big telegraphed hit | 0/8 (0.00) |  |
+| Bitter Blood — Reflex Bleed (Eth) | staple | A crowd, One big telegraphed hit | 0/2 (0.00) |  |
+| Glow-Worm Bite — Bite (Phys) | staple | One tough foe | 2/6 (0.33) |  |
+| Glow-Worm Bite — Numbing Bite (Eth) | staple | One tough foe, One big telegraphed hit | 6/4 (1.50) |  |
+| Cold Light — Go Dark (Phys) | staple | The clock, One big telegraphed hit | 1/2 (0.50) |  |
 | Cold Light — Night Field (Eth) | tool | The unseen, One big telegraphed hit | 0/1 (0.00) |  |
 
 ### Praying Mantis
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Raptorial Strike — Snatch (Phys) | staple | One tough foe, One big telegraphed hit | 3/5 (0.60) |  |
-| Raptorial Strike — Lightning Grab (Eth) | tool | One tough foe, One big telegraphed hit | 1/5 (0.20) |  |
+| Raptorial Strike — Snatch (Phys) | staple | One tough foe, One big telegraphed hit | 2/5 (0.40) |  |
+| Raptorial Strike — Lightning Grab (Eth) | tool | One tough foe, One big telegraphed hit | 4/5 (0.80) |  |
 | Hold Still — Wait (Phys) | staple | One tough foe, One big telegraphed hit | 0/10 (0.00) |  |
 | Hold Still — Patience (Eth) | staple | One tough foe, A crowd, The unseen | 3/8 (0.38) |  |
-| Leaf Sway — Sway (Phys) | staple | The clock, One big telegraphed hit | 10/5 (2.00) |  |
-| Leaf Sway — Just a Twig (Eth) | staple | The clock, One big telegraphed hit | 1/2 (0.50) |  |
+| Leaf Sway — Sway (Phys) | staple | The clock, One big telegraphed hit | 6/5 (1.20) |  |
+| Leaf Sway — Just a Twig (Eth) | staple | The clock, One big telegraphed hit | 0/2 (0.00) |  |
 | Swivel Head — Turn and Look (Phys) | staple | One tough foe, The unseen | 10/11 (0.91) |  |
 | Swivel Head — Measure (Eth) | staple | One tough foe, Shields, The unseen | 0/1 (0.00) |  |
-| Startle Display — Rear Up (Phys) | staple | A crowd, One big telegraphed hit | 3/7 (0.43) |  |
+| Startle Display — Rear Up (Phys) | staple | A crowd, One big telegraphed hit | 0/7 (0.00) |  |
 | Startle Display — Wings Wide (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/1 (0.00) |  |
-| Flower Lure — Bloom (Phys) | staple | One tough foe, One big telegraphed hit | 0/9 (0.00) |  |
+| Flower Lure — Bloom (Phys) | staple | One tough foe, One big telegraphed hit | 1/9 (0.11) |  |
 | Flower Lure — Orchid (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/0 |  |
 
 ### Scorpion
 
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
-| Tail Sting — Sting (Phys) | staple | One tough foe | 2/4 (0.50) |  |
-| Tail Sting — Full Dose (Eth) | staple | One tough foe | 3/4 (0.75) |  |
+| Tail Sting — Sting (Phys) | staple | One tough foe | 3/4 (0.75) |  |
+| Tail Sting — Full Dose (Eth) | staple | One tough foe | 2/4 (0.50) |  |
 | Pincers — Grab (Phys) | staple | One tough foe, One big telegraphed hit | 0/6 (0.00) |  |
 | Pincers — Hold and Sting (Eth) | staple | One tough foe, One big telegraphed hit | 0/3 (0.00) |  |
 | Moonglow — Glint (Phys) | staple | The unseen, One big telegraphed hit | 0/5 (0.00) |  |
 | Moonglow — Moon Sense (Eth) | staple | One tough foe, The unseen, Hazards and being dragged | 1/3 (0.33) |  |
-| Sand Sense — Feel the Ground (Phys) | staple | One tough foe, One big telegraphed hit | 23/13 (1.77) |  |
+| Sand Sense — Feel the Ground (Phys) | staple | One tough foe, One big telegraphed hit | 20/13 (1.54) | 75% of use in boss |
 | Sand Sense — Every Step (Eth) | staple | One tough foe, A crowd, The unseen | 0/0 |  |
-| Burrow — Under (Phys) | staple | One big telegraphed hit | 5/8 (0.63) |  |
+| Burrow — Under (Phys) | staple | One big telegraphed hit | 0/8 (0.00) |  |
 | Burrow — Ambush (Eth) | staple | One tough foe, Hazards and being dragged, One big telegraphed hit | 0/1 (0.00) |  |
 | Brood Carry — Shelter (Phys) | staple | A crowd, One big telegraphed hit | 0/7 (0.00) |  |
 | Brood Carry — Carry Them (Eth) | staple | A crowd, One big telegraphed hit, Attrition | 3/6 (0.50) |  |
@@ -1663,14 +1662,14 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 | Face | Class | Answers | plays/held | Notes |
 |---|---|---|---|---|
 | Relay Chase — Take a Turn (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 1/2 (0.50) |  |
-| Relay Chase — Run in Shifts (Eth) | staple | The clock, One big telegraphed hit | 3/2 (1.50) |  |
-| Test the Herd — Cull (Phys) | staple | One tough foe, One big telegraphed hit | 10/5 (2.00) |  |
-| Test the Herd — Find the Weak One (Eth) | staple | One tough foe, A crowd, The unseen | 1/1 (1.00) |  |
-| Territory — Scent Post (Phys) | staple | One big telegraphed hit | 9/5 (1.80) |  |
+| Relay Chase — Run in Shifts (Eth) | staple | The clock, One big telegraphed hit | 2/2 (1.00) |  |
+| Test the Herd — Cull (Phys) | staple | One tough foe, One big telegraphed hit | 8/5 (1.60) |  |
+| Test the Herd — Find the Weak One (Eth) | staple | One tough foe, A crowd, The unseen | 0/1 (0.00) |  |
+| Territory — Scent Post (Phys) | staple | One big telegraphed hit | 4/5 (0.80) |  |
 | Territory — Hold the Ground (Eth) | staple | A crowd, One big telegraphed hit | 0/1 (0.00) |  |
-| Harry — Snap and Fall Back (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 0/3 (0.00) |  |
+| Harry — Snap and Fall Back (Phys) | staple | One tough foe, The clock, One big telegraphed hit | 1/3 (0.33) |  |
 | Harry — Wear It Down (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 1/3 (0.33) |  |
-| Alpha Pair — Lead Off (Phys) | staple | One tough foe, A crowd, The clock, One big telegraphed hit | 3/4 (0.75) |  |
+| Alpha Pair — Lead Off (Phys) | staple | One tough foe, A crowd, The clock, One big telegraphed hit | 2/4 (0.50) |  |
 | Alpha Pair — The Pack Follows (Eth) | staple | One tough foe, A crowd, One big telegraphed hit | 0/0 |  |
 
 ### Raccoon
@@ -1679,14 +1678,14 @@ The look-ahead player needs no rule for a face: every legal action is tried on a
 |---|---|---|---|---|
 | Feeling Paws — Feel Around (Phys) | staple | One tough foe, The unseen | 0/3 (0.00) |  |
 | Feeling Paws — Wet Hands (Eth) | staple | One tough foe, A crowd, The unseen | 0/3 (0.00) |  |
-| Clever Latch — Pick at It (Phys) | tool | The unseen, The clock | 8/5 (1.60) |  |
+| Clever Latch — Pick at It (Phys) | tool | The unseen, The clock | 7/5 (1.40) |  |
 | Clever Latch — Undo Anything (Eth) | staple | The clock, Control on you | 0/1 (0.00) |  |
 | Bandit Mask — Pilfer (Phys) | staple | One tough foe, Shields, One big telegraphed hit | 1/3 (0.33) |  |
 | Bandit Mask — Heist (Eth) | staple | Shields, The clock, One big telegraphed hit | 0/0 |  |
-| Quick Hands — Swipe Swipe (Phys) | staple | One tough foe | 7/4 (1.75) |  |
+| Quick Hands — Swipe Swipe (Phys) | staple | One tough foe | 5/4 (1.25) |  |
 | Quick Hands — Grab and Swap (Eth) | staple | One tough foe, The clock, One big telegraphed hit | 1/4 (0.25) |  |
-| Dousing — Rinse (Phys) | staple | Hazards and being dragged, Attrition, Control on you | 2/5 (0.40) |  |
+| Dousing — Rinse (Phys) | staple | Hazards and being dragged, Attrition, Control on you | 1/5 (0.20) |  |
 | Dousing — Douse (Eth) | tool | Hazards and being dragged, Control on you | 0/1 (0.00) |  |
-| Climb Anything — Scramble (Phys) | staple | One tough foe, Height, The clock, One big telegraphed hit | 1/3 (0.33) |  |
+| Climb Anything — Scramble (Phys) | staple | One tough foe, Height, The clock, One big telegraphed hit | 2/3 (0.67) |  |
 | Climb Anything — Rooftop Run (Eth) | staple | Height, The clock, One big telegraphed hit | 2/3 (0.67) |  |
 

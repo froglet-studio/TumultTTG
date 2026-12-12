@@ -43,7 +43,6 @@ test('conditions: an unmet condition stops its effect whatever the verb; a met o
           ally.pos = B.walkNeighbors(m.board, adj.pos).find((n) => n !== h.pos && !T.occupied(m, n));
       },
     },
-    ifAir: { value: 'C', unmet: ({ m }) => (m.air = { M: 2, C: 0, S: 0, T: 0, O: 0 }), met: ({ m }) => (m.air.C = 1) },
   };
   // Verbs that never checked conditions before, each with a way to see whether it happened.
   const verbs = {
@@ -151,13 +150,6 @@ const SITUATIONS = {
   // foes one hit from going down, so what happens on a kill happens
   frail: { arrange: ({ adj, zone }) => [adj, zone].filter(Boolean).forEach((e) => sturdy(e, 1)) },
   onHazard: { arrange: ({ m, h }) => (m.board.nodes[h.pos].hazard = true) },
-  // every element in the air, for the faces that draw on one (Resonance)
-  inTheAir: {
-    arrange: ({ m, adj, zone }) => {
-      [adj, zone].filter(Boolean).forEach((e) => sturdy(e));
-      m.air = { M: 2, C: 2, S: 2, T: 2, O: 0 };
-    },
-  },
   allyDown: {
     arrange: ({ m, h, ally }) => {
       ally.downed = true;
@@ -227,6 +219,8 @@ test('no option on a card, gear or consumable recipe is ignored, and every formu
       `basic ${b.id}`,
       unreadKeys(b, ({ arrange, choose }) => {
         const scene = H.arena('hum_tool');
+        // a clade's own action is tried by a pilot of that clade
+        if (b.clade) scene.h.species = ['human', b.clade, b.clade === 'eel' ? 'owl' : 'eel'];
         if (b.tgt === 'ally_adj' || b.tgt === 'ally_adj_move') {
           // a duet move needs the partner beside you
           const ally = T.allyOf(scene.m, scene.h);

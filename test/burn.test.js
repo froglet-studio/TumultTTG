@@ -33,13 +33,14 @@ test('burn: Full Dose leaves a Wound that holds before it drops', () => {
   sturdy(adj);
   m.enemies.forEach((e) => (e.intent = null));
   T.playFace(m, h, 'sco_sting', 'E', { target: adj.uid });
-  assert.deepEqual([adj.states.Wound.n, adj.states.Wound.stay], [4, 3]);
+  // 4 from the face, 1 from the scorpion's Venom instinct
+  assert.deepEqual([adj.states.Wound.n, adj.states.Wound.stay], [5, 3]);
   T.roundEnd(m);
-  assert.deepEqual([adj.states.Wound.n, adj.states.Wound.stay], [4, 2], 'it bit for 4 and held');
+  assert.deepEqual([adj.states.Wound.n, adj.states.Wound.stay], [5, 2], 'it bit for 5 and held');
   T.roundEnd(m);
   T.roundEnd(m);
   T.roundEnd(m);
-  assert.equal(adj.states.Wound.n, 3, 'then it drops as any Wound does');
+  assert.equal(adj.states.Wound.n, 4, 'then it drops as any Wound does');
 });
 
 test('burn: Boiling Burst leaves boiling ground that lasts the mission and burns foes that end a round in it', () => {

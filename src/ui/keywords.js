@@ -104,13 +104,6 @@
       tip: 'Burn: once this face resolves, its whole card is gone until the mission ends, both faces with it. Haste and every other effect cannot bring it back sooner; it is back in hand at the next mission.',
     },
     {
-      id: 'resonance',
-      re: 'Resonance|Draws on (?:Mass|Charge|Space|Time|Omni) in the air',
-      icon: 'kw.empower',
-      tone: 'good',
-      tip: 'Resonance: every Ethereal face you play leaves its element in the air, for this round and the next. A face that draws on an element takes it for its bonus, and it is gone; Omni in the air stands in for any element. The squad shares the air.',
-    },
-    {
       id: 'dusk',
       re: 'At dusk',
       icon: 'kw.mark',

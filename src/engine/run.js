@@ -1202,7 +1202,7 @@
    * exactly where it was, in the middle of a round if need be. Saving draws no random number.
    * T.SAVE_VERSION goes up whenever the saved shape changes; `migrate` brings older saves forward.
    */
-  T.SAVE_VERSION = 33;
+  T.SAVE_VERSION = 34;
   T.serializeRun = function (run) {
     const m = run.mission;
     // the mission plays the run's own heroes: write them once, and leave out the animation queue
@@ -1614,6 +1614,11 @@
         for (const g of h.gear) if (T.GEAR_BY[g.id]) migrateGearCard(h, g.id);
       }
       r.v = 33;
+    },
+    // 2.150 took Resonance out (Garrett, 2026-12-12): a mission keeps no elements in the air.
+    33(r) {
+      if (r.mission) delete r.mission.air;
+      r.v = 34;
     },
   };
   function migrateGearCard(h, gearId) {
