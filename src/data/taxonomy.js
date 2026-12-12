@@ -83,6 +83,7 @@
   N('owls', 'Owls', 'Strigiformes', 'raptors', { of: ['owl'] });
   N('piciforms', 'Toucans and woodpeckers', 'Piciformes', 'afroaves', Object.assign({ of: ['toucan'] }, G));
   N('australaves', 'Parrots and songbirds', 'Psittacopasserae', 'telluraves', Object.assign({ of: ['parrot', 'raven'] }, G));
+  N('falconiforms', 'Falcons', 'Falconiformes', 'australaves', { of: ['kestrel'] });
 
   // mammals
   N('mammals', 'Mammals', 'Mammalia', 'amniotes');
@@ -136,6 +137,10 @@
     Seabirds: {
       why: 'Birds that live off the open sea, from the auks, the gannets and the pelicans.',
       of: ['puffin', 'pelican', 'booby'],
+    },
+    'Birds of prey': {
+      why: 'Hunters of the air with hooked bills and talons: the hawks and eagles, and the falcons, which are kin to the parrots and came to the same life.',
+      of: ['eagle', 'hawk', 'kestrel', 'owl'],
     },
     'Armoured reptiles': {
       why: 'Reptiles in plate and shell: the crocodiles and the turtles.',
