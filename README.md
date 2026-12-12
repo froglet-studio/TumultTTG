@@ -70,3 +70,5 @@ Designers, writers, artists and programmers are all welcome — see [`CONTRIBUTI
 ## Copyright and License
 
 Copyright 2026 Froglet Inc. Code released under the [MIT](LICENSE) license.
+
+**The story is Froglet's.** The MIT license covers the code. The Hypersea's story, history, world, places, creatures, characters, names and logos are © Froglet Inc., all rights reserved, and are not licensed by this repository. Fan art, fiction, videos, homebrew and mods are welcome: make them, share them, and don't worry. They are yours, and they are not canon; only Froglet decides what is canon. Third-party assets (such as Cosmic Shore's music) keep their own licenses. Details: [Froglet's canon rule](https://github.com/froglet-studio/Cosmic-Shore/blob/bleeding-edge/Docs/Canon/OWNERSHIP.md).
