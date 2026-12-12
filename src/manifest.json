@@ -25,7 +25,8 @@
     "engine/run.js",
     "engine/cosmicshore.js",
     "engine/bots.js",
-    "engine/canon.js"
+    "engine/canon.js",
+    "engine/storybox.js"
   ],
   "ui": [
     "ui/backend.js",
@@ -44,6 +45,7 @@
     "ui/show.js",
     "ui/atlas.js",
     "ui/canon.js",
+    "ui/storybox.js",
     "ui/welcome.js",
     "ui/telemetry.js",
     "ui/account.js",

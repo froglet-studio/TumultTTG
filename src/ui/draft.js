@@ -393,12 +393,10 @@
       )
       .join('');
     const rules = `<span class="dr-rb" tabindex="0">${ico('info')}<span>How P and E work</span><span class="dr-rtip"><b class="cy">P</b> deepens the physical face’s numbers, reliable and paid in AP. <b style="color:#f2c14e">E</b> awakens the ethereal face (it can’t be played until its card has E ${T.RULES.ETHEREAL_MIN_E}) and scales its capability, something P can never buy. Every pilot sets out with at least ${T.RULES.START_AWAKE} cards awake. Caps: P 3, E 3 per card.</span></span>`;
-    const q = U.pilotQuestion ? U.pilotQuestion(h, d) : '';
     return `<div class="dr-hdr rise dr-hdr-up"><div><h1 class="dr-h1">Spend ${esc(h.name)}’s Upgrade Points</h1><p class="dr-lede">Tap a bar to set a level. Tap the art to see what the next point buys.</p></div></div>
       <div class="dr-up">${cards}</div>
       <aside class="dr-side rise"><div class="dr-row">${upBlock(h)}<span class="dr-tools2"><button class="dr-tb" data-act="autoUp">${ico('auto')}<span>Auto</span></button><button class="dr-tb" data-act="resetUp">${ico('undo')}<span>Reset</span></button></span></div>
-        <div class="dr-row"><span class="dr-rdy${awakeN(h) >= T.RULES.START_AWAKE ? '' : ' warn'}">${ico('check', 15)}${awakeN(h)} of ${h.cards.length} awake</span>${rules}</div>
-        ${q ? `<div class="dr-q">${q}</div>` : ''}</aside>
+        <div class="dr-row"><span class="dr-rdy${awakeN(h) >= T.RULES.START_AWAKE ? '' : ' warn'}">${ico('check', 15)}${awakeN(h)} of ${h.cards.length} awake</span>${rules}</div></aside>
       <div class="dr-foot">${backb('Back', 'draftBack', null, 'Build this pilot another way: a different pre-made pilot, or a fresh draft.')}<span class="dr-sp"></span>${confirmLabel(d)}</div>`;
   }
 

@@ -19,8 +19,11 @@
    * `cards` names the trait cards a note is about; the panel says which pre-made hero carries them.
    */
   const NOTES = {
-    version: '2.149.1',
+    version: '2.150.0',
     items: [
+      {
+        text: 'Nothing waits on a story question any more: the draft, the end of a mission and Make a pilot just carry on. Instead a story box sits in the corner of every screen (under End Round in a mission). Type into it whenever you like, or switch on “Ask me questions” and it asks one picked from what just happened: a pilot down to their last few points, a fall, a play the world itself remarked on, an elite brought down. Answer, and the next question picks up what you said: a name you mention comes back, and the next close call quotes you. Does it ask about the moments you cared about? Does it stay out of the way when you ignore it?',
+      },
       {
         text: 'Every pilot Cosmic Shore has painted can be flown now: 108 more paintings came over, so a pilot you draft whose two clades match one of them wears that painting, either way round. Try a mantis shrimp and cheetah (Isoro Driftmore). Does the pilot you make look like the one you meant?',
       },

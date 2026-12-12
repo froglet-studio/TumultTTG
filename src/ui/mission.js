@@ -613,60 +613,21 @@
     // the screen's own buttons, behind one menu: the playtest's Plan and Report, sound, help, look, the way out
     const menuBtn = `<button class="ghost sm mmenu-btn${ms.menu ? ' on' : ''}" data-act="mmenu" aria-expanded="${!!ms.menu}" aria-label="Menu" data-tip="Sound, help, look and the way out">☰</button>`;
     const menu = `<div class="mmenu${ms.menu ? ' open' : ''}">${U.missionTopExtra ? U.missionTopExtra(m) : ''}<button class="ghost sm" data-act="toggleSound">${U.sound ? '🔊 Sound' : '🔇 Sound'}</button><button class="ghost sm" data-act="help">? Help</button><button class="ghost sm" data-act="${U.openQuick ? 'quick' : 'look'}" data-tip="Theme, sound, hints and the way out">⚙ Settings</button>${U.titleBtn()}</div>`;
-    const ae = document.activeElement;
-    const typing = ae && ae.id === 'turnNote' ? [ae.selectionStart, ae.selectionEnd] : null;
-    const noteOpen = ms.noteOpen || !!typing || !!ms.noteDraft;
-    const changed = setHTML(
+    setHTML(
       $('#mtop'),
       `<div class="topbar"><div class="mhead"><div class="kickrow"><span class="kick">${esc(m.archetype === 'boss' ? 'Finale' : m.archetype === 'elite' ? 'Elite' : 'Mission')} · tier ${m.tier}${m.page && T.PAGE_BY[m.page] ? ` · <button class="linkish" data-act="atlasHere" data-tip="This place in the atlas: its board, its rules and its field notes">${esc(T.PAGE_BY[m.page].name)}</button>` : ''}</span>${condsChip}</div><h3 style="margin:0">${esc(m.title)}</h3>
       <div class="obj${U.layout.obj ? ' open' : ''}" data-act="fold" data-arg="obj" title="${U.layout.obj ? 'Click to fold the objective to two lines' : 'Click to read the whole objective'}"><div class="obj-txt"><b>Objective:</b> ${esc(ob.text)}</div><div class="small dim obj-bonus"><span class="obj-bar" style="--p:${Math.round(100 * T.objectiveProgress(m))}%"><i></i></span><span class="pill obj-prog${U.ms.obJust > Date.now() ? ' just' : ''}" style="--p:${Math.round(100 * T.objectiveProgress(m))}%" data-tip="How far the objective has come">${prog}</span> ${m.bonus.map((b) => '<span class="bonus">○ ' + esc(b.text) + '</span>').join(' ')}</div></div></div>
       <div class="tpills">${clock}${airPill(m)}${U.purseHTML(m, true)}</div>
-      <div class="endgrp${noteOpen ? ' note-open' : ''}"><div class="endrow">${undoBtn(m)}<button class="ghost sm note-btn${noteOpen ? ' on' : ''}" data-act="noteOpen" aria-expanded="${noteOpen}" aria-label="Write a line of story" data-tip="Give this turn a line of story">✎</button>${U.musicBtnHTML ? U.musicBtnHTML('ghost sm sh-music') : ''}${menuBtn}<button class="primary endbtn" data-act="endRound" ${m.over ? 'disabled' : ''}>${U.endRoundLabel ? U.endRoundLabel() : 'End Round ▶'}</button></div><div class="turnline small">${turnLine(U.run)}</div>${noteBox(m)}${menu}</div></div>`,
+      <div class="endgrp"><div class="endrow">${undoBtn(m)}${U.musicBtnHTML ? U.musicBtnHTML('ghost sm sh-music') : ''}${menuBtn}<button class="primary endbtn" data-act="endRound" ${m.over ? 'disabled' : ''}>${U.endRoundLabel ? U.endRoundLabel() : 'End Round ▶'}</button></div><div class="turnline small">${turnLine(U.run)}</div>${menu}</div></div>`,
     );
     const end2 = $('#mend2');
     if (end2) {
       end2.textContent = U.endRoundLabel ? U.endRoundLabel() : 'End Round ▶';
       end2.disabled = !!m.over;
     }
-    const box = changed && typing && $('#turnNote');
-    if (box) {
-      box.focus();
-      box.setSelectionRange(typing[0], typing[1]);
-    }
   }
 
-  /**
-   * The story box beside End turn: every player may give the round a line of story, as the pilot they have
-   * selected (or their own, when they are looking at someone else's), on their own turn or while others take
-   * theirs. It is kept with the mission's log (T.addNote) and goes on to the chronicle.
-   */
-  function noteBox(m) {
-    const ms = U.ms;
-    const own = (j) => !U.run || T.mayActFor(U.run, U.seats, j);
-    let i = ms.noteHero != null && ms.noteDraft != null ? ms.noteHero : ms.heroIdx;
-    if (!own(i)) i = m.heroes.findIndex((x, j) => x && own(j));
-    const h = m.heroes[i];
-    if (m.over || !h || !own(i)) return '';
-    const noted = m.log.find((l) => l.who === 'note' && l.hero === i && l.r === m.round);
-    const val = ms.noteDraft != null ? ms.noteDraft : noted ? noted.text : '';
-    const tip =
-      'Optional: what this turn looked like, in a line of story. It changes nothing in play. It is kept in the log, told again between stops, and in the record of the run.';
-    return `<label class="turn-note${noted ? ' noted' : ''}" data-tip="${esc(tip)}"><span class="tn-ic">✎</span><input id="turnNote" maxlength="${T.NOTE_MAX}" autocomplete="off" placeholder="${esc(h.name)}, this turn, in a line of story…" value="${esc(val)}"></label>`;
-  }
-  /** Keep what was typed in the story box, as a line of story for its pilot this round. */
-  function commitNote() {
-    const ms = U.ms;
-    if (!ms || ms.noteDraft == null) return;
-    const m = M();
-    const i = ms.noteHero != null ? ms.noteHero : ms.heroIdx;
-    const text = ms.noteDraft;
-    ms.noteDraft = null;
-    ms.noteHero = null;
-    if (!m || m.over) return;
-    const r = U.exec({ op: 'note', hero: i, text });
-    if (r && r.ok === false && r.why) U.toast(esc(r.why));
-  }
-  U.commitNote = commitNote;
+  // a line of story for the round is written in the story box (src/ui/storybox.js), which stays on every screen
   // the menu closes when anything else on the page is clicked
   document.addEventListener('click', (e) => {
     if (!U.ms || !U.ms.menu || U.screen !== 'mission' || !U.run || !U.run.mission) return;
@@ -674,24 +635,6 @@
     U.ms.menu = false;
     renderTop(M());
   });
-  document.addEventListener('input', (e) => {
-    if (!e.target || e.target.id !== 'turnNote' || !U.ms) return;
-    if (U.ms.noteDraft == null) {
-      const m = M();
-      const own = (j) => !U.run || T.mayActFor(U.run, U.seats, j);
-      U.ms.noteHero = own(U.ms.heroIdx) || !m ? U.ms.heroIdx : m.heroes.findIndex((x, j) => x && own(j));
-    }
-    U.ms.noteDraft = e.target.value;
-  });
-  document.addEventListener('change', (e) => {
-    if (!e.target || e.target.id !== 'turnNote' || U.screen !== 'mission') return;
-    const had = U.ms.noteDraft != null && U.ms.noteDraft.trim();
-    commitNote();
-    renderLog(M());
-    const box = e.target.closest('.turn-note');
-    if (box) box.classList.toggle('noted', !!had);
-  });
-
   function renderTargetBar(m) {
     const ms = U.ms;
     const el = $('#mtarget');
@@ -2426,7 +2369,7 @@
       .map((b) => `<div class="bonus ${b.achieved ? 'ok' : 'no'}">${b.achieved ? '✓' : '○'} ${esc(b.text)}</div>`)
       .join('');
     U.openModal(
-      `<h2>${m.won ? 'Mission complete' : 'Mission failed'}</h2><p class="dim">${esc(m.title)} · ${m.round} rounds · ${m.stats.kills} foes destroyed</p>${m.won ? bonus : `<p>${m.heroes.every((h) => h.downed) ? 'The whole squad is down: the expedition ends here. Your pilots will be whole again for the next one.' : U.run.lifeline > 0 && !m.isBoss ? 'Your Lifeline will carry you on — no rewards from this stop.' : 'Tumult keeps the expedition.'}</p>`}${U.momentQuestion ? U.momentQuestion(m) : ''}${U.placeQuestion ? U.placeQuestion(m) : ''}${U.missionOverExtra ? U.missionOverExtra(m) : ''}<div class="row" style="margin-top:12px"><button class="primary" data-act="missionDone">Continue</button></div>`,
+      `<h2>${m.won ? 'Mission complete' : 'Mission failed'}</h2><p class="dim">${esc(m.title)} · ${m.round} rounds · ${m.stats.kills} foes destroyed</p>${m.won ? bonus : `<p>${m.heroes.every((h) => h.downed) ? 'The whole squad is down: the expedition ends here. Your pilots will be whole again for the next one.' : U.run.lifeline > 0 && !m.isBoss ? 'Your Lifeline will carry you on — no rewards from this stop.' : 'Tumult keeps the expedition.'}</p>`}${U.missionOverExtra ? U.missionOverExtra(m) : ''}<div class="row" style="margin-top:12px"><button class="primary" data-act="missionDone">Continue</button></div>`,
     );
   }
 
@@ -2720,15 +2663,10 @@
         return true;
       // the screen's own folds: they change only what is shown on this screen
       case 'mmenu':
-      case 'conds':
-      case 'noteOpen': {
+      case 'conds': {
         const k = act === 'mmenu' ? 'menu' : act;
         ms[k] = !ms[k];
         renderTop(m);
-        if (act === 'noteOpen' && ms.noteOpen) {
-          const box = $('#turnNote');
-          if (box) box.focus();
-        }
         return true;
       }
       // the HUD's own shape: framed or full screen, the trays, the phone's tabs (kept with the folds)
@@ -3018,7 +2956,6 @@
           U.toast(t.open ? 'Your turn is over for this round.' : `It is ${esc(t.name)}'s turn.`);
           return true;
         }
-        commitNote();
         // with the next turn open, a player may end theirs without acting: on one screen, the selected pilot's
         const seat = t && t.open && !U.seats ? T.ownerOf(U.run, ms.heroIdx) : undefined;
         U.exec(seat != null ? { op: 'ready', seat } : { op: 'ready' });

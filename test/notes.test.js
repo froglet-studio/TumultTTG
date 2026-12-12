@@ -150,12 +150,13 @@ test('UI: the box beside End turn keeps a line of story in the log', { skip, tim
     click('[data-act="confirmHero"]');
     click('.mnode.avail');
     const m = U.run.mission;
-    const box = d.getElementById('turnNote');
-    assert.ok(box, 'the story box sits in the top bar');
-    assert.ok(box.closest('.topbar').querySelector('[data-act="endRound"]'), 'beside End turn');
+    // the story box sits in the corner of every screen (2.150), folded until opened
+    assert.ok(!d.getElementById('turnNote'), 'no box of its own in the top bar any more');
+    click('[data-act="storyOpen"]');
+    const box = d.getElementById('storyText');
     box.value = 'Cavitt reads the <b>water</b> first.';
-    box.dispatchEvent(new w.Event('input', { bubbles: true }));
     const round = m.round;
+    click('[data-act="storyKeep"]');
     click('[data-act="endRound"]');
     if (m.round === round) click('[data-act="endRound"]'); // the confirm for banked AP
     assert.equal(
@@ -166,7 +167,7 @@ test('UI: the box beside End turn keeps a line of story in the log', { skip, tim
     assert.ok(line, 'the log shows it');
     assert.ok(!line.querySelector('b'), 'as text, never as markup');
     assert.match(line.textContent, /Cavitt reads the <b>water<\/b> first\./);
-    assert.equal(d.getElementById('turnNote').value, '', 'a new round starts with an empty box');
+    assert.equal(d.getElementById('storyText').value, '', 'kept, the box is empty again');
   } finally {
     w.close();
   }

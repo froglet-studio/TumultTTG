@@ -270,11 +270,11 @@
       q: '',
     };
   }
-  const STEPS = ['Clades', 'Name', 'Story', 'Reveal'];
+  const STEPS = ['Clades', 'Name', 'Reveal'];
   function steps(m) {
     return `<ol class="mk-steps">${STEPS.map((s, i) => `<li class="${m.step === i + 1 ? 'on' : m.step > i + 1 ? 'done' : ''}"><button data-act="makerStep" data-arg="${i + 1}" ${i + 1 > maxStep(m) ? 'disabled' : ''}>${i + 1} ${esc(s)}</button></li>`).join('')}</ol>`;
   }
-  const maxStep = (m) => (m.clades.length < 2 ? 1 : !m.name.trim() ? 2 : 4);
+  const maxStep = (m) => (m.clades.length < 2 ? 1 : !m.name.trim() ? 2 : 3);
   /** The made pilot as a crew member would be: the recipe the reveal shows, before it has a kit. */
   const probeOf = (m) => ({ id: 'maker', name: m.name.trim() || 'Your pilot', species: ['human'].concat(m.clades) });
   function preview(m) {
@@ -347,16 +347,7 @@
       <label class="lab" for="mkName">Name</label><input id="mkName" class="mk-name" maxlength="24" value="${esc(m.name)}" data-input="makerName" autocomplete="off"><button class="linkish small" data-act="makerSuggest">↻ suggest another</button>
       <span class="lab">Callsign</span><div class="chips">${calls}<input class="mk-own" maxlength="12" placeholder="+ your own" value="${esc(m.own)}" data-input="makerOwn" aria-label="Your own callsign"></div>
       <span class="lab">Domain</span><div class="mk-doms">${doms}</div><p class="dim small">A domain is a colour and a home, not a side.</p>
-      <button class="cta" data-act="makerStep" data-arg="3" ${m.name.trim() ? '' : 'disabled'}>Next: story ▶</button></section>${pilotCardBig(m)}</div>`;
-  }
-  function stepStory(m) {
-    const face = U.portraitSrc(U.artForPair(m.clades));
-    return `<div class="mk-paper"><section><span class="mk-paper-kick">${esc(m.name)} · three questions</span>${QUESTIONS.map(
-      (q, i) =>
-        `<label class="mk-qa"><span>${esc(q.replace('{name}', m.name.split(' ')[0]))}</span><textarea rows="2" maxlength="280" placeholder="Answer, or leave it for the table to find out" data-input="makerStory" data-arg="${i}">${esc(m.story[i])}</textarea></label>`,
-    ).join('')}
-      <div class="row"><button class="cta" data-act="makerStep" data-arg="4">Next: reveal ▶</button><button class="linkish" data-act="makerSkip">Skip all</button></div></section>
-      <aside>${face ? `<img class="mk-sketch" src="${face}" alt="">` : '<div class="mk-sketch"></div>'}<p class="small">Answers are yours. Send them as canon if you want them to shape the world.</p><label class="mk-tog"><input type="checkbox" data-act="makerCanon" ${m.canon ? 'checked' : ''}> Send as canon notes</label></aside></div>`;
+      <button class="cta" data-act="makerStep" data-arg="3" ${m.name.trim() ? '' : 'disabled'}>Next: reveal ▶</button></section>${pilotCardBig(m)}</div>`;
   }
   function stepReveal(m) {
     const a = m.story.find((s) => s.trim());
@@ -364,8 +355,7 @@
   }
   U.renderMaker = function () {
     const m = (U.maker = U.maker || newMaker());
-    const body =
-      m.step === 1 ? stepClades(m) : m.step === 2 ? stepName(m) : m.step === 3 ? stepStory(m) : stepReveal(m);
+    const body = m.step === 1 ? stepClades(m) : m.step === 2 ? stepName(m) : stepReveal(m);
     return U.shell('pilots', `<div class="page maker step-${m.step}">${steps(m)}${body}</div>`);
   };
 
@@ -582,7 +572,7 @@
         break;
       case 'makerSkip':
         U.maker.story = ['', '', ''];
-        U.maker.step = 4;
+        U.maker.step = 3;
         break;
       case 'makerCanon':
         U.maker.canon = !!(t && t.checked);

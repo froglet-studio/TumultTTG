@@ -142,7 +142,7 @@
         ],
         'Hints',
       )}</div>${toggle('prefConfirm', U.prefs.confirmEnd, 'Confirm End Round', 'Only when a pilot still has 4 or more AP banked')}</section>
-        <section class="st-card"><span class="lab gold">Story</span>${toggle('canonAsk', meta.askCanon !== false, 'Ask canon questions', 'A question when you draft a pilot or reach a place; you can always skip it')}</section>`;
+        <section class="st-card"><span class="lab gold">Story</span>${toggle('canonAsk', U.canonAsks(), 'Ask me story questions', 'In the story box, only when you open it: a question picked from what has happened and what you have answered. Nothing waits on it.')}</section>`;
     }
     if (tab === 'access')
       return `<section class="st-card"><span class="lab gold">Text size</span>${seg(
@@ -203,7 +203,7 @@
       <span class="lab">Theme</span><div class="qk-themes"><button class="qk-sw auto${cur === 'auto' ? ' on' : ''}" data-act="lookTheme" data-arg="auto" aria-label="Follow the route" aria-pressed="${cur === 'auto'}" data-tip="Follow the route"></button>${sw}</div>
       ${U.audioLevelsHTML ? `<span class="lab">Sound</span>${U.audioNowHTML(true)}${U.audioLevelsHTML(true)}<button class="linkish small" data-act="settings" data-arg="audio">Open the Audio studio</button>` : toggle('toggleSound', !!U.sound, 'Sound', U.sound ? 'On' : 'Off') + fxSlider()}
       ${toggle('prefHintsQuick', U.showHints(U.run), 'Hints on the map', 'The one-line help above the board')}
-      ${toggle('canonAsk', meta.askCanon !== false, 'Ask canon questions', 'A question when you draft a pilot (can be skipped)')}
+      ${toggle('canonAsk', U.canonAsks(), 'Ask me story questions', 'In the story box; nothing waits on it')}
       ${toggle('prefConfirm', U.prefs.confirmEnd, 'Confirm End Round', 'Only when a pilot still has AP')}
       ${toggle('lookMotion', U.motion() !== 'full', 'Reduce motion', '', U.motion() !== 'full' ? 'full' : 'reduced')}
       <div class="qk-out">${inRun ? '<button class="ghost" data-act="help">? How to play</button>' : ''}${U.extraReport ? '<button class="ghost" data-act="ptReport">⚑ Report a problem</button>' : ''}<button class="ghost" data-act="settings">All settings</button>${inRun ? U.titleBtn().replace('ghost sm', 'ghost danger') : ''}</div></div>`;
@@ -278,9 +278,7 @@
         }
         if (act === 'toggleSound') U.sound = !U.sound;
         else if (act === 'canonAsk') {
-          const meta = T.loadMeta();
-          meta.askCanon = meta.askCanon === false;
-          T.saveMeta(meta);
+          if (U.storySetAsk) U.storySetAsk(!U.canonAsks());
         } else return false;
         redraw();
         return true;

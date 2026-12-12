@@ -12,10 +12,9 @@ Nothing here changes the rules. Answering, skipping or correcting never costs or
 | Title screen: the pilot in the painting | ✎ as above | `pilot:<callsign>` |
 | Codex: a foe's flavour | ✎ as above | `foe:<bestiary key>` |
 | Event text | ✎ as above | `event:<id>` |
-| Draft, upgrade step | A question about the pilot whose painting the hero wears; optional | `pilot:<callsign>` of that painting |
-| Mission over | A question about the page the mission was played on; optional | `place:<page id>` |
+| The story box, every screen (2.150) | What the player types; with *Ask me questions* on, a question picked from moments in play and earlier answers | the pilot in view, `pilot:<callsign>` |
 
-The marks never pop up. The question can be turned off under **Canon** on the title screen.
+The marks never pop up, and since 2.150 no screen asks a question on its own: the draft and the mission-over panel used to. The story box asks only when the player switches *Ask me questions* on (in the box, in Settings or on the Canon page).
 
 ## A record
 
@@ -97,3 +96,13 @@ The plan has four steps.
 2. ✓ The test page sends each record to a private inbox, and the lore lead approves, edits, rejects and marks public (2.21.0).
 3. ✓ The storyteller pack and the repository's copy of public canon (2.22.0, below).
 4. More questions at natural pauses. ✓ Embellishing questions about places after every mission and about pilots at the draft (2.44.0), and defining moments after a mission (2.45.0). Still to build: the end-of-run dossier ([design 06](../design/06-pilots-and-backstory.md)).
+
+
+## The story box (2.150)
+
+Garrett, 2026-12-12: nothing gates play on a story question; a static box takes story at any time, asks when the player opts in, and learns from what happened and from earlier answers. `src/engine/storybox.js` (pure) and `src/ui/storybox.js` (the box):
+
+- **Moments** (`T.storyBeats(snap, m, acting)`, read between two looks at a mission, `T.storySnap`): `brink` (a pilot drops to a fifth of their vitality, at least 3, and stands), `down`, `up`, `combo` (a line the world narrates on a pilot's own play, as the ✦ marks read them), `multikill`, `bigkill` (an elite or the Heart), `bighit` (8 or more in one blow), and at the end `clutch`, `loss`, `flawless`. Each has a score (`T.STORY_BEATS`).
+- **The journal** (`tumult_v2_story`): up to 120 moments and 300 answers, plain data (`T.storyJournal`).
+- **The question** (`T.storyQuestion(journal, { names, place })`): the highest score of a moment not yet answered (its score, how new, how often its pilot has been answered about), a moment whose pilot has an earlier answer (that answer quoted back, +3), a name an answer brought in (*Who is Imra to them?*), a follow-up on an answer (quoted back, a few times at most), or, with nothing yet, a spark about a pilot of the squad. *Another question* (`T.storySkip`) lowers one; an answer (`T.storyAnswer`) uses its moment and carries its answer on.
+- What is kept goes to the canon records (`where: 'story:box'`, `kind` `answer` or `detail`) and, in a mission, to the round's line of story.
