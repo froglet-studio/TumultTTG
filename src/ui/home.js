@@ -175,7 +175,7 @@
   /** A screen in the app's frame: the shared top bar and phone tabs when src/ui/shell.js is here, else a bar of our own. */
   function framed(tab, inner, cls) {
     if (U.shell) return U.shell(tab, `<div class="home ${cls || ''}">${inner}</div>`);
-    return `<div class="home ${cls || ''}"><header class="hm-bar"><span class="hm-brand">TUMULT</span><nav class="hm-nav"><button class="hm-link" data-act="help">How to play</button><button class="hm-link" data-act="atlas">Atlas</button><button class="hm-link" data-act="codex">Codex</button><button class="hm-link" data-act="canonList">Canon</button><button class="hm-link" data-act="look" aria-label="Look: the sea, its accent and motion">Look</button><button class="hm-link" data-act="toggleSound" aria-label="Sound">${U.sound ? '🔊' : '🔇'}</button></nav><span class="hm-right">${rightSide()}</span></header>${inner}</div>`;
+    return `<div class="home ${cls || ''}"><header class="hm-bar"><span class="hm-brand">WINDRIFT</span><nav class="hm-nav"><button class="hm-link" data-act="help">How to play</button><button class="hm-link" data-act="atlas">Atlas</button><button class="hm-link" data-act="codex">Codex</button><button class="hm-link" data-act="canonList">Canon</button><button class="hm-link" data-act="look" aria-label="Look: the sea, its accent and motion">Look</button><button class="hm-link" data-act="toggleSound" aria-label="Sound">${U.sound ? '🔊' : '🔇'}</button></nav><span class="hm-right">${rightSide()}</span></header>${inner}</div>`;
   }
 
   /* ───────────── the scene behind Home (Home 4, "Fog prow") ───────────── */
@@ -304,7 +304,7 @@
         <p class="hm-fine">No account needed to play.${acct() ? ' Sign in later to keep your squad.' : ''}</p>${U.privacyLine ? U.privacyLine() : ''}
         ${rejoinTile()}${setupPanel(meta, false)}${U.titleExtra ? U.titleExtra() : ''}
       </section>
-      <aside class="hm-tiles" aria-label="What Tumult is">
+      <aside class="hm-tiles" aria-label="What Windrift is">
         <div class="hm-tile"><b>◆ Cards with two faces</b><span>Physical and Ethereal, and they grow as you play</span></div>
         <div class="hm-tile"><b>⛵ A route to the Heart</b><span>Every board is different</span></div>
         <div class="hm-tile"><b>✎ Write the world</b><span>Your notes can become canon</span></div>
@@ -401,7 +401,7 @@
     const games = liveGames();
     const hero = w
       ? `<div class="hm-panel"><span class="hm-eyebrow">${esc(w.kick)}</span><h1 class="hm-display hm-place">${esc(w.title)}</h1>${pips(w)}${w.line ? `<p class="hm-lede">${esc(w.line)}</p>` : ''}<div class="hm-ctas"><button class="primary hm-cta" data-act="continueRun">Continue ▶</button></div>${keepNudge()}</div>`
-      : `<div class="hm-panel"><span class="hm-eyebrow">An expedition on Tumult</span><h1 class="hm-display">Tumult</h1><p class="hm-lede">Draft a squad of pilots from Tumult's bloodlines and lead them down from the Ark, across Tumult by land, sea and air, to the Heart at the end of the route. Every turn is a puzzle: four dice, a six-column track, and enemies that tell you what they'll do.</p></div>`;
+      : `<div class="hm-panel"><span class="hm-eyebrow">An expedition on Tumult</span><h1 class="hm-display">Windrift</h1><p class="hm-lede">Draft a squad of pilots from Tumult's bloodlines and lead them down from the Ark, across Tumult by land, sea and air, to the Heart at the end of the route. Every turn is a puzzle: four dice, a six-column track, and enemies that tell you what they'll do.</p></div>`;
     const tiles = [];
     if (online()) {
       tiles.push(

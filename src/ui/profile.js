@@ -273,7 +273,7 @@
         <span class="pf-eye">Your profile</span>
         <div class="pf-ring">${U.avatarHTML(draft, 'pf-big', card)}</div>
         <h1 class="pf-name" data-pf-name>${esc(draft.name)}</h1>
-        <p class="pf-sub"><i class="pf-dot" aria-hidden="true"></i> Signed in with ${esc(links.map((l) => LABEL[l] || l).join(', ') || 'Tumult')}</p>
+        <p class="pf-sub"><i class="pf-dot" aria-hidden="true"></i> Signed in with ${esc(links.map((l) => LABEL[l] || l).join(', ') || 'Windrift')}</p>
         ${stats()}
         <div class="pf-lab">How others see you</div>
         <div class="pf-preview">${U.avatarHTML(draft, 'pf-small', card)}<span><b data-pf-name>${esc(draft.name)}</b><span>On Home</span></span><span class="pf-tag">+ Add</span></div>
