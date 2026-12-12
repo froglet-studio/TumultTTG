@@ -13,8 +13,8 @@ You do not need to write code to help. The most useful contributions right now, 
 Install [Node.js](https://nodejs.org) 22 or newer, then:
 
 ```
-git clone https://github.com/froglet-studio/TumultTTG.git
-cd TumultTTG
+git clone https://github.com/froglet-studio/Windrift.git
+cd Windrift
 npm install
 npm run dev          # http://localhost:5173
 ```

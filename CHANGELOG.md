@@ -6,6 +6,7 @@ Garrett, 2026-12-12: the turn-based game is now **Windrift**. Tumult stays the n
 
 - The title, the logos on Home, the app bar, the draft and the mission screens, the page title, the boot screen and the playtest report say Windrift. Lines about the world ("across Tumult by land, sea and air", "Atlas of Tumult") are unchanged.
 - No rule, card, balance or save change. Built files keep their names (`dist/TUMULT.html`), and the web version keeps its address (`/tumult/play/`).
+- The repository is now `froglet-studio/Windrift` (it was `froglet-studio/TumultTTG`; GitHub forwards the old address). `package.json`, CONTRIBUTING and the hosting docs point at the new name; the live page, the previews and the game server keep their addresses.
 
 ## 2.150.0 — 2026-12-12 — The story box
 

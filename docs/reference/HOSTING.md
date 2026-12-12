@@ -8,7 +8,7 @@ Where each build of Tumult is served from, what publishes it, and the one-time s
 | https://www.froglet.games/tumult/ | the store page with the Play button | the website repository itself | edited there |
 | https://tumult.pages.dev | `bleeding-edge`: the team's latest | `.github/workflows/preview.yml` (Cloudflare Pages) | every push to `bleeding-edge` |
 | https://&lt;branch&gt;.tumult.pages.dev | a pull request's branch, `/` written as `-` | the same | every push to the pull request; the link is on the PR as the `preview` deployment |
-| https://froglet-studio.github.io/TumultTTG/ | `main`, plus the offline file at `/TUMULT.html` (fallback only) | `.github/workflows/pages.yml` | by hand |
+| https://froglet-studio.github.io/Windrift/ | `main`, plus the offline file at `/TUMULT.html` (fallback only) | `.github/workflows/pages.yml` | by hand |
 | the claude.ai playtest page | `development`, with the playtest panel and online play | a Claude session, `/playtest-publish` | after each promotion to `development` |
 | `tumult-api.<account>.workers.dev` | the online backend (`BACKEND.md`) | `npx wrangler deploy` from `server/` | by hand |
 
@@ -33,9 +33,9 @@ Nothing in the repository can do these. Each is undone by reversing it in the sa
 
 The release workflow pushes one commit per release to the website's `main`, so it needs write access to that one repository, and nothing else.
 
-1. **Make a key pair** on your computer (no passphrase): `ssh-keygen -t ed25519 -C "TumultTTG publish" -N "" -f tumult-site-key`. This writes `tumult-site-key` (private) and `tumult-site-key.pub` (public).
-2. **Public half on the website:** froglet-studio/Cosmic-Shore-landing-page → Settings → **Deploy keys** → Add deploy key. Title `TumultTTG publish`, Key = the contents of `tumult-site-key.pub`, tick **Allow write access** → Add key.
-3. **Private half on TumultTTG:** TumultTTG → Settings → **Environments** → New environment `froglet-games` → Configure:
+1. **Make a key pair** on your computer (no passphrase): `ssh-keygen -t ed25519 -C "Windrift publish" -N "" -f tumult-site-key`. This writes `tumult-site-key` (private) and `tumult-site-key.pub` (public).
+2. **Public half on the website:** froglet-studio/Cosmic-Shore-landing-page → Settings → **Deploy keys** → Add deploy key. Title `Windrift publish`, Key = the contents of `tumult-site-key.pub`, tick **Allow write access** → Add key.
+3. **Private half on Windrift:** Windrift → Settings → **Environments** → New environment `froglet-games` → Configure:
    - Deployment branches and tags → **Selected branches and tags** → Add rule `main`.
    - Environment secrets → Add secret `TUMULT_SITE_DEPLOY_KEY` = the whole contents of `tumult-site-key`, from `-----BEGIN` to `END … KEY-----`.
 4. Delete both files from your computer.
@@ -46,12 +46,12 @@ The first publish happens on the next push to `main` (a promotion from `developm
 ### 2. Cloudflare previews
 
 1. **API token:** Cloudflare → My Profile → API Tokens → Create Token → **Create Custom Token**.
-   - Name: `TumultTTG previews`
+   - Name: `Windrift previews`
    - Permissions: **Account** → **Cloudflare Pages** → **Edit**
    - Account Resources: Include → Froglet's account (only that one)
    - Continue to summary → Create Token, and copy it (it is shown once).
 2. **Account ID:** Cloudflare → Workers & Pages; it is in the right-hand column (also the long hex in the dashboard's address).
-3. **Secrets:** TumultTTG → Settings → Secrets and variables → Actions → New repository secret, twice:
+3. **Secrets:** Windrift → Settings → Secrets and variables → Actions → New repository secret, twice:
    - `CLOUDFLARE_API_TOKEN` = the token
    - `CLOUDFLARE_ACCOUNT_ID` = the account ID
 4. **First deploy:** Actions → Preview → the latest `bleeding-edge` run → Re-run all jobs (or push anything). The run creates the Pages project `tumult` (production branch `bleeding-edge`) and prints the link in its summary. If `tumult.pages.dev` is already taken by someone else, Cloudflare gives the project another subdomain; the run summary shows the real one, and this file should be updated to match.
@@ -63,18 +63,18 @@ Until the two secrets exist, the Preview job builds and skips the deploy, and pa
 The **Deploy game server** workflow (`.github/workflows/worker.yml`) deploys `server/` to Cloudflare whenever a push to `main` changes `server/`, `src/engine/`, `src/data/`, `src/manifest.json` or `tools/build-server.mjs` (the Worker carries the engine), applying any new D1 migration first. It needs one more token, kept apart from the Pages one so a preview job never holds Worker rights:
 
 1. **API token:** Cloudflare → My Profile → API Tokens → Create Token → **Edit Cloudflare Workers** → Use template.
-   - Name: `TumultTTG game server`
+   - Name: `Windrift game server`
    - Add one permission: **Account** → **D1** → **Edit**
    - Account Resources: Include → Froglet's account (only that one). Zone Resources: All zones (the template asks; the Worker uses no zone).
    - Continue to summary → Create Token, and copy it (it is shown once).
-2. **Environment:** TumultTTG → Settings → Environments → New environment `worker` → Deployment branches and tags: **Selected branches and tags** → add `main`. Then Add environment secret `CLOUDFLARE_WORKERS_TOKEN` = the token. `CLOUDFLARE_ACCOUNT_ID` is the repository secret from step 2 above.
+2. **Environment:** Windrift → Settings → Environments → New environment `worker` → Deployment branches and tags: **Selected branches and tags** → add `main`. Then Add environment secret `CLOUDFLARE_WORKERS_TOKEN` = the token. `CLOUDFLARE_ACCOUNT_ID` is the repository secret from step 2 above.
 3. **First deploy:** Actions → Deploy game server → Run workflow (branch `main`). Its summary should say the server's `/api/health` answers ok.
 
 Until the token exists the job skips the deploy and passes. It runs no tests of its own: CI already ran them on the pull request. Secrets the Worker itself reads (`INVITE_SECRET`, the sign-in ones) stay in Cloudflare and are not touched by a deploy. Only `main` deploys, because the preview and the live game use this one Worker.
 
 ### 3. The fallback address (optional)
 
-Only if the website cannot be used: TumultTTG → Settings → Pages → Source **GitHub Actions** (no custom domain), then Settings → Environments → `github-pages` → Deployment branches and tags → add `main`. Actions → Publish fallback build → Run workflow on `main` publishes https://froglet-studio.github.io/TumultTTG/.
+Only if the website cannot be used: Windrift → Settings → Pages → Source **GitHub Actions** (no custom domain), then Settings → Environments → `github-pages` → Deployment branches and tags → add `main`. Actions → Publish fallback build → Run workflow on `main` publishes https://froglet-studio.github.io/Windrift/.
 
 ### 4. The claude.ai playtest page
 

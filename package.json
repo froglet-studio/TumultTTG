@@ -6,7 +6,7 @@
   "private": true,
   "repository": {
     "type": "git",
-    "url": "https://github.com/froglet-studio/TumultTTG.git"
+    "url": "https://github.com/froglet-studio/Windrift.git"
   },
   "engines": {
     "node": ">=22"
