@@ -12,10 +12,11 @@ keep_vars = true
 command = "node ../tools/build-server.mjs"
 watch_dir = ["../src/engine", "../src/data"]
 
-# Pages allowed to call the API (comma list; "https://*.x" matches subdomains). Secrets are set with
+# Pages allowed to call the API (comma list; "https://*.x" matches subdomains). The last one is the Froglet Atlas,
+# Froglet's studio hub, which signs in with these accounts: Google and Discord send people back only to these pages. Secrets are set with
 # `npx wrangler secret put NAME`: INVITE_SECRET here; the sign-in module's are in docs/reference/ACCOUNTS.md.
 [vars]
-ALLOWED_ORIGIN = "https://tumult.froglet.games,https://www.froglet.games,https://tumult.pages.dev,https://*.tumult.pages.dev,http://localhost:5173"
+ALLOWED_ORIGIN = "https://tumult.froglet.games,https://www.froglet.games,https://tumult.pages.dev,https://*.tumult.pages.dev,http://localhost:5173,https://froglet-atlas.bitter-dew-611f.workers.dev"
 CANON_LEADS = ""
 CANON_REVIEWERS = ""
 
