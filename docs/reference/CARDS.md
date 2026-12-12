@@ -2458,7 +2458,56 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Weave* · 1 AP · CD 1 — Weave 1 through cover, past foes and; your next hit this turn deals +1. *(P3: Weave 4 through cover, past foes and; your next hit this turn deals +1.)*
 - *Eth — Through the Hedge* · 1 AP + 1 Space · CD 3 — Burst out beside a foe within 3, hidden or not: melee 3, and you are Hidden 1. *(P3/E3: Burst out beside a foe within 5, hidden or not: melee 5, and you are Hidden 1.)*
 
-## 50 · Crane — leans S/C
+## 50 · Kestrel — leans S/C
+
+*A small falcon that hangs still on the wind, reads the trails voles leave in light no one else sees, and drops.*
+
+**Talon Strike** · Mass · `owl_talon`
+
+- *Phys — Grip* · 1 AP · CD 1 — Melee 2 and Weaken 1. *(P3: Melee 5 and Weaken 1.)*
+- *Eth — Pin* · 2 AP + 1 Mass · CD 3 — Melee 3 and pin: Anchored 2; prey left at 8 hp or less is also Weakened 2. *(P3/E3: Melee 6 and pin: Anchored 4; prey left at 8 hp or less is also Weakened 2.)*
+
+**Hollow Bones** · Mass · `owl_bones`
+
+- *Phys — Lighten* · 1 AP · CD 1 · Dur 1 — Move 1; hazards can't touch you this round. *(P3: Move 4; hazards can't touch you this round.)*
+- *Eth — Weightless* · 1 AP + 1 Mass · CD 3 — Shed apparent weight: Hover 2 (off the ground: hazards and Fields don't touch you, nothing pushes or pulls you, and you may fly onto ledges). *(P3/E3: Shed apparent weight: Hover 4 (off the ground: hazards and Fields don't touch you, nothing pushes or pulls you, and you may fly onto ledges).)*
+
+**Keen Sight** · Charge · `rap_sight`
+
+- *Phys — Spot* · 1 AP · CD 1 — See everything within 3, and Mark the nearest foe (the next hit on it deals +2). *(P3: See everything within 6, and Mark the nearest foe (the next hit on it deals +2).)*
+- *Eth — Eye of the Sky* · 1 AP + 1 Charge · CD 3 — See everything within 3 this round; pick a foe: Revealed for 3 rounds, and it is Marked +1 for 3 rounds. *(P3/E3: See everything within 5 this round; pick a foe: Revealed for 5 rounds, and it is Marked +2 for 3 rounds.)*
+
+**Stoop** · Mass · `rap_stoop`
+
+- *Phys — Drop* · 1 AP · CD 1 — Drop up to 2 toward a foe within 3; if you end beside it, melee 2. *(P3: Drop up to 2 toward a foe within 3; if you end beside it, melee 5.)*
+- *Eth — Plummet* · 1 AP + 1 Mass · CD 3 — Fold the wings and fall beside a foe within 4, height included: melee 4, and it is Weakened 1 this round. *(P3/E3: Fold the wings and fall beside a foe within 6, height included: melee 6, and it is Weakened 1 this round.)*
+
+**Windhover** · Space · `kes_hover`
+
+- *Phys — Hang* · 1 AP · CD 1 — Hang still on the wind: Hover this round, and see within 2. *(P3: Hang still on the wind: Hover this round, and see within 5.)*
+- *Eth — Still Point* · 1 AP + 1 Space · CD 3 — Hold one point of the sky: Hover 1, Mark the nearest foe (the next hit on it deals +2), and your next strike deals +2. *(P3/E3: Hold one point of the sky: Hover 2, Mark the nearest foe (the next hit on it deals +2), and your next strike deals +4.)*
+
+**Vole Trails** · Charge · `kes_trail`
+
+- *Phys — Read the Trail* · 1 AP · CD 1 — Follow the trail any foe leaves: it is Revealed for 1 round, and you sense how far the hidden objective lies. *(P3: Follow the trail any foe leaves: it is Revealed for 2 rounds, and you sense how far the hidden objective lies.)*
+- *Eth — Ultraviolet* · 1 AP + 1 Charge · CD 3 — See the glowing trails within 3: everything there is shown, and every foe within 2 is Marked. *(P3/E3: See the glowing trails within 5: everything there is shown, and every foe within 4 is Marked.)*
+
+**Tomial Tooth** · Mass · `kes_notch`
+
+- *Phys — Notch* · 1 AP · CD 1 — Melee 1; if it is left on 2 or less, it falls. *(P3: Melee 4; if it is left on 5 or less, it falls.)*
+- *Eth — Neck Bite* · 1 AP + 1 Mass · CD 3 — Melee 3 that ignores Shield, and it is Wounded 2. *(P3/E3: Melee 5 that ignores Shield, and it is Wounded 4.)*
+
+**Small and Fierce** · Charge · `kes_fierce`
+
+- *Phys — Mob* · 1 AP · CD 1 — Dive at a foe within 2: it takes 1 and is Weakened 1 this round. *(P3: Dive at a foe within 2: it takes 1 and is Weakened 2 this round.)*
+- *Eth — Harry the Giant* · 1 AP + 1 Charge · CD 3 — Harry a foe within 3, however big: it takes 2, is pushed 1, and is Marked (the next hit on it deals +2). *(P3/E3: Harry a foe within 3, however big: it takes 4, is pushed 1, and is Marked (the next hit on it deals +2).)*
+
+**Cliff Ledge** · Time · `kes_ledge`
+
+- *Phys — Perch* · 1 AP · CD 1 — Step up onto a ledge beside you, climbing, and hold Shield 1 this round. *(P3: Step up onto a ledge beside you, climbing, and hold Shield 2 this round.)*
+- *Eth — Ledge Watch* · 1 AP + 1 Time · CD 3 — Rest on the ledge: heal 2, see within 3, and Haste 1: your track slides 1 extra column. *(P3/E3: Rest on the ledge: heal 4, see within 3, and Haste 1: your track slides 1 extra column.)*
+
+## 51 · Crane — leans S/C
 
 *Tall, grey and patient, with a dance for every season and a voice that carries for miles.*
 
@@ -2507,7 +2556,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Call* · 1 AP · CD 1 — See within 2; foes beside you are Weakened 1, and all heroes hold Shield 1 this round. *(P3: See within 5; foes beside you are Weakened 1, and all heroes hold Shield 1 this round.)*
 - *Eth — Unison Call* · 1 AP + 1 Charge · CD 3 — Call in unison: all heroes' next hit deals +2, and every foe beside you falls back 1. *(P3/E3: Call in unison: all heroes' next hit deals +4, and every foe beside you falls back 1.)*
 
-## 51 · Heron — leans T/M
+## 52 · Heron — leans T/M
 
 *A statue in the shallows until the moment it is not. Uses bait, on purpose.*
 
@@ -2556,7 +2605,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Colony* · 1 AP · CD 1 — All heroes hold Shield 1 this round, and an ally heals 1. *(P3: All heroes hold Shield 2 this round, and an ally heals 1.)*
 - *Eth — Rookery Watch* · 0 AP + 1 Charge · CD 4 — Someone is always watching: see everything within 2 this round, and all heroes heal 1 at the start of each turn for 2 rounds. *(P3/E3: Someone is always watching: see everything within 4 this round, and all heroes heal 1 at the start of each turn for 2 rounds.)*
 
-## 52 · Egret — leans C/S
+## 53 · Egret — leans C/S
 
 *White plumes, yellow feet, and a habit of riding on bigger animals.*
 
@@ -2605,7 +2654,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Lift* · 1 AP · CD 1 — Lift 1, climbing, and hold Shield 1 this round. *(P3: Lift 4, climbing, and hold Shield 1 this round.)*
 - *Eth — Float* · 1 AP + 1 Space · CD 3 — Hover 2 (off the ground: hazards and Fields don't touch you, nothing pushes or pulls you, and you may fly onto ledges); heal 1, and your next hit deals +1. *(P3/E3: Hover 4 (off the ground: hazards and Fields don't touch you, nothing pushes or pulls you, and you may fly onto ledges); heal 1, and your next hit deals +1.)*
 
-## 53 · Ibis — leans T/C
+## 54 · Ibis — leans T/C
 
 *A curved bill that finds what is buried, and a flock that flies in a line.*
 
@@ -2654,7 +2703,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Formation* · 1 AP · CD 1 — Guide an ally 1; all heroes hold Shield 1 this round. *(P3: Guide an ally 4; all heroes hold Shield 1 this round.)*
 - *Eth — V-Flight* · 1 AP + 1 Space · CD 4 — Guide an ally 3 in your slipstream; all heroes hold Shield 1 this round, and Haste: their track slides 1 extra. *(P3/E3: Guide an ally 5 in your slipstream; all heroes hold Shield 2 this round, and Haste: their track slides 1 extra.)*
 
-## 54 · Shoebill — leans M/T
+## 55 · Shoebill — leans M/T
 
 *Stands still for an hour, then falls on its prey with its whole body. Its bill is a clog.*
 
@@ -2703,7 +2752,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Stand Still* · 1 AP · CD 1 — Hidden 1; your next hit within 2 rounds deals +1. *(P3: Hidden 1; your next hit within 2 rounds deals +4.)*
 - *Eth — In the Reeds* · 1 AP + 1 Time · CD 3 — Move 2; Hidden 1 even if you move, and your next hit deals +2. *(P3/E3: Move 4; Hidden 2 even if you move, and your next hit deals +2.)*
 
-## 55 · Flamingo — leans T/C
+## 56 · Flamingo — leans T/C
 
 *Pink from what it eats, at home in lakes that would burn anyone else. Never alone.*
 
@@ -2752,7 +2801,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Blend In* · 1 AP · CD 1 — Lose yourself in the flock: you and every ally beside you are Hidden 1, and you heal 1. *(P3: Lose yourself in the flock: you and every ally beside you are Hidden 1, and you heal 2.)*
 - *Eth — A Thousand Pink* · 1 AP + 1 Charge · CD 3 — Leave a decoy for 2 rounds; you and every ally beside you are Hidden 1, and your next hit deals +1. *(P3/E3: Leave a decoy for 4 rounds; you and every ally beside you are Hidden 1, and your next hit deals +2.)*
 
-## 56 · Atlantic Puffin — leans S/C
+## 57 · Atlantic Puffin — leans S/C
 
 *Flies underwater, digs its own burrow, and carries ten fish at once.*
 
@@ -2801,7 +2850,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Flash* · 1 AP · CD 1 — Flash your bill at a foe within 3: it is Weakened 1 for 1 round and Marked (the next hit on it deals +2). *(P3: Flash your bill at a foe within 3: it is Weakened 1 for 2 rounds and Marked (the next hit on it deals +2).)*
 - *Eth — Breeding Colours* · 1 AP + 1 Charge · CD 3 — All heroes' next hit deals +2, and an ally heals 1. *(P3/E3: All heroes' next hit deals +4, and an ally heals 1.)*
 
-## 57 · Pelican — leans M/T
+## 58 · Pelican — leans M/T
 
 *A great glider with a bill that holds more than its belly. Fishes in a line with friends.*
 
@@ -2850,7 +2899,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Crash Down* · 1 AP · CD 2 — Crash down up to 2 toward a foe within 3; if you end beside it, melee 3. *(P3: Crash down up to 2 toward a foe within 3; if you end beside it, melee 6.)*
 - *Eth — Belly Flop* · 2 AP + 1 Mass · CD 3 — Land on everything at once: every foe beside you takes 3 and falls back 1. *(P3/E3: Land on everything at once: every foe beside you takes 5 and falls back 1.)*
 
-## 58 · Blue-Footed Booby — leans C/S
+## 59 · Blue-Footed Booby — leans C/S
 
 *Clumsy on land, a dart from the sky. Shows off its bright blue feet.*
 
@@ -2899,7 +2948,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Pratfall* · 1 AP · CD 1 — Trip over your own feet: a foe within 3 is Weakened 1 this round, laughing, and you heal 1. *(P3: Trip over your own feet: a foe within 3 is Weakened 2 this round, laughing, and you heal 1.)*
 - *Eth — Disarming* · 1 AP + 1 Charge · CD 3 — A foe within 3 is Weakened 1 for 2 rounds and Marked, and Linked to the nearest foe within 2 of it for 2 rounds. *(P3/E3: A foe within 3 is Weakened 2 for 2 rounds and Marked, and Linked to the nearest foe within 2 of it for 2 rounds.)*
 
-## 59 · Raven — leans T/C
+## 60 · Raven — leans T/C
 
 *Clever, playful, never forgets a face. Hunts with wolves and slides down snow for fun.*
 
@@ -2948,7 +2997,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Slide* · 1 AP · CD 1 — Slide 1 for the fun of it, and heal 1. *(P3: Slide 4 for the fun of it, and heal 1.)*
 - *Eth — Roll Down* · 1 AP + 1 Space · CD 3 — Roll 3 down the slope, past foes; shake off Anchored and Weakened, and your next hit deals +1. *(P3/E3: Roll 5 down the slope, past foes; shake off Anchored and Weakened, and your next hit deals +2.)*
 
-## 60 · Parrot — leans C/T
+## 61 · Parrot — leans C/T
 
 *Loud, bright, long-lived, and holds its food in one foot while it talks back.*
 
@@ -2997,7 +3046,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Lick* · 1 AP · CD 1 — Eat the bank's clay: heal 1, and Cleanse, and you can't be Weakened or Anchored by a foe this round. *(P3: Eat the bank's clay: heal 4, and Cleanse, and you can't be Weakened or Anchored by a foe this round.)*
 - *Eth — Settle the Stomach* · 1 AP + 1 Time · CD 4 — All heroes shake off Anchored and Weakened and heal 2; Cleanse, and you can't be Weakened or Anchored by a foe for 2 rounds. *(P3/E3: All heroes shake off Anchored and Weakened and heal 4; Cleanse, and you can't be Weakened or Anchored by a foe for 2 rounds.)*
 
-## 61 · Toucan — leans S/C
+## 62 · Toucan — leans S/C
 
 *All bill and bluff. The bill is light as foam and the croak carries a mile.*
 
@@ -3046,7 +3095,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Croak* · 1 AP · CD 1 — Croak across the canopy: see within 2, and Mark the nearest foe (the next hit on it deals +2). *(P3: Croak across the canopy: see within 5, and Mark the nearest foe (the next hit on it deals +2).)*
 - *Eth — Chorus* · 1 AP + 1 Charge · CD 3 — Croak together: all heroes' next hit deals +2, and foes beside you are Weakened 1 this round. *(P3/E3: Croak together: all heroes' next hit deals +4, and foes beside you are Weakened 1 this round.)*
 
-## 62 · Hummingbird — leans S/T
+## 63 · Hummingbird — leans S/T
 
 *The smallest bird there is, and the fiercest. Hovers, flies backwards, never stops.*
 
@@ -3095,7 +3144,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Route* · 1 AP · CD 1 — Remember the route: reroll up to 1 banked dice, and see within 2. *(P3: Remember the route: reroll up to 2 banked dice, and see within 2.)*
 - *Eth — Every Flower* · 1 AP + 1 Time · CD 4 — Remember every flower on the board: see everything within 2 this round, and Haste: your track and an ally's slide 1 extra. *(P3/E3: Remember every flower on the board: see everything within 4 this round, and Haste: your track and an ally's slide 1 extra.)*
 
-## 63 · Peacock — leans C/M
+## 64 · Peacock — leans C/M
 
 *A hundred eyes in its tail and a scream like a cat. Eats snakes.*
 
@@ -3144,7 +3193,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Shimmer* · 1 AP · CD 1 — Shimmer from blue to green: Shield: the next hit on you is 1 less, and your next hit this turn deals +1. *(P3: Shimmer from blue to green: Shield: the next hit on you is 4 less, and your next hit this turn deals +1.)*
 - *Eth — Shift the Light* · 1 AP + 1 Charge · CD 3 — Leave your shimmer behind as a decoy for 2 rounds, move 2, and stay Hidden 1. *(P3/E3: Leave your shimmer behind as a decoy for 4 rounds, move 2, and stay Hidden 1.)*
 
-## 64 · Ostrich — leans S/M
+## 65 · Ostrich — leans S/M
 
 *The biggest bird alive. Cannot fly, does not need to. Outruns horses, kicks like one.*
 
@@ -3193,7 +3242,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Guard the Ring* · 1 AP · CD 1 — You and every ally beside you hold Shield 1 this round, and Thorns: the first foe to hit you in melee takes 1. *(P3: You and every ally beside you hold Shield 4 this round, and Thorns: the first foe to hit you in melee takes 2.)*
 - *Eth — Shared Nest* · 1 AP + 1 Time · CD 4 — All heroes hold Shield 2 for 2 rounds and heal 1; Thorns: the next foe to hit you in melee takes 2 and is pushed 1. *(P3/E3: All heroes hold Shield 4 for 2 rounds and heal 1; Thorns: the next foe to hit you in melee takes 2 and is pushed 1.)*
 
-## 65 · Wild Turkey — leans C/T
+## 66 · Wild Turkey — leans C/T
 
 *Wary, fast on foot, roosts high. Gobbles at thunder.*
 
@@ -3242,7 +3291,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Go Red* · 1 AP · CD 1 — Flush red, white and blue at a foe within 2: it takes 1 and is Weakened 1 this round. *(P3: Flush red, white and blue at a foe within 2: it takes 4 and is Weakened 2 this round.)*
 - *Eth — Full Colour* · 1 AP + 1 Charge · CD 3 — Go full colour: all heroes shake off Anchored and Weakened, and their next hit deals +2. *(P3/E3: Go full colour: all heroes shake off Anchored and Weakened, and their next hit deals +4.)*
 
-## 66 · Chameleon — leans T/C
+## 67 · Chameleon — leans T/C
 
 *Two eyes that look two ways, a tongue longer than its body, and every colour it likes.*
 
@@ -3291,7 +3340,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Head Butt* · 1 AP · CD 1 — Butt with your helmet: melee 2, and push it 1. *(P3: Butt with your helmet: melee 5, and push it 1.)*
 - *Eth — Helmet Up* · 1 AP + 1 Mass · CD 3 — Shield 3 this round, and Thorns: the next foe to hit you in melee takes 2 and is pushed 1. *(P3/E3: Shield 5 this round, and Thorns: the next foe to hit you in melee takes 4 and is pushed 1.)*
 
-## 67 · Basilisk — leans S/M
+## 68 · Basilisk — leans S/M
 
 *Runs on two legs, and across water, faster than it can sink.*
 
@@ -3340,7 +3389,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Let Go* · 1 AP · CD 1 — Let go of the branch: drop 1, over foes and hazards, and hold Shield 1 this round. *(P3: Let go of the branch: drop 4, over foes and hazards, and hold Shield 1 this round.)*
 - *Eth — Drop and Run* · 1 AP + 1 Time · CD 3 — Drop to any node within 3, landing running: ignore hazards this round, and gain 1 AP next turn. *(P3/E3: Drop to any node within 5, landing running: ignore hazards this round, and gain 1 AP next turn.)*
 
-## 68 · Horned Lizard — leans M/T
+## 69 · Horned Lizard — leans M/T
 
 *A flat spiked crown, sand-coloured, and blood it can squirt from its eyes.*
 
@@ -3389,7 +3438,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Puff* · 1 AP · CD 1 — Gulp air and swell: Shield 1 this round, and foes beside you are Weakened 1. *(P3: Gulp air and swell: Shield 4 this round, and foes beside you are Weakened 1.)*
 - *Eth — Too Big to Bite* · 1 AP + 1 Mass · CD 3 — Swell to twice your size: Shield 3 this round, every foe beside you is shoved back 1, and your next hit deals +1. *(P3/E3: Swell to twice your size: Shield 5 this round, every foe beside you is shoved back 1, and your next hit deals +1.)*
 
-## 69 · Crocodile — leans M/T
+## 70 · Crocodile — leans M/T
 
 *Two hundred million years of waiting under the surface. Then the roll.*
 
@@ -3438,7 +3487,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Bellow* · 1 AP · CD 1 — Bellow across the water: see within 2, foes beside you are Weakened 1, and your next hit this turn deals +1. *(P3: Bellow across the water: see within 5, foes beside you are Weakened 1, and your next hit this turn deals +1.)*
 - *Eth — My River* · 1 AP + 1 Charge · CD 4 — This is your river: all heroes deal +2 on their next hit, ignore hazards this round, and hold Shield 1 this round. *(P3/E3: This is your river: all heroes deal +4 on their next hit, ignore hazards this round, and hold Shield 1 this round.)*
 
-## 70 · Giant Tortoise — leans T/M
+## 71 · Giant Tortoise — leans T/M
 
 *Slow, steady, and older than anyone it meets. Its house goes where it goes.*
 
@@ -3487,7 +3536,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Plod* · 1 AP · CD 1 — Plod 1, and hold Shield 1 this round. *(P3: Plod 4, and hold Shield 1 this round.)*
 - *Eth — Through Anything* · 1 AP + 1 Space · CD 3 — Plod 3 through anything; for 2 rounds ignore hazards, and Cleanse, and you can't be Weakened or Anchored by a foe. *(P3/E3: Plod 5 through anything; for 2 rounds ignore hazards, and Cleanse, and you can't be Weakened or Anchored by a foe.)*
 
-## 71 · Newt — leans T/C
+## 72 · Newt — leans T/C
 
 *Wanders the woods as a bright red eft for years, then goes back to the water. Tastes terrible.*
 
@@ -3536,7 +3585,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Nip* · 1 AP · CD 1 — Melee 3; your skin's poison gets in: it is Wounded 2. *(P3: Melee 6; your skin's poison gets in: it is Wounded 2.)*
 - *Eth — Deadly to Swallow* · 1 AP + 1 Mass · CD 3 — Seep toxin: for 2 rounds you hold Shield 1 and anything that hits you in melee takes 2; heal 1. *(P3/E3: Seep toxin: for 2 rounds you hold Shield 2 and anything that hits you in melee takes 4; heal 1.)*
 
-## 72 · Tree Frog — leans S/C
+## 73 · Tree Frog — leans S/C
 
 *Sticky toes, red eyes, a glass belly, and a voice far too big for it.*
 
@@ -3585,7 +3634,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Flick* · 1 AP · CD 1 — Flick your tongue at a foe within 2 for 2. *(P3: Flick your tongue at a foe within 2 for 5.)*
 - *Eth — Snatch and Swallow* · 1 AP + 1 Mass · CD 3 — Snatch a foe within 2: it takes 3 and is pulled 1 toward you, and you heal 1. *(P3/E3: Snatch a foe within 2: it takes 5 and is pulled 1 toward you, and you heal 1.)*
 
-## 73 · Koi — leans T/C
+## 74 · Koi — leans T/C
 
 *Gold and patient, lives for centuries. Swims upstream, and the story says it becomes a dragon.*
 
@@ -3634,7 +3683,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Gleam* · 1 AP · CD 1 — Catch the light: an ally's next hit deals +1, and all heroes hold Shield 1 this round. *(P3: Catch the light: an ally's next hit deals +2, and all heroes hold Shield 1 this round.)*
 - *Eth — Lucky Fish* · 0 AP + 1 Charge · CD 4 — For luck: an ally gains 1 AP next turn, you reroll up to 1 banked dice, and all heroes' next hit deals +1. *(P3/E3: For luck: an ally gains 1 AP next turn, you reroll up to 2 banked dice, and all heroes' next hit deals +1.)*
 
-## 74 · Clownfish — leans C/T
+## 75 · Clownfish — leans C/T
 
 *Lives in a stinging anemone that never stings it, with a partner it never leaves.*
 
@@ -3683,7 +3732,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Pop* · 1 AP · CD 1 — Pop and click at a foe within 2: it takes 1 and is Weakened 1 this round. *(P3: Pop and click at a foe within 2: it takes 4 and is Weakened 1 this round.)*
 - *Eth — Chatter Off* · 1 AP + 1 Charge · CD 3 — Pop like mad: foes within 1 back off 1, foes beside you are Weakened 1 for 2 rounds, and you hold Shield 1 this round. *(P3/E3: Pop like mad: foes within 2 back off 1, foes beside you are Weakened 1 for 2 rounds, and you hold Shield 1 this round.)*
 
-## 75 · Lionfish — leans M/C
+## 76 · Lionfish — leans M/C
 
 *All fans and venom spines. Corners its prey and swallows it whole.*
 
@@ -3732,7 +3781,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Dusk* · 1 AP · CD 1 — Hunt at dusk: see within 2, and Mark the nearest foe (the next hit on it deals +2). *(P3: Hunt at dusk: see within 5, and Mark the nearest foe (the next hit on it deals +2).)*
 - *Eth — Dark Reef* · 1 AP + 1 Time · CD 4 — Choose prey on the dark reef: Revealed for 2 rounds, it is Marked +2 for 3 rounds, and you are Hidden 1. *(P3/E3: Choose prey on the dark reef: Revealed for 2 rounds, it is Marked +4 for 3 rounds, and you are Hidden 1.)*
 
-## 76 · Seahorse — leans T/S
+## 77 · Seahorse — leans T/S
 
 *Holds on with its tail, looks two ways at once, and the father carries the young.*
 
@@ -3781,7 +3830,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Flutter* · 1 AP · CD 1 — Hover this round and flutter 1, ledges included. *(P3: Hover this round and flutter 4, ledges included.)*
 - *Eth — Ride the Current* · 1 AP + 1 Space · CD 3 — Let the current carry you to any node within 3; Hidden 1, and hazards can't touch you this round. *(P3/E3: Let the current carry you to any node within 5; Hidden 1, and hazards can't touch you this round.)*
 
-## 77 · Snail — leans T/M
+## 78 · Snail — leans T/M
 
 *Carries its house, climbs anything, and seals itself in to wait out the bad weather.*
 
@@ -3830,7 +3879,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Peek* · 1 AP · CD 1 — Raise your eyes on their stalks: see within 2, and Shield: the next hit on you is 1 less. *(P3: Raise your eyes on their stalks: see within 5, and Shield: the next hit on you is 1 less.)*
 - *Eth — Shell Watch* · 1 AP + 1 Charge · CD 3 — Watch one foe from the shell's edge: Revealed for 2 rounds, it is Marked +1 for 3 rounds, and Shield: the next hit on you is 2 less. *(P3/E3: Watch one foe from the shell's edge: Revealed for 2 rounds, it is Marked +1 for 3 rounds, and Shield: the next hit on you is 4 less.)*
 
-## 78 · Jellyfish — leans C/T
+## 79 · Jellyfish — leans C/T
 
 *No brain, no bones, a bell full of stings, and one kind that turns young again instead of dying.*
 
@@ -3879,7 +3928,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Shed* · 1 AP · CD 2 — Shed the damaged layer: escape every hold and condition, and heal 1. *(P3: Shed the damaged layer: escape every hold and condition, and heal 4.)*
 - *Eth — Young Again* · 1 AP + 1 Time · CD 5 · Dur 3 — Ready to turn young: hold a Heal; if you are downed within 3 rounds, Heal 5 at once (you get up). *(P3/E3: Ready to turn young: hold a Heal; if you are downed within 3 rounds, Heal 9 at once (you get up).)*
 
-## 79 · Lobster — leans M/T
+## 80 · Lobster — leans M/T
 
 *Two claws, one for crushing and one for cutting, and it never quite stops growing.*
 
@@ -3928,7 +3977,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Back In* · 1 AP · CD 1 — Back into a crack: nothing can push or pull you this round, and Shield: the next hit on you is 1 less. *(P3: Back into a crack: nothing can push or pull you this round, and Shield: the next hit on you is 4 less.)*
 - *Eth — Hold the Den* · 1 AP + 1 Mass · CD 4 — Claws out at the door: for 2 rounds hold Shield 2 and nothing can push or pull you; Thorns: the next foe to hit you in melee takes 3 and is pushed 1. *(P3/E3: Claws out at the door: for 2 rounds hold Shield 4 and nothing can push or pull you; Thorns: the next foe to hit you in melee takes 5 and is pushed 1.)*
 
-## 80 · Mantis Shrimp — leans M/C
+## 81 · Mantis Shrimp — leans M/C
 
 *Punches hard enough to boil the water, and sees colours nobody else has names for.*
 
@@ -3977,7 +4026,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Square Up* · 1 AP · CD 1 — Raise your tail plate like a shield: Shield 1 this round, and Thorns: the next foe to hit you in melee within 2 rounds takes 1. *(P3: Raise your tail plate like a shield: Shield 1 this round, and Thorns: the next foe to hit you in melee within 2 rounds takes 4.)*
 - *Eth — Tail Shield* · 1 AP + 1 Mass · CD 3 — Take it on the tail plate: Shield: Shield: the next hit on you is 3 less and 1 of it bounces back; Thorns: the next foe to hit you in melee takes 2 and is pushed 1. *(P3/E3: Take it on the tail plate: Shield: Shield: the next hit on you is 5 less and 3 of it bounces back; Thorns: the next foe to hit you in melee takes 4 and is pushed 1.)*
 
-## 81 · Beetle — leans M/T
+## 82 · Beetle — leans M/T
 
 *Armoured wing cases, a horn for lifting, and strength far past its size.*
 
@@ -4026,7 +4075,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Drop* · 1 AP · CD 2 — Fall over, legs up: Hidden 1, and Shield: the next hit on you is 1 less. *(P3: Fall over, legs up: Hidden 1, and Shield: the next hit on you is 4 less.)*
 - *Eth — Not Dead Yet* · 1 AP + 1 Time · CD 5 · Dur 3 — You were only pretending: hold a Heal; if you are downed within 3 rounds, Heal 4 at once (you get up). *(P3/E3: You were only pretending: hold a Heal; if you are downed within 3 rounds, Heal 8 at once (you get up).)*
 
-## 82 · Butterfly — leans S/T
+## 83 · Butterfly — leans S/T
 
 *Eyes painted on its wings, dust that slips any grip, and a journey longer than its life.*
 
@@ -4075,7 +4124,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Change* · 1 AP · CD 2 — Feel the change coming: Shield 1 this round, and your next hit deals +1. *(P3: Feel the change coming: Shield 1 this round, and your next hit deals +4.)*
 - *Eth — Chrysalis* · 1 AP + 1 Time · CD 5 — Seal yourself in a chrysalis: heal 3, nothing can touch you until your next turn, and you come out with +3 on your next hit. *(P3/E3: Seal yourself in a chrysalis: heal 5, nothing can touch you until your next turn, and you come out with +5 on your next hit.)*
 
-## 83 · Firefly — leans C/S
+## 84 · Firefly — leans C/S
 
 *Cold light in the dark, flashing in time with the others, and bitter to anything that bites.*
 
@@ -4124,7 +4173,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Go Dark* · 1 AP · CD 1 — Switch off and drift 1: Hidden 1. *(P3: Switch off and drift 4: Hidden 1.)*
 - *Eth — Night Field* · 1 AP + 1 Space · CD 4 — Among a thousand lights no one can pick yours out: heroes within 2 of you are Hidden 1, and you see within 3. *(P3/E3: Among a thousand lights no one can pick yours out: heroes within 2 of you are Hidden 1, and you see within 5.)*
 
-## 84 · Praying Mantis — leans M/C
+## 85 · Praying Mantis — leans M/C
 
 *Still as a leaf, turns its head to watch you, and strikes before you see it move.*
 
@@ -4173,7 +4222,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Bloom* · 1 AP · CD 1 — Look like a flower: draw a foe within 2 one closer, and your next hit this turn deals +1. *(P3: Look like a flower: draw a foe within 2 one closer, and your next hit this turn deals +2.)*
 - *Eth — Orchid* · 1 AP + 1 Space · CD 4 — Become an orchid, or seem to, at a node within 3: foes treat it as a hero for 2 rounds, and all heroes' next hit deals +2. *(P3/E3: Become an orchid, or seem to, at a node within 3: foes treat it as a hero for 4 rounds, and all heroes' next hit deals +4.)*
 
-## 85 · Scorpion — leans M/C
+## 86 · Scorpion — leans M/C
 
 *Pincers in front, a sting overhead, and it glows under the right light.*
 
@@ -4222,7 +4271,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Shelter* · 1 AP · CD 1 — Shelter what is close: you and every ally beside you hold Shield 1 this round. *(P3: Shelter what is close: you and every ally beside you hold Shield 2 this round.)*
 - *Eth — Carry Them* · 1 AP + 1 Time · CD 4 — Carry them on your back: for 2 rounds you and every ally within 2 hold Shield 2, and all heroes heal 1 at the start of each turn. *(P3/E3: Carry them on your back: for 2 rounds you and every ally within 2 hold Shield 4, and all heroes heal 1 at the start of each turn.)*
 
-## 86 · Grey Wolf — leans C/T
+## 87 · Grey Wolf — leans C/T
 
 *Runs with the pack, sings with the pack, and can go a hundred kilometres alone.*
 
@@ -4271,7 +4320,7 @@ Each line shows the face at **P0 / E1** and, in italics, at **P3 / E3**. ★ = s
 - *Phys — Lead Off* · 1 AP · CD 1 — Lead off 1: you and every ally then beside you hold Shield 1 this round, and your next strike this turn deals +1. *(P3: Lead off 2: you and every ally then beside you hold Shield 1 this round, and your next strike this turn deals +2.)*
 - *Eth — The Pack Follows* · 1 AP + 1 Charge · CD 4 — All heroes hold Shield 1 this round, and their next strike deals +1. *(P3/E3: All heroes hold Shield 1 this round, and their next strike deals +2.)*
 
-## 87 · Raccoon — leans S/T
+## 88 · Raccoon — leans S/T
 
 *Masked, nimble-fingered, and into everything you thought was shut.*
 

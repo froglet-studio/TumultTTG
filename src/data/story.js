@@ -382,6 +382,13 @@
       onward: ['"Hedges in {PLACE}?" {A} asks. "Good. I like hedges."', '"{THREAT}," {A} says. "Fast? So am I."'],
       reply: ['{A} rouses their feathers.', '"Mm," {A} says.', '{A} flicks their eyes to {B} and back to the sky.'],
     },
+    kestrel: {
+      win: ['{A} drops the last foot of air onto it and holds there, wings mantled. "That one was mine."', '"Small things notice everything," {A} says, and goes back to watching the grass.'],
+      close: ['{A} sits on the highest perch in camp, feathers tight, and will not come down.', '"I held still too long," {A} says. "I always want to hold still a little too long."'],
+      quiet: ['{A} hangs over the edge of camp, head steady, wings working, watching something only they can see.', '{A} tells {B} which way the voles ran this morning, as if it matters. It does, to {A}.'],
+      onward: ['"Wind over {PLACE}?" {A} asks. "Then I can hang there as long as I like."', '"{THREAT} is big," {A} says. "I have chased bigger off my ledge."'],
+      reply: ['{A} bobs their head twice.', '"Kee," {A} says, and that is all.', '{A} looks past {B} at the grass, then back.'],
+    },
     crane: {
       win: ["{A} bows, leaps, and bows again. \"That is the dance for winning.\"", "\"I have flown farther than this to do less,\" {A} says."],
       close: ["{A} stands on the far bank with their head under a wing.", "\"I nearly missed the step,\" {A} says quietly."],

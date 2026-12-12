@@ -34,14 +34,14 @@ falls back to drawn art (an initial on a disc), so the game never ships with a h
 - **Clade portraits** were generated for this repository in Figma Weave (Nano Banana Pro, Garrett's workspace,
   2026-11-17), styled on a test sheet he approved, and approved by him before going in. Garrett chose generated
   sheets for clade art (2026-11-17). Each 2048 px sheet was cut into equal cells, trimmed 2.5% a side to drop the
-  grid lines, resized to 128 px and repacked four to a row; the scorpion was a single 1024 px image, and the grey wolf and raccoon (2.145) came from one Nano Banana 2 Lite 2×2 sheet styled on sheet 2. Which clade
+  grid lines, resized to 128 px and repacked four to a row; the scorpion was a single 1024 px image, and the grey wolf and raccoon (2.145) came from one Nano Banana 2 Lite 2×2 sheet styled on sheet 2. The kestrel (2.151) is one Nano Banana 2 Lite image (Figma, Garrett's workspace, 2026-12-12), trimmed 2.5% a side, in the last free tile of sheet 6. Which clade
   sits in which tile is `U.PORTRAIT_SHEETS` in `src/ui/icons.js`.
 - **Ability paintings** (`ability-art/sheet-NNN.webp`) were generated for this repository in Figma Weave in Garrett's
   workspace (2026-11-22/23): the first two sheets with Nano Banana Pro, the rest with Nano Banana 2 Lite, which Garrett
   chose for the full set. Garrett set the direction (abstract close-ups of the trait in motion, no whole animals, no
   faces) and approved test sheets before the run. Each 1024 px sheet is a 3×3 grid; `node tools/ability-art.js cut`
   finds its gutters, trims 2% a cell, resizes to 144 px and repacks it. Which face sits in which tile is
-  `U.ABILITY_SHEETS` in `src/ui/ability-art.js`; `tools/ability-art.js prompt N` prints the prompt a sheet was made from.
+  `U.ABILITY_SHEETS` in `src/ui/ability-art.js`; `tools/ability-art.js prompt N` prints the prompt a sheet was made from. The kestrel's ten faces (2.151) fill sheet 121's five empty cells and sheet 122; they were generated in Figma (Nano Banana 2 Lite, 2026-12-12) from those prompts, sheet 122 with its four empty cells asked for as plain squares, and cut with PIL in place of ImageMagick.
 - **Foe paintings** (`foe-art/<type>.webp`, 2.144) were generated for this repository in Figma Weave in Garrett's
   workspace (2026-11-24) with Nano Banana 2 at 512 px, one image per creature kind, resized to 256 px. Each is one
   fused triple hybrid of its kind's three clades (`T.ENEMIES[type].clades` in `src/data/world.js`), posed for its

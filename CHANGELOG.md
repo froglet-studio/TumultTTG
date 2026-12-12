@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.151.0 — 2026-12-12 — The Kestrel
+
+Garrett, 2026-12-12: "add kestrel as a new species."
+
+- **The Kestrel** (lean Space/Charge): a small falcon that hangs on the wind, reads the trails voles leave in ultraviolet, and drops. Nine traits: Hollow Bones, Talon Strike, Keen Sight and Stoop, shared with the birds of prey, and five of its own: **Windhover** (Hover and see; or Hover, Mark the nearest foe and Empower), **Vole Trails** (Reveal any foe and sense the hidden objective; or see within 2+E and Mark every foe near), **Tomial Tooth** (a melee that finishes a foe left on 2+P; or a bite through Shield that Wounds), **Small and Fierce** (Weaken a foe from 2; or harry a foe of any size, pushing and Marking it) and **Cliff Ledge** (climb onto a ledge with Shield; or heal, see and Haste 1).
+- **On the tree**, a falcon (Falconiformes) beside the parrots and songbirds. A new way of life, **Birds of prey** (eagle, hawk, kestrel, owl), is the kin of Keen Sight and Stoop, which were written for the Raptors group that the falcons are not in.
+- **Art**: a painted head and ten ability paintings, generated in Figma (Nano Banana 2 Lite, Garrett's workspace, 2026-12-12) from the repository's prompts and approved by Garrett; a drawn icon; a camp voice.
+- **Balance.** Same seeds, 2.150 → 2.151: `120 runs --player weak` 3 → 2, `80 runs --player strong` 33 → 32. Within the noise; nothing is retuned. No save change.
+
 ## 2.150.0 — 2026-12-12 — The story box
 
 Garrett, 2026-12-12: "remove all times where the game gates you behind superfluous story questions. still accept them all the time with a static story box for adding story. and have that box ask a question if players opt in … so players can freely type, opt into questions, or ignore it all together … the new questions should be based on the previous answers, so the players answers matter the more they answer."
