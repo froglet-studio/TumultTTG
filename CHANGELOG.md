@@ -8,7 +8,7 @@ Garrett, 2026-12-12: the turn-based game is now **Windrift**. Tumult stays the n
 - No rule, card, balance or save change. Built files keep their names (`dist/TUMULT.html`), and the web version keeps its address (`/tumult/play/`).
 - The repository is now `froglet-studio/Windrift` (it was `froglet-studio/TumultTTG`; GitHub forwards the old address). `package.json`, CONTRIBUTING and the hosting docs point at the new name; the live page, the previews and the game server keep their addresses.
 
-## 2.151.0 — 2026-12-12 — Actions by clade; Resonance is gone
+## 2.152.0 — 2026-12-12 — Actions by clade; Resonance is gone
 
 Garrett, 2026-12-12: "lets put the basic actions that use ap elements etc. under human, and then have two more sections in the same region for the other two clades, so they add to the list of anytime actions. and you can put passives there too. resonance is not fun to track and not in line with our lore and mechanics. lets remove it." Then: "instincts should be an extension of the basic actions that are unique to that species … do this for all species … and include passives".
 
@@ -17,6 +17,14 @@ Garrett, 2026-12-12: "lets put the basic actions that use ap elements etc. under
 - **Every clade has its passive** (the instinct, ✦): the twelve from 2.122 stay, and the other 75 clades have one now. Five new passive hooks carry them: `forceBonus`, `healBonus`, `woundBonus`, `climb` and `hiddenStart` (`docs/reference/EXTENDING.md`). When a passive changes what happens, the log says so ("✦ Nedira's Spines: adds 1 to the Thorns.") and its name floats over the pilot.
 - **Resonance is removed.** No element is left in the air, nothing to track, no ≋. Recoil Slam, Pop, Pick the Weak and Cavitation are back to what they did before 2.118. Saves raise to version 34: a save with elements in the air loads without them (`test/fixtures/save-2.149.json`).
 - **Balance** (`node tools/sim.js 40`, full runs): before, heuristic 2/40 runs and 66% of missions, look-ahead 20/40 and 86%; after, heuristic 0/40 and 66%, look-ahead 22/40 and 87%. The new actions and passives make up for what Resonance gave, so foe vitality stays at 185%.
+## 2.151.0 — 2026-12-12 — The Kestrel
+
+Garrett, 2026-12-12: "add kestrel as a new species."
+
+- **The Kestrel** (lean Space/Charge): a small falcon that hangs on the wind, reads the trails voles leave in ultraviolet, and drops. Nine traits: Hollow Bones, Talon Strike, Keen Sight and Stoop, shared with the birds of prey, and five of its own: **Windhover** (Hover and see; or Hover, Mark the nearest foe and Empower), **Vole Trails** (Reveal any foe and sense the hidden objective; or see within 2+E and Mark every foe near), **Tomial Tooth** (a melee that finishes a foe left on 2+P; or a bite through Shield that Wounds), **Small and Fierce** (Weaken a foe from 2; or harry a foe of any size, pushing and Marking it) and **Cliff Ledge** (climb onto a ledge with Shield; or heal, see and Haste 1).
+- **On the tree**, a falcon (Falconiformes) beside the parrots and songbirds. A new way of life, **Birds of prey** (eagle, hawk, kestrel, owl), is the kin of Keen Sight and Stoop, which were written for the Raptors group that the falcons are not in.
+- **Art**: a painted head and ten ability paintings, generated in Figma (Nano Banana 2 Lite, Garrett's workspace, 2026-12-12) from the repository's prompts and approved by Garrett; a drawn icon; a camp voice.
+- **Balance.** Same seeds, 2.150 → 2.151: `120 runs --player weak` 3 → 2, `80 runs --player strong` 33 → 32. Within the noise; nothing is retuned. No save change.
 
 ## 2.150.0 — 2026-12-12 — The story box
 

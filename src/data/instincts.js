@@ -71,6 +71,7 @@
   I('opossum', 'Play Dead', 'autoRevive', 2, 'Once a mission, when you would go down, you rise with 2 hp instead.', 'gets back up with 2 hp');
   I('platypus', 'Venom Spur', 'woundBonus', 1, 'Every Wound you deal is 1 more.', 'adds 1 to the Wound');
   I('eagle', 'Eagle Eye', 'keen', 1, 'Your reveals reach 1 further, and Hidden foes beside you are revealed as your turn begins.', 'sees 1 further');
+  I('kestrel', 'Wind Eye', 'keen', 1, 'Your reveals reach 1 further, and Hidden foes beside you are revealed as your turn begins.', 'sees 1 further');
   I('hawk', 'Hunting Eye', 'spot', 2, 'As your turn begins, the nearest foe within 2 of you is Marked.', 'marks the nearest foe');
   I('crane', 'Grace', 'healBonus', 1, 'Every Heal you give is 1 more.', 'adds 1 to the Heal');
   I('heron', 'Wader', 'hazardSoft', 1, 'Hazards deal 1 less to you.', 'takes 1 less from the hazard');
@@ -166,6 +167,7 @@
   A('opossum', 'Feign', '⌓', 1, 'self', [{ v: 'hidden', dur: f(1) }, { v: 'heal', n: f(1) }], 'Play dead: Hidden until your next turn, and heal 1.');
   A('platypus', 'Spur', '⌁', 1, 'foe_melee', [{ v: 'wound', n: f(2), kind: 'venom' }], 'Wound an adjacent foe 2.');
   A('eagle', 'Stoop', '⇓', 2, 'node_tele', [{ v: 'blink', reach: f(3), dest: 'adjTarget' }, { v: 'strike', kind: 'melee', dmg: f(2) }], 'Drop beside a foe within 3 and strike it for 2.');
+  A('kestrel', 'Hang on the Wind', '≈', 1, 'self', [{ v: 'hover', dur: f(1) }, { v: 'reveal', radius: f(1), dur: f(1) }], 'Hover until your next turn and reveal everything within 1 of you.');
   A('hawk', 'Keen Eye', '◎', 1, 'foe_r3', [{ v: 'mark' }], 'Mark a foe up to 3 nodes away, for 1 AP.');
   A('crane', 'Poise', '⌇', 1, 'self', [{ v: 'shield', val: f(1), dur: f(1) }, { v: 'haste', n: f(1) }], 'Shield 1 until your next turn, and Haste: your track slides 1 extra column.');
   A('heron', 'Spear', '↘', 2, 'foe_r2', [{ v: 'strike', kind: 'any', dmg: f(2) }], '2 damage to a foe up to 2 nodes away.');
