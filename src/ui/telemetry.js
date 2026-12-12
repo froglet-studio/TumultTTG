@@ -359,12 +359,12 @@
   U.privacyLine = function () {
     if (!(T.Backend && T.Backend.available('analytics'))) return '';
     if (browserSaysNo())
-      return `<p class="dim small privacy-line">Your browser asks sites not to track, so Tumult sends no play data.</p>`;
+      return `<p class="dim small privacy-line">Your browser asks sites not to track, so Windrift sends no play data.</p>`;
     const off = load().off;
     return `<p class="dim small privacy-line">${
       off
         ? 'Anonymous play data is off.'
-        : 'Tumult sends anonymous play data (missions, rounds, cards played) to Froglet, to make the game better. No names, no account.'
+        : 'Windrift sends anonymous play data (missions, rounds, cards played) to Froglet, to make the game better. No names, no account.'
     } <button class="link sm ghost" data-act="analyticsToggle">${off ? 'Turn it on' : 'Turn it off'}</button></p>`;
   };
   const prevExtra = U.extraAct;

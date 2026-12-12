@@ -1,6 +1,6 @@
 # Tumult — working notes for Claude Code
 
-Tumult is a tabletop RPG crossed with a board game, playable in a browser. It has two jobs, and both matter in every decision:
+Tumult is a tabletop RPG crossed with a board game, playable in a browser. Its players know it as **Windrift** (Garrett, 2026-12-12); Tumult is the world it is set on. Player-facing text names the game Windrift; the code, the repository, file names and storage keys keep `tumult`. It has two jobs, and both matter in every decision:
 
 1. **Be a good game** — fun to replay, at a table or on a screen.
 2. **Be a character workshop** — playing it should help Froglet create and understand its pilots and their backstories.
