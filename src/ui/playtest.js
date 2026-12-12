@@ -19,8 +19,12 @@
    * `cards` names the trait cards a note is about; the panel says which pre-made hero carries them.
    */
   const NOTES = {
-    version: '2.150.0',
+    version: '2.151.0',
     items: [
+      {
+        text: 'A new clade: the Kestrel, a small falcon that hangs still on the wind. Windhover lets it Hover and see; Vole Trails Reveals any foe and Marks everything near in ultraviolet; Tomial Tooth finishes a foe left low; Small and Fierce harries foes of any size; Cliff Ledge climbs up to heal and Haste. It shares Keen Sight and Stoop with the hawk and eagle as a fellow bird of prey. Draft one, or make a pilot with it: does it play like a hoverer and a finisher?',
+        cards: ['kes_hover', 'kes_notch'],
+      },
       {
         text: 'Nothing waits on a story question any more: the draft, the end of a mission and Make a pilot just carry on. Instead a story box sits in the corner of every screen (under End Round in a mission). Type into it whenever you like, or switch on “Ask me questions” and it asks one picked from what just happened: a pilot down to their last few points, a fall, a play the world itself remarked on, an elite brought down. Answer, and the next question picks up what you said: a name you mention comes back, and the next close call quotes you. Does it ask about the moments you cared about? Does it stay out of the way when you ignore it?',
       },
