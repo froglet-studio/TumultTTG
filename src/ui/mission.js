@@ -585,13 +585,6 @@
       const t = m.enemies.find((e) => e.type === ob.target);
       prog = t ? `${t.name} ${Math.max(0, t.hp)}/${t.maxHp}` : 'destroyed';
     }
-    // Resonance (2.118): the elements in the air, strong this round or fading
-    const airPill = (mm) => {
-      const up = T.AIR_ELS.filter((k) => mm.air && mm.air[k] > 0);
-      if (!up.length) return '';
-      const say = up.map((k) => `${T.ETHERIONS[k].name}${mm.air[k] > 1 ? '' : ' (fading)'}`).join(', ');
-      return `<span class="pill air-pill" data-tip="${esc('In the air (Resonance): ' + say + '. A face that draws on one takes it; Omni stands in for any.')}">≋ ${esc(up.map((k) => T.ETHERIONS[k].name).join(' · '))}</span>`;
-    };
     const clock = m.clock
       ? `<span class="clock ${m.clock.value <= 2 ? 'hot' : ''}" data-tip="${esc(m.clock.label + ' · round ' + m.round)}"><span class="cv">⏳ ${m.clock.value}</span><small class="rnd">round ${m.round}</small></span>`
       : `<span class="pill mono">Round ${m.round}</span>`;
@@ -620,7 +613,7 @@
       $('#mtop'),
       `<div class="topbar"><div class="mhead"><div class="kickrow"><span class="kick">${esc(m.archetype === 'boss' ? 'Finale' : m.archetype === 'elite' ? 'Elite' : 'Mission')} · tier ${m.tier}${m.page && T.PAGE_BY[m.page] ? ` · <button class="linkish" data-act="atlasHere" data-tip="This place in the atlas: its board, its rules and its field notes">${esc(T.PAGE_BY[m.page].name)}</button>` : ''}</span>${condsChip}</div><h3 style="margin:0">${esc(m.title)}</h3>
       <div class="obj${U.layout.obj ? ' open' : ''}" data-act="fold" data-arg="obj" title="${U.layout.obj ? 'Click to fold the objective to two lines' : 'Click to read the whole objective'}"><div class="obj-txt"><b>Objective:</b> ${esc(ob.text)}</div><div class="small dim obj-bonus"><span class="obj-bar" style="--p:${Math.round(100 * T.objectiveProgress(m))}%"><i></i></span><span class="pill obj-prog${U.ms.obJust > Date.now() ? ' just' : ''}" style="--p:${Math.round(100 * T.objectiveProgress(m))}%" data-tip="How far the objective has come">${prog}</span> ${m.bonus.map((b) => '<span class="bonus">○ ' + esc(b.text) + '</span>').join(' ')}</div></div></div>
-      <div class="tpills">${clock}${airPill(m)}${U.purseHTML(m, true)}</div>
+      <div class="tpills">${clock}${U.purseHTML(m, true)}</div>
       <div class="endgrp${noteOpen ? ' note-open' : ''}"><div class="endrow">${undoBtn(m)}<button class="ghost sm note-btn${noteOpen ? ' on' : ''}" data-act="noteOpen" aria-expanded="${noteOpen}" aria-label="Write a line of story" data-tip="Give this turn a line of story">✎</button>${U.musicBtnHTML ? U.musicBtnHTML('ghost sm sh-music') : ''}${menuBtn}<button class="primary endbtn" data-act="endRound" ${m.over ? 'disabled' : ''}>${U.endRoundLabel ? U.endRoundLabel() : 'End Round ▶'}</button></div><div class="turnline small">${turnLine(U.run)}</div>${noteBox(m)}${menu}</div></div>`,
     );
     const end2 = $('#mend2');
@@ -1202,13 +1195,7 @@
           const f = c[fk];
           const elt = f.elt || c.el;
           const cost = `${f.ap}AP${f.el ? ' +' + f.el + '<span style="color:' + EL[elt].color + '">◆</span>' : ''}${f.cd ? ' cd' + f.cd : ''}`;
-          // Resonance (2.150): a face that draws on an element in the air wears ≋, lit while that element is up
-          const airFx = (f.fx || []).find((x) => x.ifAir);
-          const lit = airFx && T.inAir(m, airFx.ifAir);
-          const reso = airFx
-            ? `<span class="reso${lit ? ' lit' : ''}" style="--c:${EL[airFx.ifAir].color}">≋</span>`
-            : '';
-          const body = `<span class="fic" style="color:${T.isEthFace(fk) ? EL[elt].color : 'var(--txt)'}">${U.icFace(f, c.el)}</span><span>${esc(f.n)}</span>${reso}<span class="fcost">${cost}</span>`;
+          const body = `<span class="fic" style="color:${T.isEthFace(fk) ? EL[elt].color : 'var(--txt)'}">${U.icFace(f, c.el)}</span><span>${esc(f.n)}</span><span class="fcost">${cost}</span>`;
           const tip = U.faceTipHTML(c, fk, P, E).replace(/"/g, '&quot;');
           // a card on the track still reads in full: its faces stay at full strength, only not pressable
           if (onTrack)
@@ -1359,6 +1346,33 @@
         ${more.length ? `<button class="sm ghost more-btn" data-act="moreActs" aria-expanded="${moreOpen}" data-tip="Actions you cannot take right now, and why in each one's tip">${moreOpen ? 'Hide what you can’t do ▴' : `Can’t do now (${more.length}) ▾`}</button>` : ''}
         <span class="more-acts">${more.join('')}</span>
       </div>`;
+    // the clades' own (2.150): after Human's basic actions, a section for each of the pilot's other clades, with
+    // its action (anytime, once a round) and its passive
+    const cladeSecs = [...new Set(h.species || [])]
+      .filter((sp) => sp !== 'human' && (T.cladeAction(sp) || T.INSTINCTS[sp]))
+      .map((sp) => {
+        const b = T.cladeAction(sp);
+        const x = T.INSTINCTS[sp];
+        let btn = '';
+        if (b) {
+          const chk = m.over ? { ok: false, why: '' } : T.canUseBasic(m, h, b.id);
+          const cost = b.el
+            ? `<span class="acost acost-el" style="--c:${EL[b.el].color}">${U.ic('el.' + b.el, b.el)}${b.ap ? '+' + b.ap : ''}</span>`
+            : `<span class="acost">${b.ap}</span>`;
+          const tip = `${b.n} (${b.el ? `${b.ap ? b.ap + ' AP + ' : ''}1 ${EL[b.el].name} or Omni` : b.ap + ' AP'}, once a round): ${b.txt}${chk.ok || !chk.why ? '' : ` Not now: ${chk.why}.`}`;
+          // doable now: a button; not now (used this round, or nothing to pay with): a quiet label, never a greyed button in view
+          btn = chk.ok
+            ? `<button class="sm clade-act" data-act="basic" data-arg="${i}|${b.id}" data-tip="${esc(esc(tip) + U.kwGloss(b.txt))}">${esc(b.icon || '✦')} ${esc(b.n)} ${cost}</button>`
+            : `<span class="clade-act off" data-tip="${esc(esc(tip) + U.kwGloss(b.txt))}">${esc(b.icon || '✦')} ${esc(b.n)} ${cost}${chk.why ? ` <i>${esc(chk.why)}</i>` : ''}</span>`;
+        }
+        const pas = x
+          ? `<span class="pill inst-pill" data-tip="${esc(`${x.name}, always on: ${x.txt}`)}">✦ ${esc(x.name)}</span>`
+          : '';
+        const name = T.SPECIES[sp] ? T.SPECIES[sp].name : sp;
+        return `<div class="act-sec clade-sec"><div class="act-h">${esc(name)}</div><div class="clade-acts">${btn}${pas}</div></div>`;
+      })
+      .join('');
+    const actionSecs = `<div class="act-sec human-sec"><div class="act-h">Human</div>${actions}</div>${cladeSecs}`;
     const gearRow = gear || cons ? `<div class="gearrow">${gear}${cons}</div>` : '';
     if (sel) {
       // the dock: who you are flying and what they have to spend on the left, the hand in the middle, the
@@ -1385,26 +1399,26 @@
         ${U.diceKey()}
       </div>
       <div class="dk-hand"><div class="track dk-track${h.track.length ? '' : ' empty'}"><span class="tlab tready" data-tip="Cards in hand, ready to play">Track · ready ${h.cards.length - h.track.length}</span>${trackCols.join('')}</div><div class="hand">${hand}</div></div>
-      <div class="dk-acts">${actions}${gearRow}</div>
+      <div class="dk-acts">${actionSecs}${gearRow}</div>
     </div>`;
     }
     return `<div class="hero peeking ${h.downed ? 'downed' : ''}" data-act="selHero" data-arg="${i}">
       ${head}${diceRow}<div class="fold-sum small dim"><span>Not being flown: click to fly ${esc(h.name)}</span><button class="ghost sm peek" data-act="peek" data-arg="${i}">Hide cards ▴</button></div>
       ${h.track.length ? `<div class="track">${trackCols.join('')}</div>` : ''}
       <div class="hand">${hand}</div>
-      ${actions}
+      ${actionSecs}
       ${gearRow}
     </div>`;
   }
   /** The basic actions as the dock shows them: one per name, its first entry in T.BASIC standing for the rest. */
   function basicHeads() {
     const seen = new Set();
-    return T.BASIC.filter((b) => !seen.has(b.n) && seen.add(b.n));
+    return T.BASIC.filter((b) => !b.clade && !seen.has(b.n) && seen.add(b.n));
   }
   /** Every way of taking the basic action this id names: the same action, paid for in AP or with an etherion. */
   function basicVariants(id) {
     const b = T.BASIC_BY[id];
-    return b ? T.BASIC.filter((x) => x.n === b.n) : [];
+    return b ? T.BASIC.filter((x) => x.n === b.n && x.clade === b.clade) : [];
   }
   /** The ways of paying for it this pilot can use now. */
   function usableVariants(m, h, id) {
@@ -2394,10 +2408,6 @@
           break;
         case 'instinct':
           if (node != null) floater(node, '✦ ' + f.name, 'instinct', delay);
-          delay += 120;
-          break;
-        case 'resonance':
-          if (node != null) floater(node, '≋ ' + T.ETHERIONS[f.el].name, 'air', delay);
           delay += 120;
           break;
         case 'shielded':

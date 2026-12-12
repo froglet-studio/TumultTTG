@@ -62,3 +62,63 @@ test('instincts are seen when they act: a log line and a floating name over the 
 test('instincts: every one says what it does when it acts', () => {
   for (const [id, x] of Object.entries(T.INSTINCTS)) assert.ok(x.does && !/\.$/.test(x.does), id);
 });
+
+test('every clade but human has its own action and a passive (2.150)', () => {
+  for (const sp of Object.keys(T.SPECIES)) {
+    if (sp === 'human') continue;
+    assert.ok(T.INSTINCTS[sp], `${sp} has a passive`);
+    const b = T.cladeAction(sp);
+    assert.ok(b && b.clade === sp && b.once, `${sp} has an action`);
+    assert.ok(b.ap <= 2 && b.txt && b.n, sp);
+  }
+  const names = T.BASIC.filter((b) => b.clade).map((b) => b.clade + ':' + b.n);
+  assert.equal(new Set(names).size, names.length);
+});
+
+test('a clade action is for pilots of that clade, once a round, and every one acts', () => {
+  for (const b of T.BASIC.filter((x) => x.clade)) {
+    const s = H.arena('hum_grip', { up: [1, 1] });
+    const { m, h } = s;
+    h.species = ['human', b.clade, b.clade === 'owl' ? 'eel' : 'owl'];
+    m.enemies.forEach((e) => Object.assign(e, { hp: 40, maxHp: 40, intent: null }));
+    if (s.ally && b.tgt.startsWith('ally')) {
+      const nb = T.Board.walkNeighbors(m.board, h.pos).find((n) => !T.occupied(m, n));
+      if (nb != null) s.ally.pos = nb;
+      s.ally.hp = Math.max(1, s.ally.hp - 5);
+    }
+    h.held = ['AP', 'AP', 'AP', 'C', 'C'];
+    h.pool = T.RULES.POOL - h.held.length;
+    h.hp = h.maxHp - 4;
+    const chk = T.canUseBasic(m, h, b.id);
+    assert.ok(chk.ok, `${b.id}: ${chk.why}`);
+    const ctx = {};
+    if (chk.tg.need === 'foe') ctx.target = chk.tg.options[0];
+    else if (chk.tg.need === 'node') ctx.node = chk.tg.options[0];
+    const before = JSON.stringify(m);
+    assert.ok(T.useBasic(m, h, b.id, ctx).ok, b.id);
+    assert.notEqual(JSON.stringify(m), before, `${b.id} changes something`);
+    assert.deepEqual(
+      m.log.filter((l) => /Effect error|unimplemented/.test(l.text)),
+      [],
+      b.id,
+    );
+    assert.equal(T.canUseBasic(m, h, b.id).ok, false, `${b.id} once a round`);
+    H.assertPlain(m);
+    h.species = ['human', 'owl', 'eel'].filter((x) => x !== b.clade).concat(b.clade === 'owl' ? ['koi'] : []);
+    if (b.clade !== 'owl' && b.clade !== 'eel') assert.equal(T.canUseBasic(m, h, b.id).why, 'not your clade');
+  }
+});
+
+test('the new passive hooks: Strong Arms pushes further, Grace heals more, Spread wounds more, Sticky Toes climbs', () => {
+  const s = H.arena('hum_grip', { up: [1, 1] });
+  const { m, h, adj } = s;
+  Object.assign(adj, { hp: 40, maxHp: 40 });
+  h.species = ['human', 'orangutan', 'crane'];
+  assert.equal(T.boonSum(h, 'forceBonus'), 1);
+  assert.equal(T.boonSum(h, 'healBonus'), 1);
+  h.species = ['human', 'cordyceps', 'gecko'];
+  assert.equal(T.boonSum(h, 'woundBonus'), 1);
+  T.runEffects(m, h, [{ v: 'wound', n: 2, kind: 'venom' }], { P: 0, E: 0, target: adj.uid });
+  assert.ok(m.log.some((l) => /Spread/.test(l.text)));
+  assert.equal(T.boonVals(h, 'climb').length, 1);
+});

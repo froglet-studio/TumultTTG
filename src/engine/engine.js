@@ -297,6 +297,11 @@
     'weapon', // val: { reach: 'melee' | 'ranged', n } — added to every strike of that reach the holder makes (2.108)
     'thornsBonus', // val: added to every Thorns the holder gains (2.121)
     'hazardSoft', // val: taken off every hazard's damage to the holder (2.121)
+    'forceBonus', // val: added to every push and pull the holder makes (2.150)
+    'healBonus', // val: added to every Heal the holder gives (2.150)
+    'woundBonus', // val: added to every Wound the holder deals (2.150)
+    'climb', // the holder's steps may take a ledge, as a climber's do (2.150)
+    'hiddenStart', // val: the holder starts each mission Hidden for that many rounds (2.150)
   ];
   T.boonVals = function (h, hook) {
     if (!T.BOON_HOOKS.includes(hook)) throw new Error('unknown passive hook ' + hook);
@@ -403,7 +408,6 @@
       decoys: [],
       pets: [],
       dusk: [],
-      air: { M: 0, C: 0, S: 0, T: 0, O: 0 },
       fields: [],
       objective: spec.objective,
       clock: spec.clock ? Object.assign({}, spec.clock) : null,
@@ -454,6 +458,10 @@
           bank(h, v.bank, 'plain');
         }
       instinctActs(m, h, 'missionStart');
+      for (const d of T.boonVals(h, 'hiddenStart')) {
+        setHidden(m, h, d, true);
+        instinctActs(m, h, 'hiddenStart');
+      }
     });
     // each pilot's pets set out on its own node with it (src/data/pets.js)
     T.registerPets(m.heroes);
@@ -862,6 +870,7 @@
   }
   /** Hovering heroes and climbing forms walk the climb edges up to height nodes (Weightless: an older save's Hover). */
   function canClimb(ent) {
+    if (ent.kind === 'hero' && T.boonVals(ent, 'climb').length) return true;
     return !!(st(ent).Hover || st(ent).Weightless || (st(ent).Morph && st(ent).Morph.climb));
   }
   function addTimed(m, ent, name, t, extra) {
@@ -918,31 +927,6 @@
     return p;
   };
   T.livePets = (m) => (m.pets || []).filter((p) => !p.dead);
-  /**
-   * Resonance (2.118): elements in the air. Playing an Ethereal face leaves its element there, strong
-   * (2) this round and fading (1) the next, then gone. A face that draws on an element takes it for a
-   * bonus and spends it; Omni in the air stands in for any element. The squad shares the air.
-   */
-  T.AIR_ELS = ['M', 'C', 'S', 'T', 'O'];
-  T.leaveInAir = function (m, el) {
-    m.air = m.air || { M: 0, C: 0, S: 0, T: 0, O: 0 };
-    m.air[el] = 2;
-    say(m, `${T.ETHERIONS[el].name} hangs in the air.`, 'sys');
-  };
-  /** What the air holds of `el` (its own, else Omni), or null. */
-  T.inAir = (m, el) => (m.air && m.air[el] > 0 ? el : m.air && m.air.O > 0 ? 'O' : null);
-  /** Draw on `el` for this play: spend it (or Omni) once, however many effects of the face ask for it. */
-  function drawAir(m, el, ctx, actor) {
-    ctx.drewAir = ctx.drewAir || {};
-    if (ctx.drewAir[el]) return true;
-    const got = T.inAir(m, el);
-    if (!got) return false;
-    m.air[got] = 0;
-    ctx.drewAir[el] = got;
-    say(m, `≋ Resonance: it draws on the ${T.ETHERIONS[got].name} in the air.`, 'sys');
-    fx(m, { t: 'resonance', ent: actor ? actor.uid : null, el: got });
-    return true;
-  }
   /**
    * Flanked (2.115): a unit with units of the other side on two different spaces beside it. For a foe,
    * the other side is the squad: pilots standing, their pets and their decoys. For a pilot, it is foes.
@@ -1998,8 +1982,6 @@
       });
       say(m, `${body.name} waits for dusk.`, 'hero');
     } else T.runEffects(m, body, face.fx, rctx);
-    // Resonance (2.118): an Ethereal face leaves its element in the air, after it has drawn on what was there
-    if (T.isEthFace(faceKey) && T.AIR_ELS.includes(elt)) T.leaveInAir(m, elt);
     if (body !== h) delete rctx.pendingFreeMove; // a free step a pet's face grants is the pet's, and it has taken it
     T.afterAction(m);
     return { ok: true, ctx: rctx };
@@ -2070,8 +2052,6 @@
         if (f.ifFlanked && !T.isFlanked(m, t)) return false;
         if (f.ifHpBelow != null && t.hp >= num(f.ifHpBelow, P, E)) return false;
       }
-      // last, so the element is spent only when everything else holds
-      if (f.ifAir && !drawAir(m, f.ifAir, ctx, actor)) return false;
       return true;
     };
     const met = condOk();
@@ -2159,7 +2139,11 @@
           const t = targetEnt(m, ctx) || ctx.lastTarget;
           if (t) targets = [t];
         }
-        const n = num(f.n, P, E);
+        let n = num(f.n, P, E);
+        if (n > 0 && targets.length && actor.kind === 'hero' && boonSum(actor, 'woundBonus')) {
+          n += boonSum(actor, 'woundBonus');
+          instinctActs(m, actor, 'woundBonus');
+        }
         const heal = num(f.healOwner, P, E) || 0;
         const stay = num(f.stay, P, E) || 0;
         for (const t of targets) {
@@ -2421,8 +2405,12 @@
       }
       /* ---------- FORCE ---------- */
       case 'force': {
-        const n = num(f.n, P, E);
+        let n = num(f.n, P, E);
         if (n <= 0) break;
+        if (actor.kind === 'hero' && boonSum(actor, 'forceBonus')) {
+          n += boonSum(actor, 'forceBonus');
+          instinctActs(m, actor, 'forceBonus');
+        }
         let targets = [];
         if (f.area) {
           const r = f.radius != null ? num(f.radius, P, E) : 1;
@@ -2668,8 +2656,12 @@
       case 'heal': {
         // Heal N (2.90): restore N vitality; a downed pilot it reaches gets up with N. `ward: R` holds it
         // instead: if you go down within R rounds, it lands then and you get up with N.
-        const n = num(met ? f.n : f.elseVal, P, E);
+        let n = num(met ? f.n : f.elseVal, P, E);
         if (n <= 0) break;
+        if (actor.kind === 'hero' && boonSum(actor, 'healBonus')) {
+          n += boonSum(actor, 'healBonus');
+          instinctActs(m, actor, 'healBonus');
+        }
         if (f.ward != null) {
           actor.states.Phoenix = { hp: n, t: num(f.ward, P, E) };
           say(m, `${actor.name} holds a Heal in reserve (${n} if downed within ${num(f.ward, P, E)}).`, 'hero');
@@ -3151,6 +3143,10 @@
     if (!b) return { ok: false, why: 'unknown action' };
     if (h.downed || h.rested) return { ok: false, why: h.downed ? 'downed' : 'resting' };
     if (h.ride != null) return { ok: false, why: 'inside a vehicle: its cards, or a Mounted face' };
+    // a clade's own action (2.150) is for pilots of that clade, once a round
+    if (b.clade && !(h.species || []).includes(b.clade)) return { ok: false, why: 'not your clade' };
+    if (b.once && h.roundFlags && h.roundFlags.used && h.roundFlags.used.includes(id))
+      return { ok: false, why: 'once a round' };
     if (T.apValue(h) < b.ap) return { ok: false, why: 'need ' + b.ap + ' AP' };
     if (b.el && !T.canPay(h, b.ap, b.el, 1)) return { ok: false, why: 'needs ' + b.el + ' (or Omni)' };
     const tg = T.targetsFor(m, h, b.tgt, b, 0, 0, pick);
@@ -3166,7 +3162,11 @@
     if (!al.ok) return al;
     const b = T.BASIC_BY[id];
     T.pay(h, b.ap, b.el, b.el ? 1 : 0);
-    say(m, `${h.name}: ${b.n} (${b.ap} AP${b.el ? ' + ' + b.el + ', channelled' : ''}).`, 'hero');
+    if (b.once) {
+      h.roundFlags = h.roundFlags || { struck: false };
+      h.roundFlags.used = (h.roundFlags.used || []).concat(id);
+    }
+    say(m, `${h.name}: ${b.clade ? '✦ ' : ''}${b.n} (${b.ap} AP${b.el ? ' + ' + b.el + ', channelled' : ''}).`, 'hero');
     const rctx = Object.assign({}, ctx || {}, { P: 0, E: 0 });
     if (al.ally != null) rctx.ally = al.ally;
     T.runEffects(m, h, b.fx, rctx);
@@ -3431,8 +3431,6 @@
       }
     // Fields spring on whoever ends the round in them
     fieldsAtRoundEnd(m);
-    // Resonance: strong fades, fading is gone
-    if (m.air) for (const k of T.AIR_ELS) if (m.air[k] > 0) m.air[k]--;
     // Wounds bite, then drop by 1
     for (const u of T.liveEnemies(m).concat(T.liveHeroes(m), T.livePets(m))) {
       const w = st(u).Wound;
