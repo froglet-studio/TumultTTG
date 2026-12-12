@@ -297,6 +297,11 @@
     'weapon', // val: { reach: 'melee' | 'ranged', n } — added to every strike of that reach the holder makes (2.108)
     'thornsBonus', // val: added to every Thorns the holder gains (2.121)
     'hazardSoft', // val: taken off every hazard's damage to the holder (2.121)
+    'forceBonus', // val: added to every push and pull the holder makes (2.150)
+    'healBonus', // val: added to every Heal the holder gives (2.150)
+    'woundBonus', // val: added to every Wound the holder deals (2.150)
+    'climb', // the holder's steps may take a ledge, as a climber's do (2.150)
+    'hiddenStart', // val: the holder starts each mission Hidden for that many rounds (2.150)
   ];
   T.boonVals = function (h, hook) {
     if (!T.BOON_HOOKS.includes(hook)) throw new Error('unknown passive hook ' + hook);
@@ -312,7 +317,11 @@
   const boonSum = (h, hook) => T.boonVals(h, hook).reduce((sum, v) => sum + v, 0);
   T.boonSum = boonSum;
   /** The damage a hazard does to this unit: the rule's, less what softens it for a pilot (2.121). */
-  const hazardDmg = (u) => Math.max(0, R().HAZARD_DMG - (u.kind === 'hero' ? boonSum(u, 'hazardSoft') : 0));
+  const hazardDmg = (u, m) => {
+    const soft = u.kind === 'hero' ? boonSum(u, 'hazardSoft') : 0;
+    if (soft > 0 && m) instinctActs(m, u, 'hazardSoft');
+    return Math.max(0, R().HAZARD_DMG - soft);
+  };
   /** A weapon's reach for a strike of this kind: melee is melee; a strike along a line or anywhere is ranged;
    *  an area strike has none, so no weapon adds to it (2.108). */
   T.weaponReach = (kind) => (kind === 'melee' ? 'melee' : kind === 'los' || kind === 'any' ? 'ranged' : null);
@@ -399,7 +408,6 @@
       decoys: [],
       pets: [],
       dusk: [],
-      air: { M: 0, C: 0, S: 0, T: 0, O: 0 },
       fields: [],
       objective: spec.objective,
       clock: spec.clock ? Object.assign({}, spec.clock) : null,
@@ -449,6 +457,11 @@
           h.pool -= 1;
           bank(h, v.bank, 'plain');
         }
+      instinctActs(m, h, 'missionStart');
+      for (const d of T.boonVals(h, 'hiddenStart')) {
+        setHidden(m, h, d, true);
+        instinctActs(m, h, 'hiddenStart');
+      }
     });
     // each pilot's pets set out on its own node with it (src/data/pets.js)
     T.registerPets(m.heroes);
@@ -472,6 +485,17 @@
   /* ───────────────────────────── LOG / FX ───────────────────────────── */
   const say = (m, text, who) => m.log.push({ r: m.round, who: who || 'dm', text });
   const fx = (m, o) => m.fx.push(o);
+  /**
+   * A pilot's instinct on this hook has just changed what happened (2.150): say so in the log and float its
+   * name over the pilot, so an always-on rule is seen when it acts. Gear on the same hook says nothing here.
+   */
+  function instinctActs(m, h, hook) {
+    if (!m || !h || h.kind !== 'hero' || !m.log) return;
+    const x = T.instinctsOf(h).find((i) => i.hook === hook);
+    if (!x) return;
+    say(m, `✦ ${h.name}'s ${x.name}: ${x.does}.`, 'sys');
+    fx(m, { t: 'instinct', ent: h.uid, name: x.name });
+  }
   T.say = say;
   T.fx = fx;
   /**
@@ -803,7 +827,10 @@
   /* ───────────────────────────── STATE HELPERS ───────────────────────────── */
   const st = (ent) => ent.states;
   function addShield(m, ent, v, t, all) {
-    if (ent.kind === 'hero') v += boonSum(ent, 'shieldBonus');
+    if (ent.kind === 'hero' && boonSum(ent, 'shieldBonus')) {
+      v += boonSum(ent, 'shieldBonus');
+      instinctActs(m, ent, 'shieldBonus');
+    }
     const s = st(ent).Shield;
     if (!s || v > s.v || (v === s.v && t > s.t))
       st(ent).Shield = { v, t: Math.max(t, s ? s.t : 0), all: !!(all || (s && s.all)) };
@@ -843,6 +870,7 @@
   }
   /** Hovering heroes and climbing forms walk the climb edges up to height nodes (Weightless: an older save's Hover). */
   function canClimb(ent) {
+    if (ent.kind === 'hero' && T.boonVals(ent, 'climb').length) return true;
     return !!(st(ent).Hover || st(ent).Weightless || (st(ent).Morph && st(ent).Morph.climb));
   }
   function addTimed(m, ent, name, t, extra) {
@@ -899,30 +927,6 @@
     return p;
   };
   T.livePets = (m) => (m.pets || []).filter((p) => !p.dead);
-  /**
-   * Resonance (2.118): elements in the air. Playing an Ethereal face leaves its element there, strong
-   * (2) this round and fading (1) the next, then gone. A face that draws on an element takes it for a
-   * bonus and spends it; Omni in the air stands in for any element. The squad shares the air.
-   */
-  T.AIR_ELS = ['M', 'C', 'S', 'T', 'O'];
-  T.leaveInAir = function (m, el) {
-    m.air = m.air || { M: 0, C: 0, S: 0, T: 0, O: 0 };
-    m.air[el] = 2;
-    say(m, `${T.ETHERIONS[el].name} hangs in the air.`, 'sys');
-  };
-  /** What the air holds of `el` (its own, else Omni), or null. */
-  T.inAir = (m, el) => (m.air && m.air[el] > 0 ? el : m.air && m.air.O > 0 ? 'O' : null);
-  /** Draw on `el` for this play: spend it (or Omni) once, however many effects of the face ask for it. */
-  function drawAir(m, el, ctx) {
-    ctx.drewAir = ctx.drewAir || {};
-    if (ctx.drewAir[el]) return true;
-    const got = T.inAir(m, el);
-    if (!got) return false;
-    m.air[got] = 0;
-    ctx.drewAir[el] = got;
-    say(m, `It draws on the ${T.ETHERIONS[got].name} in the air.`, 'sys');
-    return true;
-  }
   /**
    * Flanked (2.115): a unit with units of the other side on two different spaces beside it. For a foe,
    * the other side is the squad: pilots standing, their pets and their decoys. For a pilot, it is foes.
@@ -1086,7 +1090,10 @@
       }
       if (opts.strike && ss.Morph) dmg += ss.Morph.bonus || 0;
       // a weapon adds to every strike of its reach (2.108); a strike that deals nothing stays at nothing
-      if (opts.strike && dmg > 0) dmg += T.weaponBonus(source, kind);
+      if (opts.strike && dmg > 0 && T.weaponBonus(source, kind)) {
+        dmg += T.weaponBonus(source, kind);
+        if (T.weaponReach(kind) === 'melee') instinctActs(m, source, 'weapon');
+      }
       if (opts.strike) {
         const flags = source.roundFlags || (source.roundFlags = {});
         flags.struck = true;
@@ -1249,6 +1256,7 @@
       m.secondWindUsed = true;
       h.hp = rise;
       say(m, `A second wind — ${h.name} rises again with ${rise}.`, 'sys');
+      instinctActs(m, h, 'autoRevive');
       fx(m, { t: 'revive', ent: h.uid });
       return;
     }
@@ -1340,6 +1348,7 @@
     }
     if (forceImmune(target) || (target.kind === 'hero' && T.boonVals(target, 'noPull').length)) {
       say(m, `${target.name} holds fast.`);
+      if (!forceImmune(target)) instinctActs(m, target, 'noPull');
       return 0;
     }
     if (gravityOf(m) === 'light') n += 1;
@@ -1628,7 +1637,7 @@
     m.fields = m.fields.filter((f) => f.trips == null || f.trips > 0);
     for (const u of units())
       if (bd.nodes[u.pos].hazard && !hazardImmune(u) && !u.boss) {
-        const d = T.damage(m, null, u, hazardDmg(u), { kind: 'true', trueDmg: true, label: 'floods over' });
+        const d = T.damage(m, null, u, hazardDmg(u, m), { kind: 'true', trueDmg: true, label: 'floods over' });
         if (u.kind === 'hero') m.stats.hazardDmg += d;
       }
     for (const u of units()) {
@@ -1642,7 +1651,10 @@
   /* ───────────────────────────── REVEAL ───────────────────────────── */
   function revealArea(m, actor, center, radius, dur, opts) {
     opts = opts || {};
-    if (actor.kind === 'hero') radius += boonSum(actor, 'keen');
+    if (actor.kind === 'hero' && boonSum(actor, 'keen') && radius < 99) {
+      radius += boonSum(actor, 'keen');
+      instinctActs(m, actor, 'keen');
+    }
     const nodes =
       radius >= 99 ? Object.keys(m.board.nodes).map(Number) : [center].concat(B.within(m.board, center, radius, true));
     const set = new Set(nodes);
@@ -1970,8 +1982,6 @@
       });
       say(m, `${body.name} waits for dusk.`, 'hero');
     } else T.runEffects(m, body, face.fx, rctx);
-    // Resonance (2.118): an Ethereal face leaves its element in the air, after it has drawn on what was there
-    if (T.isEthFace(faceKey) && T.AIR_ELS.includes(elt)) T.leaveInAir(m, elt);
     if (body !== h) delete rctx.pendingFreeMove; // a free step a pet's face grants is the pet's, and it has taken it
     T.afterAction(m);
     return { ok: true, ctx: rctx };
@@ -2042,8 +2052,6 @@
         if (f.ifFlanked && !T.isFlanked(m, t)) return false;
         if (f.ifHpBelow != null && t.hp >= num(f.ifHpBelow, P, E)) return false;
       }
-      // last, so the element is spent only when everything else holds
-      if (f.ifAir && !drawAir(m, f.ifAir, ctx)) return false;
       return true;
     };
     const met = condOk();
@@ -2131,7 +2139,11 @@
           const t = targetEnt(m, ctx) || ctx.lastTarget;
           if (t) targets = [t];
         }
-        const n = num(f.n, P, E);
+        let n = num(f.n, P, E);
+        if (n > 0 && targets.length && actor.kind === 'hero' && boonSum(actor, 'woundBonus')) {
+          n += boonSum(actor, 'woundBonus');
+          instinctActs(m, actor, 'woundBonus');
+        }
         const heal = num(f.healOwner, P, E) || 0;
         const stay = num(f.stay, P, E) || 0;
         for (const t of targets) {
@@ -2216,6 +2228,7 @@
       case 'blink': {
         if (!isHero) break;
         const r = num(f.reach, P, E) + boonSum(actor, 'blinkReach');
+        if (boonSum(actor, 'blinkReach')) instinctActs(m, actor, 'blinkReach');
         let dest = ctx.node;
         if (f.dest === 'adjTarget') {
           const t = targetEnt(m, ctx);
@@ -2392,8 +2405,12 @@
       }
       /* ---------- FORCE ---------- */
       case 'force': {
-        const n = num(f.n, P, E);
+        let n = num(f.n, P, E);
         if (n <= 0) break;
+        if (actor.kind === 'hero' && boonSum(actor, 'forceBonus')) {
+          n += boonSum(actor, 'forceBonus');
+          instinctActs(m, actor, 'forceBonus');
+        }
         let targets = [];
         if (f.area) {
           const r = f.radius != null ? num(f.radius, P, E) : 1;
@@ -2583,6 +2600,7 @@
         const n = num(f.val, P, E) + (actor.kind === 'hero' ? boonSum(actor, 'thornsBonus') : 0);
         const d = num(f.dur, P, E) || 1;
         if (n <= 0) break;
+        if (actor.kind === 'hero' && boonSum(actor, 'thornsBonus')) instinctActs(m, actor, 'thornsBonus');
         const th = st(actor).Thorns || {};
         if (f.next) {
           th.next = Math.max(th.next || 0, n);
@@ -2638,8 +2656,12 @@
       case 'heal': {
         // Heal N (2.90): restore N vitality; a downed pilot it reaches gets up with N. `ward: R` holds it
         // instead: if you go down within R rounds, it lands then and you get up with N.
-        const n = num(met ? f.n : f.elseVal, P, E);
+        let n = num(met ? f.n : f.elseVal, P, E);
         if (n <= 0) break;
+        if (actor.kind === 'hero' && boonSum(actor, 'healBonus')) {
+          n += boonSum(actor, 'healBonus');
+          instinctActs(m, actor, 'healBonus');
+        }
         if (f.ward != null) {
           actor.states.Phoenix = { hp: n, t: num(f.ward, P, E) };
           say(m, `${actor.name} holds a Heal in reserve (${n} if downed within ${num(f.ward, P, E)}).`, 'hero');
@@ -2805,6 +2827,7 @@
         m.fields.push(fl);
         if (fl.fx.some((x) => x.kw === 'reveal')) revealArea(m, actor, nodes ? nodes[0] : actor.pos, radius, 1);
         say(m, `${actor.name} lays a Field ${around != null ? 'around themself' : 'on node ' + nodes[0]}.`, 'hero');
+        if (f.dur != null && actor.kind === 'hero' && boonSum(actor, 'fieldDur')) instinctActs(m, actor, 'fieldDur');
         fx(m, { t: 'trapSet', node: nodes ? nodes[0] : actor.pos });
         break;
       }
@@ -3120,6 +3143,10 @@
     if (!b) return { ok: false, why: 'unknown action' };
     if (h.downed || h.rested) return { ok: false, why: h.downed ? 'downed' : 'resting' };
     if (h.ride != null) return { ok: false, why: 'inside a vehicle: its cards, or a Mounted face' };
+    // a clade's own action (2.150) is for pilots of that clade, once a round
+    if (b.clade && !(h.species || []).includes(b.clade)) return { ok: false, why: 'not your clade' };
+    if (b.once && h.roundFlags && h.roundFlags.used && h.roundFlags.used.includes(id))
+      return { ok: false, why: 'once a round' };
     if (T.apValue(h) < b.ap) return { ok: false, why: 'need ' + b.ap + ' AP' };
     if (b.el && !T.canPay(h, b.ap, b.el, 1)) return { ok: false, why: 'needs ' + b.el + ' (or Omni)' };
     const tg = T.targetsFor(m, h, b.tgt, b, 0, 0, pick);
@@ -3135,7 +3162,11 @@
     if (!al.ok) return al;
     const b = T.BASIC_BY[id];
     T.pay(h, b.ap, b.el, b.el ? 1 : 0);
-    say(m, `${h.name}: ${b.n} (${b.ap} AP${b.el ? ' + ' + b.el + ', channelled' : ''}).`, 'hero');
+    if (b.once) {
+      h.roundFlags = h.roundFlags || { struck: false };
+      h.roundFlags.used = (h.roundFlags.used || []).concat(id);
+    }
+    say(m, `${h.name}: ${b.clade ? '✦ ' : ''}${b.n} (${b.ap} AP${b.el ? ' + ' + b.el + ', channelled' : ''}).`, 'hero');
     const rctx = Object.assign({}, ctx || {}, { P: 0, E: 0 });
     if (al.ally != null) rctx.ally = al.ally;
     T.runEffects(m, h, b.fx, rctx);
@@ -3278,13 +3309,19 @@
     // keen sense
     if (T.boonVals(h, 'keen').length)
       for (const e of T.liveEnemies(m))
-        if (isHidden(e) && B.adjacent(m.board, h.pos, e.pos)) breakHidden(m, e, 'keen sense');
+        if (isHidden(e) && B.adjacent(m.board, h.pos, e.pos)) {
+          breakHidden(m, e, 'keen sense');
+          instinctActs(m, h, 'keen');
+        }
     // a lantern spots the nearest foe
     for (const r of T.boonVals(h, 'spot')) {
       const near = T.liveEnemies(m)
         .filter((e) => !isHidden(e) && B.dist(m.board, h.pos, e.pos, true) <= r)
         .sort((a, b) => B.dist(m.board, h.pos, a.pos, true) - B.dist(m.board, h.pos, b.pos, true) || a.uid - b.uid)[0];
-      if (near && !(st(near).Marked && st(near).Marked.next)) markUnit(m, near, { next: 2 });
+      if (near && !(st(near).Marked && st(near).Marked.next)) {
+        markUnit(m, near, { next: 2 });
+        instinctActs(m, h, 'spot');
+      }
     }
   };
 
@@ -3380,7 +3417,7 @@
         hulls.add(h.ride);
       }
       say(m, `${h.name} is caught in the hazard.`, 'enemy');
-      const d = T.damage(m, null, h, hazardDmg(h), { kind: 'true', trueDmg: true, label: 'floods over' });
+      const d = T.damage(m, null, h, hazardDmg(h, m), { kind: 'true', trueDmg: true, label: 'floods over' });
       m.stats.hazardDmg += d;
     }
     for (const p of T.livePets(m))
@@ -3394,8 +3431,6 @@
       }
     // Fields spring on whoever ends the round in them
     fieldsAtRoundEnd(m);
-    // Resonance: strong fades, fading is gone
-    if (m.air) for (const k of T.AIR_ELS) if (m.air[k] > 0) m.air[k]--;
     // Wounds bite, then drop by 1
     for (const u of T.liveEnemies(m).concat(T.liveHeroes(m), T.livePets(m))) {
       const w = st(u).Wound;

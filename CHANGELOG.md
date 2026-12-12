@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.151.0 — 2026-12-12 — Actions by clade; Resonance is gone
+
+Garrett, 2026-12-12: "lets put the basic actions that use ap elements etc. under human, and then have two more sections in the same region for the other two clades, so they add to the list of anytime actions. and you can put passives there too. resonance is not fun to track and not in line with our lore and mechanics. lets remove it." Then: "instincts should be an extension of the basic actions that are unique to that species … do this for all species … and include passives".
+
+- **Actions by clade.** Beside the hand, the actions are grouped: **Human** holds the basics anyone can take (steps, Strike, Brace, Shove, Interact, Rally, the channels), and each of the pilot's other two clades has a section of its own. A clade's action that cannot be taken now shows as a quiet label with the reason, never a greyed button in view.
+- **Every clade has its own action** (87 of them, `src/data/instincts.js`, in `T.BASIC` with `clade` and `once`): an extension of a basic action that only that animal has, once a round. A cheetah Dashes (run exactly 3), an eel Jolts (Charge: 2 damage and Weakened), a tiger Mauls (3 damage for 2 AP), a wolf Harries (push 1 and Mark), an otter Cracks Open (interact for 1 AP). Only a pilot of that clade can take it (`T.canUseBasic`); the look-ahead player weighs them like any basic action.
+- **Every clade has its passive** (the instinct, ✦): the twelve from 2.122 stay, and the other 75 clades have one now. Five new passive hooks carry them: `forceBonus`, `healBonus`, `woundBonus`, `climb` and `hiddenStart` (`docs/reference/EXTENDING.md`). When a passive changes what happens, the log says so ("✦ Nedira's Spines: adds 1 to the Thorns.") and its name floats over the pilot.
+- **Resonance is removed.** No element is left in the air, nothing to track, no ≋. Recoil Slam, Pop, Pick the Weak and Cavitation are back to what they did before 2.118. Saves raise to version 34: a save with elements in the air loads without them (`test/fixtures/save-2.149.json`).
+- **Balance** (`node tools/sim.js 40`, full runs): before, heuristic 2/40 runs and 66% of missions, look-ahead 20/40 and 86%; after, heuristic 0/40 and 66%, look-ahead 22/40 and 87%. The new actions and passives make up for what Resonance gave, so foe vitality stays at 185%.
+
 ## 2.150.0 — 2026-12-12 — The story box
 
 Garrett, 2026-12-12: "remove all times where the game gates you behind superfluous story questions. still accept them all the time with a static story box for adding story. and have that box ask a question if players opt in … so players can freely type, opt into questions, or ignore it all together … the new questions should be based on the previous answers, so the players answers matter the more they answer."

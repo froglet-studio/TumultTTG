@@ -19,8 +19,12 @@
    * `cards` names the trait cards a note is about; the panel says which pre-made hero carries them.
    */
   const NOTES = {
-    version: '2.150.0',
+    version: '2.151.0',
     items: [
+      {
+        text: "Each pilot's actions are now listed by clade, beside the hand: Human holds the basics anyone can take (steps, Strike, Brace, Shove, Interact, Rally, channels), and each of the pilot's other two clades has its own section with one action of its own, once a round (a cheetah Dashes, an eel Jolts, a wolf Harries, an otter Cracks Open), and its passive, always on (✦, hover it). All 87 clades have both now. When a passive changes what happens, its name floats over the pilot and the log says so. Resonance is gone: nothing to track in the air.",
+        cards: [],
+      },
       {
         text: 'Nothing waits on a story question any more: the draft, the end of a mission and Make a pilot just carry on. Instead a story box sits in the corner of every screen (under End Round in a mission). Type into it whenever you like, or switch on “Ask me questions” and it asks one picked from what just happened: a pilot down to their last few points, a fall, a play the world itself remarked on, an elite brought down. Answer, and the next question picks up what you said: a name you mention comes back, and the next close call quotes you. Does it ask about the moments you cared about? Does it stay out of the way when you ignore it?',
       },
