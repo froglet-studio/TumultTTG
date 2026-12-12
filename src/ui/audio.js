@@ -601,7 +601,7 @@
     return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   };
   const LEVELS = [
-    ['master', 'Master', 'Everything Tumult plays', 'sound'],
+    ['master', 'Master', 'Everything Windrift plays', 'sound'],
     ['music', 'Music', "Cosmic Shore's soundtrack", 'muteMusic'],
     ['fx', 'Effects', 'Cards, blows, menus and the dice', 'muteFx'],
   ];
@@ -677,7 +677,7 @@
     return `<div class="au-studio"><div class="au-side"><section class="st-card au-card"><span class="lab gold">Mixer</span>${U.audioLevelsHTML(false)}</section>
       <section class="st-card au-card"><span class="lab gold">Player</span>${nowHTML(false)}</section></div>
       <section class="st-card au-card au-sound"><span class="lab gold">Soundtrack</span>${tracksHTML()}<small class="dim">Follow the game plays what suits the screen: calm in the menus, the draft and on the route, harder in a mission, the outro after a win. Untick a track to leave it out.</small></section>
-      <section class="st-card au-card au-fx"><span class="lab gold">Effects</span><small class="dim">Press one to hear it. Every one is Cosmic Shore's, played where it fits in Tumult.</small>${sfxHTML()}</section></div>`;
+      <section class="st-card au-card au-fx"><span class="lab gold">Effects</span><small class="dim">Press one to hear it. Every one is Cosmic Shore's, played where it fits in Windrift.</small>${sfxHTML()}</section></div>`;
   };
 
   /** Keep the player's clock and bar moving while it is on screen, without redrawing the page. */

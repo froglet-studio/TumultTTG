@@ -294,6 +294,6 @@ test('the ordinary build has no playtest panel; the fragment boots inside a host
   const host = '<!doctype html><html><head><meta charset="utf-8"></head><body>';
   const hosted = await boot(host + build({ playtest: true, fragment: true }).html + '</body></html>');
   assert.ok(hosted.d.querySelector('[data-act="pt-go"]'));
-  assert.equal(hosted.d.title, 'Tumult Playtest');
+  assert.equal(hosted.d.title, 'Windrift Playtest');
   assert.deepEqual([...plain.errors, ...hosted.errors], []);
 });

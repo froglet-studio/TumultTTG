@@ -2,7 +2,7 @@
 
 **Froglet's first rule (LOCKED, Garrett, 2026-12-12; outranks everything in this file):** the canon of the Hypersea is Froglet's. Code is open (MIT), fan works are welcome and their makers never need to fear trouble, but the Hypersea's story, world, characters, names and marks are Froglet's alone: never put them under an open license (no Creative Commons, no CC0, no MIT on lore), keep unreleased canon out of this public repo, and remember that nothing a player, tester or session writes is canon until Froglet's final canon gate says so. Full text, said once for every Froglet repo: [Cosmic Shore `Docs/Canon/OWNERSHIP.md`](https://github.com/froglet-studio/Cosmic-Shore/blob/bleeding-edge/Docs/Canon/OWNERSHIP.md). When a change would break it, stop and ask Garrett.
 
-Tumult is a tabletop RPG crossed with a board game, playable in a browser. It has two jobs, and both matter in every decision:
+Tumult is a tabletop RPG crossed with a board game, playable in a browser. Its players know it as **Windrift** (Garrett, 2026-12-12); Tumult is the world it is set on. Player-facing text names the game Windrift; the code, the repository, file names and storage keys keep `tumult`. It has two jobs, and both matter in every decision:
 
 1. **Be a good game** — fun to replay, at a table or on a screen.
 2. **Be a character workshop** — playing it should help Froglet create and understand its pilots and their backstories.

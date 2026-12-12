@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — the game is called Windrift
+
+Garrett, 2026-12-12: the turn-based game is now **Windrift**. Tumult stays the name of the world it is set on (and of this repository, its code and its storage keys).
+
+- The title, the logos on Home, the app bar, the draft and the mission screens, the page title, the boot screen and the playtest report say Windrift. Lines about the world ("across Tumult by land, sea and air", "Atlas of Tumult") are unchanged.
+- No rule, card, balance or save change. Built files keep their names (`dist/TUMULT.html`), and the web version keeps its address (`/tumult/play/`).
+
 ## 2.150.0 — 2026-12-12 — The story box
 
 Garrett, 2026-12-12: "remove all times where the game gates you behind superfluous story questions. still accept them all the time with a static story box for adding story. and have that box ask a question if players opt in … so players can freely type, opt into questions, or ignore it all together … the new questions should be based on the previous answers, so the players answers matter the more they answer."

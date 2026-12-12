@@ -877,7 +877,7 @@
     N.stalled = now - pending[0].at >= STALL_MS;
     if (N.stalled && now - stallSaid > 15000) {
       stallSaid = now;
-      U.toast(`Waiting for ${esc(N.names[0] || 'the host')}'s screen… Tumult must stay open there.`, 4000);
+      U.toast(`Waiting for ${esc(N.names[0] || 'the host')}'s screen… Windrift must stay open there.`, 4000);
     }
   };
   const watchGame = () => {

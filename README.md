@@ -1,6 +1,6 @@
-# Tumult
+# Windrift
 
-A character-driven tabletop game about completing missions on Tumult — a tabletop RPG crossed with a board game, playable in a browser today.
+**Windrift** (until December 2026 just "Tumult") is a character-driven tabletop game about completing missions on Tumult, the world — a tabletop RPG crossed with a board game, playable in a browser today.
 
 You command a small squad. Each member is human plus two other bloodlines, and every trait they carry is a two-faced card: a cheap **Physical** face that hits harder as you train it, and an **Ethereal** face that spends an etherion to do what bodies cannot. You roll three dice a turn from a pool of fifteen, cards cool down on a six-column track, and enemies show you what they are about to do before you act — so every round is a small puzzle with more than one answer.
 

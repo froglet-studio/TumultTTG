@@ -93,7 +93,7 @@
   }
   /** The ways out of a run screen that every screen keeps: sound, help, look, title. Slim, top right. */
   function topbar(run, extra) {
-    return `<div class="am-top"><span class="kick">Tumult</span><span class="right row">${extra || ''}${run ? U.purseHTML(run) : ''}<button class="ghost sm" data-act="toggleSound" aria-label="Sound">${U.sound ? '🔊' : '🔇'}</button><button class="ghost sm" data-act="help">?</button><button class="ghost sm" data-act="look">Look</button>${U.titleBtn()}</span></div>`;
+    return `<div class="am-top"><span class="kick">Windrift</span><span class="right row">${extra || ''}${run ? U.purseHTML(run) : ''}<button class="ghost sm" data-act="toggleSound" aria-label="Sound">${U.sound ? '🔊' : '🔇'}</button><button class="ghost sm" data-act="help">?</button><button class="ghost sm" data-act="look">Look</button>${U.titleBtn()}</span></div>`;
   }
   /** The painting behind a screen, and the veil that lets words read on it. */
   const backdrop = (key, cls) =>
