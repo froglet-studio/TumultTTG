@@ -1914,25 +1914,27 @@
     tagline: 'Broad wings, a voice like a rusty hinge, and a grip nothing breaks.' });
   S('hawk', { name: 'Red-tailed Hawk', lean: 'S/M', icon: '🦅',
     tagline: 'A brick-red tail and a long scream. Quick in the hedges, quicker in the open; hangs on the wind and drops.' });
-  T.shareTrait('owl_bones', 'eagle', 'hawk');
-  T.shareTrait('owl_talon', 'eagle', 'hawk');
+  S('kestrel', { name: 'Kestrel', lean: 'S/C', icon: '🦅',
+    tagline: 'A small falcon that hangs still on the wind, reads the trails voles leave in light no one else sees, and drops.' });
+  T.shareTrait('owl_bones', 'eagle', 'hawk', 'kestrel');
+  T.shareTrait('owl_talon', 'eagle', 'hawk', 'kestrel');
 
-  K(['eagle','hawk'],'rap_sight','Keen Sight','C',0,
+  K(['eagle','hawk','kestrel'],'rap_sight','Keen Sight','C',0,
     { n:'Spot', ap:1, el:0, cd:1, dur:0, tgt:'self',
       fx:[{v:'reveal', radius:(P,E)=>3+P, dur:1},{v:'mark', nearest:true}],
       txt:(P,E)=>`See everything within ${3+P}, and Mark the nearest foe (the next hit on it deals +2).` },
     { n:'Eye of the Sky', ap:1, el:1, cd:3, dur:0, tgt:'foe_any',
       fx:[{v:'reveal', radius:(P,E)=>2+E, dur:1},{v:'reveal', target:true, dur:(P,E)=>2+E},{v:'mark', n:(P,E)=>1+h(E), dur:3}],
       txt:(P,E)=>`See everything within ${2+E} this round; pick a foe: Revealed for ${2+E} rounds, and it is Marked +${1+h(E)} for 3 rounds.` },
-    'It reads a newspaper from a mile up, if it cared to.', 'Raptors');
-  K(['eagle','hawk'],'rap_stoop','Stoop','M',0,
+    'It reads a newspaper from a mile up, if it cared to.', 'Birds of prey');
+  K(['eagle','hawk','kestrel'],'rap_stoop','Stoop','M',0,
     { n:'Drop', ap:1, el:0, cd:1, dur:0, tgt:'foe_r3',
       fx:[{v:'move', n:2, toward:true, free:true},{v:'strike', kind:'melee', dmg:(P,E)=>2+P, ifAdjacent:true}],
       txt:(P,E)=>`Drop up to 2 toward a foe within 3; if you end beside it, melee ${2+P}.` },
     { n:'Plummet', ap:1, el:1, cd:3, dur:0, tgt:'node_tele',
       fx:[{v:'blink', reach:(P,E)=>3+E, dest:'adjTarget', height:true},{v:'strike', kind:'melee', dmg:(P,E)=>3+E},{v:'weaken', val:1, dur:1}],
       txt:(P,E)=>`Fold the wings and fall beside a foe within ${3+E}, height included: melee ${3+E}, and it is Weakened 1 this round.` },
-    'Wings folded, and the whole sky behind it.', 'Raptors');
+    'Wings folded, and the whole sky behind it.', 'Birds of prey');
 
   // Bald eagle: Hollow Bones, Talon Strike, Keen Sight, Stoop, and these five
   K(['eagle'],'eag_soar','Soar','S',0,
@@ -2017,6 +2019,49 @@
       fx:[{v:'blink', reach:(P,E)=>2+E, dest:'adjTarget'},{v:'strike', kind:'melee', dmg:(P,E)=>2+E, revealTarget:true},{v:'hidden', dur:1}],
       txt:(P,E)=>`Burst out beside a foe within ${2+E}, hidden or not: melee ${2+E}, and you are Hidden 1.` },
     'Through the gap in the hedge before the sparrow saw the gap.');
+
+  // Kestrel (2.151; Garrett, 2026-12-12): Hollow Bones, Talon Strike, Keen Sight, Stoop, and these five. A falcon,
+  // not a hawk: it sits by the parrots on the tree, and shares the hunters' traits as a bird of prey.
+  K(['kestrel'],'kes_hover','Windhover','S',0,
+    { n:'Hang', ap:1, el:0, cd:1, dur:0, tgt:'self',
+      fx:[{v:'hover', dur:1},{v:'reveal', radius:(P,E)=>2+P, dur:1}],
+      txt:(P,E)=>`Hang still on the wind: Hover this round, and see within ${2+P}.` },
+    { n:'Still Point', ap:1, el:1, cd:3, dur:0, tgt:'self',
+      fx:[{v:'hover', dur:(P,E)=>1+h(E)},{v:'mark', nearest:true},{v:'empower', val:(P,E)=>1+E, uses:1, dur:2}],
+      txt:(P,E)=>`Hold one point of the sky: Hover ${1+h(E)}, Mark the nearest foe (the next hit on it deals +2), and your next strike deals +${1+E}.` },
+    'Head perfectly still while the wings work the wind.');
+  K(['kestrel'],'kes_trail','Vole Trails','C',0,
+    { n:'Read the Trail', ap:1, el:0, cd:1, dur:0, tgt:'foe_any',
+      fx:[{v:'reveal', target:true, dur:(P,E)=>1+h(P)},{v:'reveal', radius:1, dur:1, hintObjective:true}],
+      txt:(P,E)=>`Follow the trail any foe leaves: it is Revealed for ${1+h(P)} ${1+h(P) > 1 ? 'rounds' : 'round'}, and you sense how far the hidden objective lies.` },
+    { n:'Ultraviolet', ap:1, el:1, cd:3, dur:0, tgt:'self',
+      fx:[{v:'reveal', radius:(P,E)=>2+E, dur:1},{v:'mark', area:true, radius:(P,E)=>1+E}],
+      txt:(P,E)=>`See the glowing trails within ${2+E}: everything there is shown, and every foe within ${1+E} is Marked.` },
+    'The paths voles run are bright to it, in a colour we have no word for.');
+  K(['kestrel'],'kes_notch','Tomial Tooth','M',0,
+    { n:'Notch', ap:1, el:0, cd:1, dur:0, tgt:'foe_melee',
+      fx:[{v:'strike', kind:'melee', dmg:(P,E)=>1+P},{v:'execute', threshold:(P,E)=>2+P}],
+      txt:(P,E)=>`Melee ${1+P}; if it is left on ${2+P} or less, it falls.` },
+    { n:'Neck Bite', ap:1, el:1, cd:3, dur:0, tgt:'foe_melee',
+      fx:[{v:'strike', kind:'melee', dmg:(P,E)=>2+E, pierce:true},{v:'wound', n:(P,E)=>1+E, kind:'bite'}],
+      txt:(P,E)=>`Melee ${2+E} that ignores Shield, and it is Wounded ${1+E}.` },
+    'A notch in the beak, made for one quick bite.');
+  K(['kestrel'],'kes_fierce','Small and Fierce','C',0,
+    { n:'Mob', ap:1, el:0, cd:1, dur:0, tgt:'foe_r2',
+      fx:[{v:'strike', kind:'los', dmg:1},{v:'weaken', val:(P,E)=>1+h(P), dur:1}],
+      txt:(P,E)=>`Dive at a foe within 2: it takes 1 and is Weakened ${1+h(P)} this round.` },
+    { n:'Harry the Giant', ap:1, el:1, cd:3, dur:0, tgt:'foe_r3',
+      fx:[{v:'strike', kind:'any', dmg:(P,E)=>1+E},{v:'force', kind:'push', n:1},{v:'mark'}],
+      txt:(P,E)=>`Harry a foe within 3, however big: it takes ${1+E}, is pushed 1, and is Marked (the next hit on it deals +2).` },
+    'It chases buzzards off its patch, and they go.');
+  K(['kestrel'],'kes_ledge','Cliff Ledge','T',0,
+    { n:'Perch', ap:1, el:0, cd:1, dur:0, tgt:'node_move',
+      fx:[{v:'move', climb:true, n:1},{v:'shield', val:(P,E)=>1+h(P), dur:1}],
+      txt:(P,E)=>`Step up onto a ledge beside you, climbing, and hold Shield ${1+h(P)} this round.` },
+    { n:'Ledge Watch', ap:1, el:1, cd:3, dur:0, tgt:'self',
+      fx:[{v:'heal', n:(P,E)=>1+E},{v:'reveal', radius:3, dur:1},{v:'haste', n:1}],
+      txt:(P,E)=>`Rest on the ledge: heal ${1+E}, see within 3, and Haste 1: your track slides 1 extra column.` },
+    'Church towers, quarry faces, the ledge of a motorway sign.');
   /* ───────────────────────── WADERS ─────────────────────────
      crane · heron · egret · ibis · shoebill · flamingo. Every bird carries the owl's Hollow Bones; every wader
      Wade and Long Legs; all but the flamingo Spear Bill and Still Hunt. The heron carries Human's Tool Use.
