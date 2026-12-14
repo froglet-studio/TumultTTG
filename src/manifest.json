@@ -60,7 +60,8 @@
     "ui/home.js",
     "ui/profile.js",
     "ui/vehicles.js",
-    "ui/audio.js"
+    "ui/audio.js",
+    "ui/deeplink.js"
   ],
   "css": [
     "ui/style.css",
