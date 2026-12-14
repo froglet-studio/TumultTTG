@@ -1033,3 +1033,19 @@ body:has(.mission.hud) .net-away {
 .mission.hud .sq-st.ai.done {
   color: var(--glow);
 }
+
+/* A link into the game (src/ui/deeplink.js): watched by the look-ahead player inside a Froglet Atlas circle, the
+   board alone shows, and nothing takes input. */
+.wr-watch .mission .tray,
+.wr-watch .mission .fsbtn,
+.wr-watch .mission #mtop,
+.wr-watch .tutorial,
+.wr-watch .modal-bg {
+  display: none !important;
+}
+.wr-watch .mission .boardwrap {
+  inset: 0 !important;
+}
+.wr-watch body {
+  cursor: default;
+}
